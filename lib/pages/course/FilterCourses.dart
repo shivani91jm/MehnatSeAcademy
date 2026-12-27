@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:mehnatse_product/routes/app_routes.dart';
 
 class FilterCourses extends StatelessWidget {
   const FilterCourses({super.key});
@@ -31,9 +33,7 @@ class FilterCourses extends StatelessWidget {
                 Color(0xffdf3857),
               ],
               iconBackground: const Color(0xffffb5bd),
-              onTap: () {
-                print("Live Courses");
-              },
+              onTap: () => Get.toNamed(AppRoutes.liveLobby),
             ),
 
             CourseFilterCard(
@@ -44,9 +44,7 @@ class FilterCourses extends StatelessWidget {
                 Color(0xff2462b5),
               ],
               iconBackground: const Color(0xffb9d5fa),
-              onTap: () {
-                print("Test Series");
-              },
+              onTap: () => Get.toNamed(AppRoutes.tests),
             ),
 
             CourseFilterCard(
@@ -57,9 +55,7 @@ class FilterCourses extends StatelessWidget {
                 Color(0xff32b57f),
               ],
               iconBackground: const Color(0xffb9f1dd),
-              onTap: () {
-                print("Recorded Courses");
-              },
+              onTap: () => Get.toNamed(AppRoutes.courses),
             ),
           ],
         ),
