@@ -20,7 +20,7 @@ class HomeController extends GetxController
     final String selected;
     if (normalized == '/courses' || normalized.startsWith('/course')) {
       selected = 'Courses';
-    } else if (normalized == '/live' || normalized == '/live-class') {
+    } else if (normalized.startsWith('/live') || normalized.contains('/live-') || normalized.contains('/lecture-live')) {
       selected = 'Live Classes';
     } else if (normalized == '/tests') {
       selected = 'Tests';
