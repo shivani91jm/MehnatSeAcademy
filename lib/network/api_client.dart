@@ -77,10 +77,24 @@ class ApiClient {
         );
       }
       final dynamic decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic> && decoded.containsKey('success') &&
+          decoded['success'] != true) {
+        final message = decoded['message']?.toString().trim();
+        return ApiResponse(
+          statusCode: response.statusCode,
+          success: false,
+          message: message?.isNotEmpty == true
+              ? message!
+              : 'The server did not return the requested data.',
+        );
+      }
+      final message = decoded is Map<String, dynamic>
+          ? decoded['message']?.toString() ?? 'Success'
+          : 'Success';
       return ApiResponse(
         statusCode: response.statusCode,
         success: true,
-        message: 'Success',
+        message: message,
         data: fromJson(decoded),
       );
     } on TimeoutException {
