@@ -87,7 +87,8 @@ class PaymentRepository {
     final amount = int.tryParse(data['amount']?.toString() ?? '') ?? 0;
     final currency = data['currency']?.toString() ?? 'INR';
 
-    if (keyId.isEmpty || orderId.isEmpty || amount <= 0) {
+    if (keyId.isEmpty || orderId.isEmpty || amount <= 0 ||
+        amount != amountPaise || currency != 'INR') {
       throw const PaymentException(
         'The payment server returned incomplete order details.',
       );
@@ -149,7 +150,8 @@ class PaymentRepository {
     final amount = int.tryParse(data['amount']?.toString() ?? '') ?? 0;
     final currency = data['currency']?.toString() ?? 'INR';
     final discountAmount = int.tryParse(data['discount_amount']?.toString() ?? '0') ?? 0;
-    if (orderId.isEmpty || amount <= 0 || discountAmount < 0) {
+    if (orderId.isEmpty || amount <= 0 || amount != amountPaise - discountAmount ||
+        currency != 'INR' || discountAmount < 0) {
       throw const PaymentException(
         'The bulk payment server returned incomplete order details.',
       );
@@ -198,7 +200,7 @@ class PaymentRepository {
     if (response.statusCode < 200 ||
         response.statusCode >= 300 ||
         data['success'] != true ||
-        (data.containsKey('verified') && data['verified'] != true)) {
+        data['verified'] != true) {
       throw PaymentException(
         '${data['message']?.toString() ?? 'Bulk payment could not be verified. Course access has not been granted.'} '
         '(HTTP ${response.statusCode})',
