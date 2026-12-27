@@ -16,7 +16,15 @@
   <!-- Razorpay Checkout.js is used only by the Flutter Web payment adapter. -->
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <script>
-    function openRazorpayCheckout(key, orderId, amount, name, email, mobile) {
+    function openRazorpayCheckout(payloadJson) {
+      var payload = JSON.parse(payloadJson);
+      var key = payload.key;
+      var orderId = payload.orderId;
+      var amount = payload.amount;
+      var name = payload.name;
+      var email = payload.email;
+      var mobile = payload.mobile;
+
       if (typeof Razorpay === 'undefined') {
         throw new Error('Razorpay Checkout.js did not load.');
       }
