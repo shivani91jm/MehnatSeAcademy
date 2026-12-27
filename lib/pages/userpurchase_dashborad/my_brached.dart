@@ -491,7 +491,7 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
                               MaterialPageRoute(
                                 builder: (_) => CourseDetailsPage(
                                   courseId: course.id!.toInt(),
-                                  userId: int.parse(userid!),
+                                  userId: int.parse(userid),
                                 ),
                               ),
                             );
