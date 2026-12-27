@@ -12,4 +12,5 @@ abstract final class AppRoutes {
   static const about = '/about';
   static const profile = '/profile';
   static const profileSettings = '/profile-settings';
+  static const payment = '/payment';
 }

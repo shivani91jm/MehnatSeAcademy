@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
 import 'package:mehnatse_product/models/course/CourseDetails.dart';
+import 'package:mehnatse_product/models/course/Course.dart';
+import 'package:mehnatse_product/routes/app_routes.dart';
 import 'package:mehnatse_product/pages/course/CoursePageShell.dart';
 import 'package:mehnatse_product/pages/course/VideoPlayerPage.dart';
 import 'package:mehnatse_product/repositories/CourseRepository.dart';
@@ -251,7 +253,19 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
               onPressed: course.enrolled
                   ? null
                   : () {
-                      // Buy Course
+                      final product = Course(
+                        id: course.id,
+                        category: 'Course',
+                        title: course.title,
+                        shortDescription: course.description ?? '',
+                        fullDescription: course.description ?? '',
+                        teacherName: 'Mehnat Se Academy',
+                        price: course.price,
+                        durationDays: 365,
+                        image: course.thumbnail ?? '',
+                        status: 'active',
+                      );
+                      Get.toNamed(AppRoutes.payment, arguments: product);
                     },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.blue[800],
