@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:mehnatse_product/models/course/CourseDetails.dart';
-import 'package:mehnatse_product/pages/course/VideoPlayerPage.dart';
 
 class CourseVideoPage extends StatefulWidget {
   final String courseTitle;
