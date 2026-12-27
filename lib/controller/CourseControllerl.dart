@@ -79,7 +79,11 @@ class CourseController extends GetxController {
         courses.value = response.data!;
       } else {
         courses.clear();
-        errorMessage.value = response.message.isNotEmpty ? response.message : "No courses are currently available.";
+        errorMessage.value = response.success
+            ? 'No courses have been published yet.'
+            : response.message.isNotEmpty
+                ? response.message
+                : 'Unable to load courses. Please try again.';
       }
     } catch (e) {
       courses.clear();
