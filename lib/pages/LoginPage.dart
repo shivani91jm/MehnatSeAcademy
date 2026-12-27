@@ -227,7 +227,21 @@ class _LoginPageState extends State<LoginPage>
             ),
           ),
 
-          const SizedBox(height: 23),
+          const SizedBox(height: 13),
+          Container(
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: const Color(0xff087beA).withOpacity(.16),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xff75d6ff).withOpacity(.35)),
+            ),
+            child: const Row(children: [
+              Icon(Icons.science_outlined, color: Color(0xff75d6ff), size: 18),
+              SizedBox(width: 8),
+              Expanded(child: Text('DEMO MODE: Use any valid email and a password of at least 6 characters. No real account is created.', style: TextStyle(color: Colors.white70, fontSize: 10.5, height: 1.4))),
+            ]),
+          ),
+          const SizedBox(height: 17),
 
           const Text(
             'Email Address',

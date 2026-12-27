@@ -6,6 +6,8 @@ import 'package:get/get.dart';
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
 import 'package:mehnatse_product/pages/course/CoursePageShell.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
+import 'package:mehnatse_product/config/demo_mode.dart';
+import 'package:mehnatse_product/controller/home_controller.dart';
 
 class LiveLobbyPage extends StatefulWidget {
   const LiveLobbyPage({super.key});
@@ -63,6 +65,16 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
     final room = course.activeRoom?.isNotEmpty == true
         ? course.activeRoom!
         : 'course-${course.id}';
+    if (DemoMode.enabled) {
+      setState(() {
+        active = true;
+        activeTitle = course.title;
+        activeRoom = room;
+        checking = false;
+        status = 'DEMO PREVIEW';
+      });
+      return;
+    }
     const storage = FlutterSecureStorage();
     final userId = await storage.read(key: 'user_id');
 
@@ -94,6 +106,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (Get.isRegistered<HomeController>()) Get.find<HomeController>().syncSelectedNav('/live');
     return CoursePageShell(
       title: 'Live Classes',
       content: checking
@@ -197,7 +210,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
               final joinButton = SizedBox(
                 width: compact ? double.infinity : null,
                 child: ElevatedButton.icon(
-                  onPressed: () => Get.toNamed(
+                  onPressed: DemoMode.enabled ? null : () => Get.toNamed(
                     AppRoutes.liveClass,
                     arguments: {
                       'title': activeTitle,
@@ -206,7 +219,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
                     },
                   ),
                   icon: const Icon(Icons.play_arrow_rounded),
-                  label: const Text('Join live class'),
+                  label: Text(DemoMode.enabled ? 'Demo preview only' : 'Join live class'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: blue,
                     foregroundColor: Colors.white,

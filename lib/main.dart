@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:mehnatse_product/binding/AuthBinding.dart';
 import 'package:mehnatse_product/controller/auth/LoginController.dart';
+import 'package:mehnatse_product/controller/home_controller.dart';
 import 'package:mehnatse_product/core/AppTheme.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
 import 'package:mehnatse_product/routes/app_pages.dart';
@@ -24,6 +25,11 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       initialBinding: AuthBinding(),
       initialRoute: AppRoutes.root,
+      routingCallback: (routing) {
+        if (Get.isRegistered<HomeController>()) {
+          Get.find<HomeController>().syncSelectedNav(routing?.current ?? AppRoutes.root);
+        }
+      },
       getPages: AppPages.pages,
       title: 'Mehnat Se Academy',
       theme: AppTheme.light,

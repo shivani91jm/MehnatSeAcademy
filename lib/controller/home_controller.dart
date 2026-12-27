@@ -18,13 +18,13 @@ class HomeController extends GetxController
   void syncSelectedNav(String route) {
     final normalized = route.split('?').first.toLowerCase();
     final String selected;
-    if (normalized == '/courses' || normalized.startsWith('/course')) {
-      selected = 'Courses';
-    } else if (normalized == '/live' || normalized == '/live-class') {
+    if (normalized.contains('live') || normalized.contains('lecture-room')) {
       selected = 'Live Classes';
-    } else if (normalized == '/tests') {
+    } else if (normalized == '/courses' || normalized.startsWith('/course')) {
+      selected = 'Courses';
+    } else if (normalized == '/tests' || normalized.startsWith('/tests/')) {
       selected = 'Tests';
-    } else if (normalized == '/about') {
+    } else if (normalized == '/about' || normalized.startsWith('/about/')) {
       selected = 'About';
     } else {
       selected = 'Home';
