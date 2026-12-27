@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
 import 'package:mehnatse_product/models/course/CourseDetails.dart';
 import 'package:mehnatse_product/models/course/Course.dart';
-import 'package:mehnatse_product/routes/app_routes.dart';
+import 'package:mehnatse_product/checkoutpage.dart';
 import 'package:mehnatse_product/pages/course/CoursePageShell.dart';
 import 'package:mehnatse_product/pages/course/VideoPlayerPage.dart';
 import 'package:mehnatse_product/repositories/CourseRepository.dart';
@@ -265,7 +265,11 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                         image: course.thumbnail ?? '',
                         status: 'active',
                       );
-                      Get.toNamed(AppRoutes.payment, arguments: product);
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => CheckoutPage(product: product),
+                        ),
+                      );
                     },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.blue[800],

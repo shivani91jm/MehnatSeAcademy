@@ -279,77 +279,135 @@ class AcademyHeader extends GetView<HomeController> {
       future: AuthRepository().isLoggedIn(),
       builder: (context, snapshot) {
         final loggedIn = snapshot.data == true;
-        final entries = loggedIn
-            ? const [
-                PopupMenuItem(value: 'profile', child: Text('My Profile')),
-                PopupMenuItem(value: 'settings', child: Text('Profile Settings')),
-                PopupMenuItem(value: 'courses', child: Text('My Courses')),
-                PopupMenuItem(value: 'studio', child: Text('Live Classes')),
-                PopupMenuItem(value: 'logout', child: Text('Logout')),
-              ]
-            : const [
-                PopupMenuItem(value: 'login', child: Text('Login')),
-                PopupMenuItem(value: 'register', child: Text('Register')),
-              ];
-        return PopupMenuButton<String>(
-      tooltip: 'Student Profile',
-      onSelected: (value) {
-        switch (value) {
-          case 'profile':
-            Get.toNamed(AppRoutes.profile);
-          case 'settings':
-            Get.toNamed(AppRoutes.profileSettings);
-          case 'login':
-            Get.toNamed(AppRoutes.login);
-          case 'register':
-            Get.toNamed(AppRoutes.register);
-          case 'courses':
-            Get.toNamed(AppRoutes.courses);
-          case 'studio':
-            Get.toNamed(AppRoutes.liveLobby);
-          case 'logout':
-            AuthRepository().clearSession();
-            Get.offAllNamed(AppRoutes.login);
-        }
-      },
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-      itemBuilder: (context) => entries,
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: isTablet ? 7 : 10,
-          vertical: 7,
-        ),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(.85),
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: const Color(0xffdcecff)),
-        ),
-        child: Row(
-          children: [
-            const CircleAvatar(
-              radius: 15,
-              backgroundColor: Color(0xffd7eaff),
-              child: Icon(Icons.person, color: navy, size: 19),
-            ),
-            if (!isTablet) ...[
-              const SizedBox(width: 7),
-              Obx(
-                () => Text(
-                  !loggedIn ? 'Login / Register' : (profileName.value.isEmpty ? 'Profile' : profileName.value),
-                  style: const TextStyle(
-                    color: navy,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+
+        // Guests get two clear actions immediately; do not leave an empty
+        // avatar/grey placeholder while secure storage is loading.
+        if (!loggedIn) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              OutlinedButton(
+                onPressed: () => Get.toNamed(AppRoutes.login),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: navy,
+                  side: const BorderSide(color: Color(0xffb9d8fb)),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isTablet ? 9 : 14,
+                    vertical: 11,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                ),
+                child: Text(
+                  'Login',
+                  style: TextStyle(
+                    fontSize: isTablet ? 11 : 12,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
-              const SizedBox(width: 4),
-              const Icon(Icons.keyboard_arrow_down, size: 17, color: navy),
+              const SizedBox(width: 7),
+              ElevatedButton(
+                onPressed: () => Get.toNamed(AppRoutes.register),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: blue,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isTablet ? 9 : 14,
+                    vertical: 11,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                ),
+                child: Text(
+                  'Register',
+                  style: TextStyle(
+                    fontSize: isTablet ? 11 : 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
             ],
+          );
+        }
+
+        return PopupMenuButton<String>(
+          tooltip: 'Student Profile',
+          onSelected: (value) async {
+            switch (value) {
+              case 'profile':
+                Get.toNamed(AppRoutes.profile);
+                break;
+              case 'settings':
+                Get.toNamed(AppRoutes.profileSettings);
+                break;
+              case 'courses':
+                Get.toNamed(AppRoutes.courses);
+                break;
+              case 'studio':
+                Get.toNamed(AppRoutes.liveLobby);
+                break;
+              case 'logout':
+                await AuthRepository().clearSession();
+                Get.offAllNamed(AppRoutes.home);
+                break;
+            }
+          },
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+          itemBuilder: (context) => const [
+            PopupMenuItem(value: 'profile', child: Text('My Profile')),
+            PopupMenuItem(value: 'settings', child: Text('Profile Settings')),
+            PopupMenuItem(value: 'courses', child: Text('My Courses')),
+            PopupMenuItem(value: 'studio', child: Text('Live Classes')),
+            PopupMenuItem(value: 'logout', child: Text('Logout')),
           ],
-        ),
-      ),
-    );
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: isTablet ? 7 : 10,
+              vertical: 7,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(.85),
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: const Color(0xffdcecff)),
+            ),
+            child: Row(
+              children: [
+                const CircleAvatar(
+                  radius: 15,
+                  backgroundColor: Color(0xffd7eaff),
+                  child: Icon(Icons.person, color: navy, size: 19),
+                ),
+                if (!isTablet) ...[
+                  const SizedBox(width: 7),
+                  Obx(
+                    () => Text(
+                      profileName.value.isEmpty
+                          ? 'Profile'
+                          : profileName.value,
+                      style: const TextStyle(
+                        color: navy,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.keyboard_arrow_down,
+                    size: 17,
+                    color: navy,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
       },
     );
   }

@@ -64,18 +64,30 @@ class AuthRepository {
   Future<void> clearSession() => _storage.deleteAll();
 
   Future<bool> isLoggedIn() async {
-    final token = await _storage.read(key: 'auth_token');
-    final userId = await _storage.read(key: 'user_id');
-    return token != null &&
-        token.isNotEmpty &&
-        userId != null &&
-        userId.isNotEmpty;
+    try {
+      final token = await _storage.read(key: 'auth_token');
+      final userId = await _storage.read(key: 'user_id');
+      return token != null &&
+          token.trim().isNotEmpty &&
+          userId != null &&
+          userId.trim().isNotEmpty;
+    } catch (_) {
+      // Secure storage may be unavailable in a browser context. Treat that
+      // as a guest session so the profile page can still show Login/Register.
+      return false;
+    }
   }
 
-  Future<Map<String, String?>> sessionProfile() async => {
-    'name': await _storage.read(key: 'user_name'),
-    'email': await _storage.read(key: 'user_email'),
-    'mobile': await _storage.read(key: 'user_mobile'),
-    'userType': await _storage.read(key: 'user_type'),
-  };
+  Future<Map<String, String?>> sessionProfile() async {
+    try {
+      return {
+        'name': await _storage.read(key: 'user_name'),
+        'email': await _storage.read(key: 'user_email'),
+        'mobile': await _storage.read(key: 'user_mobile'),
+        'userType': await _storage.read(key: 'user_type'),
+      };
+    } catch (_) {
+      return {};
+    }
+  }
 }
