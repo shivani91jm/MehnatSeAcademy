@@ -84,6 +84,7 @@ class CartController extends GetxController {
     }
     if (!containsCourse(course.id)) {
       items.add(course);
+      serverDiscountPaise.value = 0;
       await _persist();
     }
   }
@@ -104,6 +105,7 @@ class CartController extends GetxController {
   Future<void> removeCourse(int courseId) async {
     await _ready();
     items.removeWhere((course) => course.id == courseId);
+    serverDiscountPaise.value = 0;
     await _persist();
   }
 
