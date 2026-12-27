@@ -6,6 +6,7 @@ import 'package:mehnatse_product/controller/home_controller.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
+import 'package:mehnatse_product/config/demo_mode.dart';
 
 class AcademyHeader extends GetView<HomeController> {
   const AcademyHeader({super.key});
@@ -275,12 +276,34 @@ class AcademyHeader extends GetView<HomeController> {
   }
 
   Widget _profile(bool isTablet, RxString profileName) {
-    return PopupMenuButton<String>(
+    return FutureBuilder<bool>(
+      future: AuthRepository().isLoggedIn(),
+      builder: (context, snapshot) {
+        final loggedIn = snapshot.data == true;
+        final entries = loggedIn
+            ? const [
+                PopupMenuItem(value: 'profile', child: Text('My Profile')),
+                PopupMenuItem(value: 'settings', child: Text('Profile Settings')),
+                PopupMenuItem(value: 'courses', child: Text('My Courses')),
+                PopupMenuItem(value: 'studio', child: Text('Live Classes')),
+                PopupMenuItem(value: 'logout', child: Text('Logout')),
+              ]
+            : const [
+                PopupMenuItem(value: 'login', child: Text('Login')),
+                PopupMenuItem(value: 'register', child: Text('Register')),
+              ];
+        return PopupMenuButton<String>(
       tooltip: 'Student Profile',
       onSelected: (value) {
         switch (value) {
           case 'profile':
             Get.toNamed(AppRoutes.profile);
+          case 'settings':
+            Get.toNamed(AppRoutes.profileSettings);
+          case 'login':
+            Get.toNamed(AppRoutes.login);
+          case 'register':
+            Get.toNamed(AppRoutes.register);
           case 'courses':
             Get.toNamed(AppRoutes.courses);
           case 'studio':
@@ -291,15 +314,7 @@ class AcademyHeader extends GetView<HomeController> {
         }
       },
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-      itemBuilder: (context) => const [
-        PopupMenuItem(value: 'profile', child: Text('My Profile')),
-        PopupMenuItem(value: 'courses', child: Text('My Courses')),
-        PopupMenuItem(
-          value: 'studio',
-          child: Text('Teacher Studio / Live Room'),
-        ),
-        PopupMenuItem(value: 'logout', child: Text('Logout')),
-      ],
+      itemBuilder: (context) => entries,
       child: Container(
         padding: EdgeInsets.symmetric(
           horizontal: isTablet ? 7 : 10,
@@ -321,7 +336,7 @@ class AcademyHeader extends GetView<HomeController> {
               const SizedBox(width: 7),
               Obx(
                 () => Text(
-                  profileName.value.isEmpty ? 'Profile' : profileName.value,
+                  !loggedIn ? 'Login / Register' : (profileName.value.isEmpty ? 'Profile' : profileName.value),
                   style: const TextStyle(
                     color: navy,
                     fontSize: 11,
@@ -335,6 +350,8 @@ class AcademyHeader extends GetView<HomeController> {
           ],
         ),
       ),
+    );
+      },
     );
   }
 
