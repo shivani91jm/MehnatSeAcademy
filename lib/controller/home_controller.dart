@@ -15,6 +15,23 @@ class HomeController extends GetxController
     selectedNav.value = value;
   }
 
+  void syncSelectedNav(String route) {
+    final normalized = route.split('?').first.toLowerCase();
+    final String selected;
+    if (normalized == '/courses' || normalized.startsWith('/course')) {
+      selected = 'Courses';
+    } else if (normalized == '/live' || normalized == '/live-class') {
+      selected = 'Live Classes';
+    } else if (normalized == '/tests') {
+      selected = 'Tests';
+    } else if (normalized == '/about') {
+      selected = 'About';
+    } else {
+      selected = 'Home';
+    }
+    if (selectedNav.value != selected) selectedNav.value = selected;
+  }
+
   @override
   void onInit() {
     super.onInit();
