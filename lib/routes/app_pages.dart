@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:mehnatse_product/binding/HomeBinding.dart';
 import 'package:mehnatse_product/binding/MyCoursesBinding.dart';
 import 'package:mehnatse_product/pages/AboutPage.dart';
+import 'package:mehnatse_product/pages/checkout/CheckoutView.dart';
 import 'package:mehnatse_product/pages/HomeView.dart';
 import 'package:mehnatse_product/pages/LoginPage.dart';
 import 'package:mehnatse_product/pages/ProfilePage.dart';
@@ -38,6 +39,7 @@ abstract final class AppPages {
     GetPage(name: AppRoutes.login, page: () => const LoginPage()),
     GetPage(name: AppRoutes.register, page: () => const RegistrationPage()),
     GetPage(name: AppRoutes.courses, page: () => const Courselistpage()),
+    GetPage(name: AppRoutes.checkout, page: () => const CheckoutView()),
     GetPage(
       name: AppRoutes.myCourses,
       page: () => const MyCoursesView(),
