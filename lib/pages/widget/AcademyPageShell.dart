@@ -72,8 +72,8 @@ class AcademyPageShell extends StatelessWidget {
               builder: (context, constraints) {
                 final width = constraints.maxWidth;
                 final mobile = width < 650;
-                final tablet = width >= 650 && width < 1100;
-                final horizontal = mobile ? 16.0 : tablet ? 28.0 : 54.0;
+                final tablet = width >= 650 && width < 1050;
+                final horizontal = mobile ? 16.0 : tablet ? 24.0 : 48.0;
 
                 return SingleChildScrollView(
                   physics: const ClampingScrollPhysics(),
@@ -84,7 +84,7 @@ class AcademyPageShell extends StatelessWidget {
                         padding: EdgeInsets.fromLTRB(horizontal, 14, horizontal, 0),
                         child: Center(
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 1440),
+                            constraints: const BoxConstraints(maxWidth: 1280),
                             child: const AcademyHeader(),
                           ),
                         ),
@@ -93,7 +93,7 @@ class AcademyPageShell extends StatelessWidget {
                         padding: EdgeInsets.fromLTRB(horizontal, 28, horizontal, 0),
                         child: Center(
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 1320),
+                            constraints: const BoxConstraints(maxWidth: 1280),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [

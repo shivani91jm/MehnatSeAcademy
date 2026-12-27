@@ -85,12 +85,12 @@ class HomeView extends GetView<HomeController> {
             child: LayoutBuilder(
               builder: (context, c) {
                 final mobile = c.maxWidth < 650;
-                final tablet = c.maxWidth >= 650 && c.maxWidth < 1100;
+                final tablet = c.maxWidth >= 650 && c.maxWidth < 1050;
                 final pad = mobile
                     ? 16.0
                     : tablet
-                    ? 28.0
-                    : 54.0;
+                    ? 24.0
+                    : 48.0;
 
                 return SingleChildScrollView(
                   controller: controller.scrollController,
@@ -104,10 +104,13 @@ class HomeView extends GetView<HomeController> {
                           horizontal: pad,
                           vertical: 14,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const AcademyHeader(),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1280),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const AcademyHeader(),
                             const SizedBox(height: 28),
                             _hero(mobile),
                             const SizedBox(height: 40),
@@ -116,8 +119,10 @@ class HomeView extends GetView<HomeController> {
                             _stats(mobile),
                             const SizedBox(height: 32),
                             _campusMapSection(mobile, tablet),
-                            const SizedBox(height: 40),
-                          ],
+                                const SizedBox(height: 40),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                       const WebsiteFooter(),

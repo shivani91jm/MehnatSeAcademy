@@ -492,7 +492,7 @@ class _LoginPageState extends State<LoginPage>
                       position: slideAnimation,
                       child: SingleChildScrollView(
                         padding: EdgeInsets.symmetric(
-                          horizontal: mobile ? 16 : 30,
+                          horizontal: mobile ? 16 : tablet ? 24 : 48,
                           vertical: 18,
                         ),
                         child: ConstrainedBox(

@@ -525,8 +525,8 @@ class _RegistrationPageState extends State<RegistrationPage>
               builder: (context, constraints) {
                 final width = constraints.maxWidth;
 
-                final mobile = width < 600;
-                final tablet = width >= 600 && width < 1000;
+                final mobile = width < 650;
+                final tablet = width >= 650 && width < 1050;
 
                 final cardWidth = mobile
                     ? width - 32
@@ -542,7 +542,7 @@ class _RegistrationPageState extends State<RegistrationPage>
                       child: SingleChildScrollView(
                         physics: const BouncingScrollPhysics(),
                         padding: EdgeInsets.symmetric(
-                          horizontal: mobile ? 16 : 30,
+                          horizontal: mobile ? 16 : tablet ? 24 : 48,
                           vertical: 25,
                         ),
                         child: ConstrainedBox(
