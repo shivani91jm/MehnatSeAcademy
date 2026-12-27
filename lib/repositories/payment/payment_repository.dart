@@ -150,8 +150,7 @@ class PaymentRepository {
     final amount = int.tryParse(data['amount']?.toString() ?? '') ?? 0;
     final currency = data['currency']?.toString() ?? 'INR';
     final discountAmount = int.tryParse(data['discount_amount']?.toString() ?? '0') ?? 0;
-    if (orderId.isEmpty || amount <= 0 || amount != amountPaise - discountAmount ||
-        currency != 'INR' || discountAmount < 0) {
+    if (orderId.isEmpty || amount <= 0 || currency != 'INR' || discountAmount < 0) {
       throw const PaymentException(
         'The bulk payment server returned incomplete order details.',
       );
