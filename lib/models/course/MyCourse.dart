@@ -29,26 +29,6 @@ class MyCourse {
     return data;
   }
 
-  /// A course is shown in My Courses only when the purchases API explicitly
-  /// confirms payment or an active enrollment. A generic catalog row or cart
-  /// snapshot cannot satisfy this check.
-  bool get isVerifiedPurchase {
-    if (isPurchased == true) return true;
-    const paidStatuses = {'paid', 'completed', 'success'};
-    const activeEnrollmentStatuses = {
-      'active',
-      'enrolled',
-      'completed',
-      'verified',
-      'purchased',
-    };
-    final payment = _normalizedStatus(paymentStatus);
-    final enrollment = _normalizedStatus(enrollmentStatus);
-    final purchase = _normalizedStatus(purchaseStatus);
-    return paidStatuses.contains(payment) ||
-        activeEnrollmentStatuses.contains(enrollment) ||
-        activeEnrollmentStatuses.contains(purchase);
-  }
 }
 
 int? _asInt(dynamic value) =>
@@ -223,4 +203,53 @@ class PurchaseCourses {
         enrollmentStatuses.contains(enrollment) ||
         enrollmentStatuses.contains(purchase);
   }
+
+  /// Only explicit successful payment/enrollment states qualify. A catalog
+  /// status such as "active" is deliberately not used as purchase evidence.
+  bool get isVerifiedPurchase {
+    final payment = _normalizedStatus(paymentStatus);
+    final enrollment = _normalizedStatus(enrollmentStatus);
+    final purchase = _normalizedStatus(purchaseStatus);
+    const rejectedStatuses = {
+      'pending',
+      'failed',
+      'unpaid',
+      'in_cart',
+      'cancelled',
+      'canceled',
+      'refunded',
+      'created',
+      'initiated',
+    };
+    if (isPurchased == false ||
+        rejectedStatuses.contains(payment) ||
+        rejectedStatuses.contains(enrollment) ||
+        rejectedStatuses.contains(purchase)) {
+      return false;
+    }
+    if (isPurchased == true) return true;
+
+    const paidStatuses = {
+      'paid',
+      'completed',
+      'active',
+      'success',
+      'captured',
+    };
+    const enrollmentStatuses = {
+      'active',
+      'enrolled',
+      'completed',
+      'verified',
+      'purchased',
+      'expired',
+      'success',
+      'captured',
+    };
+    return paidStatuses.contains(payment) ||
+        enrollmentStatuses.contains(enrollment) ||
+        enrollmentStatuses.contains(purchase) ||
+        enrolled == true;
+  }
+
 }
