@@ -5,7 +5,6 @@ import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/config/payment_config.dart';
 import 'package:mehnatse_product/models/course/Course.dart';
-import 'package:mehnatse_product/pages/userpurchase_dashborad/my_brached.dart';
 import 'package:mehnatse_product/controller/auth/register_controller.dart';
 import 'package:mehnatse_product/repositories/payment/payment_repository.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
@@ -137,7 +136,7 @@ class _PaymentSectionState extends State<PaymentSection> {
         backgroundColor: const Color(0xffe8f7ee),
         colorText: const Color(0xff14532d),
       );
-      Get.offAll(() => const MyCoursesPage());
+      Get.offAllNamed(AppRoutes.myCourses);
     } catch (error) {
       _showMessage(
         'Payment was received, but verification is not complete. '
