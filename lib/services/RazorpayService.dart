@@ -12,30 +12,19 @@ class RazorpayWebService {
     required String email,
     required String mobile,
   }) {
-    final jsFunction =
-    web.window.getProperty(
-      'openRazorpayCheckout'.toJS,
-    );
-
+    final jsFunction = web.window.getProperty('openRazorpayCheckout'.toJS);
     if (jsFunction == null) {
-      throw Exception(
-        'Razorpay Checkout JavaScript function not found.',
-      );
+      throw StateError('Razorpay Checkout JavaScript function was not loaded.');
     }
 
     (jsFunction as JSFunction).callAsFunction(
       null,
-
       key.toJS,
-
       orderId.toJS,
-
       amount.toJS,
-
       name.toJS,
-
-
+      email.toJS,
+      mobile.toJS,
     );
-
   }
 }
