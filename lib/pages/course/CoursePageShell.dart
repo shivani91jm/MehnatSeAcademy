@@ -6,11 +6,13 @@ import 'package:mehnatse_product/pages/widget/AcademyPageShell.dart';
 class CoursePageShell extends StatelessWidget {
   final String title;
   final Widget content;
+  final bool glassContent;
 
   const CoursePageShell({
     super.key,
     required this.title,
     required this.content,
+    this.glassContent = true,
   });
 
   @override
@@ -26,6 +28,7 @@ class CoursePageShell extends StatelessWidget {
       title: title,
       subtitle: subtitle,
       content: content,
+      glassContent: glassContent,
     );
   }
 }
