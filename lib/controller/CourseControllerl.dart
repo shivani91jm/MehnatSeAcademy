@@ -100,14 +100,13 @@ class CourseController extends GetxController {
 
   Future<void> getMyCourses() async {
     if (DemoMode.enabled) {
-      myCourses.assignAll([
-        PurchaseCourses(id: 101, title: 'Complete Flutter & Dart Development', description: 'Cross-platform app development', image: DemoMode.courses[0].image, price: 499, purchaseStatus: 'demo_enrolled', enrolled: true, expired: false, remainingDays: 320),
-        PurchaseCourses(id: 102, title: 'Physics Foundation & Problem Solving', description: 'Concepts and numericals', image: DemoMode.courses[1].image, price: 399, purchaseStatus: 'demo_enrolled', enrolled: true, expired: false, remainingDays: 275),
-      ]);
+      // Demo catalog examples must never be represented as paid enrollments.
+      myCourses.clear();
       errorMessage.value = '';
       isLoading.value = false;
       return;
     }
+
     try {
       const storage = FlutterSecureStorage();
       final userid = await storage.read(key: 'user_id');
@@ -130,7 +129,10 @@ class CourseController extends GetxController {
 
         myCourses.clear();
 
-        myCourses.value = response.data!.courses!;
+        myCourses.assignAll(
+          (response.data!.courses ?? <PurchaseCourses>[])
+              .where((course) => course.id != null && course.id! > 0 && course.isVerifiedPurchase),
+        );
       } else {
         myCourses.clear();
 
