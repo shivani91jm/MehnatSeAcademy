@@ -157,55 +157,8 @@ class PurchaseCourses {
     return data;
   }
 
-  /// True only when the purchases API explicitly confirms payment or an
-  /// active enrollment. Cart/catalog rows do not satisfy this allow-list.
-  bool get isVerifiedPurchase {
-    final payment = _normalizedStatus(paymentStatus);
-    final enrollment = _normalizedStatus(enrollmentStatus);
-    final purchase = _normalizedStatus(purchaseStatus);
-    const rejectedStatuses = {
-      'pending',
-      'failed',
-      'unpaid',
-      'in_cart',
-      'cancelled',
-      'canceled',
-      'refunded',
-      'created',
-      'initiated',
-    };
-    if (isPurchased == false ||
-        rejectedStatuses.contains(payment) ||
-        rejectedStatuses.contains(enrollment) ||
-        rejectedStatuses.contains(purchase)) {
-      return false;
-    }
-    if (isPurchased == true) return true;
-
-    const paidStatuses = {
-      'paid',
-      'completed',
-      'active',
-      'success',
-      'captured',
-    };
-    const enrollmentStatuses = {
-      'active',
-      'enrolled',
-      'completed',
-      'verified',
-      'purchased',
-      'expired',
-      'success',
-      'captured',
-    };
-    return paidStatuses.contains(payment) ||
-        enrollmentStatuses.contains(enrollment) ||
-        enrollmentStatuses.contains(purchase);
-  }
-
-  /// Only explicit successful payment/enrollment states qualify. A catalog
-  /// status such as "active" is deliberately not used as purchase evidence.
+  /// Only explicit successful payment/enrollment states qualify. A generic
+  /// catalog status is deliberately not used as purchase evidence.
   bool get isVerifiedPurchase {
     final payment = _normalizedStatus(paymentStatus);
     final enrollment = _normalizedStatus(enrollmentStatus);
