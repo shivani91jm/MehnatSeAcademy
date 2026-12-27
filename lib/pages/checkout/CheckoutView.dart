@@ -194,7 +194,7 @@ class CheckoutView extends GetView<CartController> {
                       const SizedBox(height: 5),
                       Text(
                         course.teacherName.trim().isEmpty
-                            ? 'Mehnat Se Faculty'
+                            ? 'Instructor details unavailable'
                             : course.teacherName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
