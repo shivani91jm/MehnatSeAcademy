@@ -233,7 +233,7 @@ class CourseController extends GetxController {
             : "Unable to generate LiveKit token";
       }
     } catch (e) {
-      liveKitError.value = "Something went wrong";
+      liveKitError.value = e.toString();
     } finally {
       isLiveKitLoading.value = false;
     }
@@ -245,7 +245,6 @@ class CourseController extends GetxController {
 
   Future<bool> startRecording({
     required String roomName,
-    required int userId,
     required int courseId,
     required int sectionId,
     required int lectureId,
