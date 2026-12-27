@@ -45,13 +45,13 @@ class ApiClient {
       return const ApiResponse(
         statusCode: 408,
         success: false,
-        message: 'No data available',
+        message: 'The server took too long to respond. Please try again.',
       );
-    } catch (_) {
-      return const ApiResponse(
+    } catch (error) {
+      return ApiResponse(
         statusCode: 0,
         success: false,
-        message: 'No data available',
+        message: 'Network request failed: $error',
       );
     }
   }
@@ -73,7 +73,7 @@ class ApiClient {
         return ApiResponse(
           statusCode: response.statusCode,
           success: false,
-          message: 'No data available',
+          message: 'Server returned HTTP ${response.statusCode}.',
         );
       }
       final dynamic decoded = jsonDecode(response.body);
@@ -87,13 +87,13 @@ class ApiClient {
       return const ApiResponse(
         statusCode: 408,
         success: false,
-        message: 'No data available',
+        message: 'The server took too long to respond. Please try again.',
       );
-    } catch (_) {
-      return const ApiResponse(
+    } catch (error) {
+      return ApiResponse(
         statusCode: 0,
         success: false,
-        message: 'No data available',
+        message: 'Network request failed: $error',
       );
     }
   }
@@ -112,7 +112,11 @@ class ApiClient {
         );
       }
       final success = decoded['success'] == true;
-      final message = success ? 'Success' : 'No data available';
+      final message = decoded['message']?.toString().trim().isNotEmpty == true
+          ? decoded['message'].toString()
+          : success
+              ? 'Success'
+              : 'The server rejected the request (HTTP ${response.statusCode}).';
       return ApiResponse(
         statusCode: response.statusCode,
         success: success,
