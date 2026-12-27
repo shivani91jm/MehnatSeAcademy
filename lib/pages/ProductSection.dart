@@ -66,7 +66,7 @@ class ProductItem extends StatelessWidget {
                 child: Row(
                   children: [
                     const Expanded(child: Text('Course price', style: TextStyle(color: Color(0xff496481), fontWeight: FontWeight.w600))),
-                    Text('₹${(product.price ?? 0).toStringAsFixed(2)}', style: const TextStyle(color: Color(0xff092b70), fontSize: 22, fontWeight: FontWeight.w900)),
+                    Text('₹${(product.price).toStringAsFixed(2)}', style: const TextStyle(color: Color(0xff092b70), fontSize: 22, fontWeight: FontWeight.w900)),
                   ],
                 ),
               ),
