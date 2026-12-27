@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -200,99 +201,131 @@ class _PaymentSectionState extends State<PaymentSection> {
 
     final double total = price + gst;
 
-    return Column(
-      children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: const BoxDecoration(
-            color: Color(0xff08639b),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(6)),
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xff086fe8).withOpacity(.12),
+            blurRadius: 26,
+            offset: const Offset(0, 12),
           ),
-          child: const Center(
-            child: Text(
-              "One Time Payment",
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(26),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+          child: Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withOpacity(.94),
+                  const Color(0xffe7f2ff).withOpacity(.88),
+                ],
               ),
+              border: Border.all(color: const Color(0xffc5e3ff), width: 1.4),
+              borderRadius: BorderRadius.circular(26),
             ),
-          ),
-        ),
-
-        const SizedBox(height: 8),
-
-        Card(
-          elevation: 10,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  "Payment Details",
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                ),
-
-                const SizedBox(height: 20),
-
-                paymentRow("Total Price", "₹${price.toStringAsFixed(2)}"),
-
-                paymentRow("GST", "₹${gst.toStringAsFixed(2)}"),
-
-                const Divider(),
-
-                paymentRow(
-                  "To Pay",
-                  "₹${total.toStringAsFixed(2)}",
-                  bold: true,
-                ),
-
-                const SizedBox(height: 10),
-
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: acceptedTerms,
-                  onChanged: loading
-                      ? null
-                      : (value) {
-                          setState(() {
-                            acceptedTerms = value ?? false;
-                          });
-                        },
-                  title: const Text("I agree to the Terms & Conditions"),
-                ),
-
-                const SizedBox(height: 10),
-
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: acceptedTerms && !loading ? startPayment : null,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xff08639b),
-                    ),
-                    child: loading
-                        ? const SizedBox(
-                            height: 22,
-                            width: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Text(
-                            "Proceed To Checkout →",
-                            style: TextStyle(color: Colors.white),
-                          ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: const Color(0xffe0efff),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.lock_rounded, color: Color(0xff086fe8), size: 14),
+                      SizedBox(width: 6),
+                      Text('SECURE CHECKOUT', style: TextStyle(
+                        color: Color(0xff086fe8), fontSize: 10,
+                        fontWeight: FontWeight.w900, letterSpacing: 1,
+                      )),
+                    ],
                   ),
                 ),
+                const SizedBox(height: 14),
+                const Text('Payment summary', style: TextStyle(
+                  color: Color(0xff092b70), fontSize: 21, fontWeight: FontWeight.w900,
+                )),
+                const SizedBox(height: 5),
+                const Text('Review your order before continuing.',
+                  style: TextStyle(color: Color(0xff496481), fontSize: 12)),
+                const SizedBox(height: 20),
+                _summaryRow('Course price', '₹${price.toStringAsFixed(2)}'),
+                _summaryRow('GST (5%)', '₹${gst.toStringAsFixed(2)}'),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 14),
+                  child: Divider(color: Color(0xffc5e3ff)),
+                ),
+                _summaryRow('Total payable', '₹${total.toStringAsFixed(2)}', strong: true),
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(.72),
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: const Color(0xffd5e8fb)),
+                  ),
+                  child: const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.verified_user_rounded, color: Color(0xff0875ee), size: 19),
+                      SizedBox(width: 9),
+                      Expanded(child: Text(
+                        'Your payment is processed securely. Course access is activated after server-side payment verification.',
+                        style: TextStyle(color: Color(0xff496481), fontSize: 11, height: 1.45),
+                      )),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  activeColor: const Color(0xff086fe8),
+                  value: acceptedTerms,
+                  onChanged: loading ? null : (value) => setState(() => acceptedTerms = value ?? false),
+                  title: const Text('I agree to the Terms & Conditions',
+                    style: TextStyle(color: Color(0xff092b70), fontSize: 12, fontWeight: FontWeight.w600)),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton.icon(
+                    onPressed: acceptedTerms && !loading ? startPayment : null,
+                    icon: loading
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.arrow_forward_rounded, size: 18),
+                    label: Text(loading ? 'Preparing secure payment...' : 'Pay ₹${total.toStringAsFixed(2)}'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xff086fe8),
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: const Color(0xffb8cce3),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                      textStyle: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Center(child: Text('Powered by Razorpay • One-time payment',
+                  style: TextStyle(color: Color(0xff71869d), fontSize: 10, fontWeight: FontWeight.w600))),
               ],
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -310,9 +343,12 @@ class _PaymentSectionState extends State<PaymentSection> {
       // USER + COURSE
       // ==========================================
 
-      const int courseId = 1;
-
-      const int userId = 3;
+      const storage = FlutterSecureStorage();
+      final userId = await storage.read(key: 'user_id');
+      if (userId == null || userId.trim().isEmpty) {
+        throw Exception('Please sign in again before making a payment.');
+      }
+      final int courseId = widget.product.id;
 
       // ==========================================
       // CREATE ORDER REQUEST
@@ -429,19 +465,21 @@ class _PaymentSectionState extends State<PaymentSection> {
   // PAYMENT ROW
   // ==========================================
 
-  Widget paymentRow(String title, String value, {bool bold = false}) {
+  Widget _summaryRow(String title, String value, {bool strong = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(title),
-          Text(
-            value,
-            style: TextStyle(
-              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
-            ),
-          ),
+          Expanded(child: Text(title, style: TextStyle(
+            color: strong ? const Color(0xff092b70) : const Color(0xff496481),
+            fontSize: strong ? 14 : 12,
+            fontWeight: strong ? FontWeight.w900 : FontWeight.w600,
+          ))),
+          Text(value, style: TextStyle(
+            color: const Color(0xff092b70),
+            fontSize: strong ? 19 : 13,
+            fontWeight: strong ? FontWeight.w900 : FontWeight.w700,
+          )),
         ],
       ),
     );
