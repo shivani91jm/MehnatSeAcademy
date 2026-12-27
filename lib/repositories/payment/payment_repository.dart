@@ -12,12 +12,14 @@ class PaymentOrder {
     required this.orderId,
     required this.amount,
     required this.currency,
+    this.discountAmount = 0,
   });
 
   final String keyId;
   final String orderId;
   final int amount;
   final String currency;
+  final int discountAmount;
 }
 
 class PaymentRepository {
@@ -51,6 +53,7 @@ class PaymentRepository {
             'user_id': userId,
             'course_id': courseId,
             'amount': amountPaise,
+            if (couponCode.trim().isNotEmpty) 'coupon_code': couponCode.trim(),
           }),
         )
         .timeout(_timeout);
@@ -101,6 +104,7 @@ class PaymentRepository {
     required String userId,
     required String token,
     required int amountPaise,
+    String couponCode = '',
   }) async {
     if (courseIds.isEmpty || courseIds.any((id) => id <= 0)) {
       throw const PaymentException('Select at least one valid course.');
@@ -138,7 +142,8 @@ class PaymentRepository {
     final orderId = data['order_id']?.toString() ?? '';
     final amount = int.tryParse(data['amount']?.toString() ?? '') ?? 0;
     final currency = data['currency']?.toString() ?? 'INR';
-    if (orderId.isEmpty || amount <= 0) {
+    final discountAmount = int.tryParse(data['discount_amount']?.toString() ?? '0') ?? 0;
+    if (orderId.isEmpty || amount <= 0 || discountAmount < 0) {
       throw const PaymentException(
         'The bulk payment server returned incomplete order details.',
       );
@@ -148,6 +153,7 @@ class PaymentRepository {
       orderId: orderId,
       amount: amount,
       currency: currency,
+      discountAmount: discountAmount,
     );
   }
 
