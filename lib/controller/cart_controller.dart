@@ -102,6 +102,18 @@ class CartController extends GetxController {
     }
   }
 
+  /// Remove courses once the purchases API confirms they are enrolled.
+  Future<void> removePurchasedCourses(Set<int> purchasedIds) async {
+    if (purchasedIds.isEmpty) return;
+    await _ready();
+    final previousLength = items.length;
+    items.removeWhere((course) => purchasedIds.contains(course.id));
+    if (items.length != previousLength) {
+      serverDiscountPaise.value = 0;
+      await _persist();
+    }
+  }
+
   Future<void> removeCourse(int courseId) async {
     await _ready();
     items.removeWhere((course) => course.id == courseId);
