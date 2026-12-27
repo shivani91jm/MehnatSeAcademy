@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/controller/cart_controller.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
@@ -392,18 +391,7 @@ class CheckoutView extends GetView<CartController> {
               ),
             ),
           ),
-          if (DemoMode.enabled) ...[
-            const SizedBox(height: 9),
-            const Text(
-              'Demo mode: payments are disabled. Your cart remains saved.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Color(0xff9a5b12),
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+,
           const SizedBox(height: 12),
           const Center(
             child: Text(
