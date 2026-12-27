@@ -11,7 +11,6 @@ class CheckoutPage extends StatelessWidget {
   const CheckoutPage({super.key, required this.product});
 
   static const _navy = Color(0xff092b70);
-  static const _blue = Color(0xff086fe8);
 
   @override
   Widget build(BuildContext context) {
