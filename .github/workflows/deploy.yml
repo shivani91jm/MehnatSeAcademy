@@ -31,8 +31,30 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build Flutter web app for the custom domain
-        run: flutter build web --release --base-href "/"
+      - name: Validate production deployment configuration
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          RAZORPAY_TEST_KEY_ID: ${{ secrets.RAZORPAY_TEST_KEY_ID }}
+        run: |
+          test -n "$API_BASE_URL" || (echo "::error::Configure the API_BASE_URL repository secret." && exit 1)
+          case "$API_BASE_URL" in https://*) ;; *) echo "::error::API_BASE_URL must use HTTPS."; exit 1 ;; esac
+          test -n "$RAZORPAY_TEST_KEY_ID" || (echo "::error::Configure the RAZORPAY_TEST_KEY_ID repository secret." && exit 1)
+          case "$RAZORPAY_TEST_KEY_ID" in rzp_test_*) ;; *) echo "::error::RAZORPAY_TEST_KEY_ID must be a Razorpay sandbox key (rzp_test_...)."; exit 1 ;; esac
+
+      - name: Analyze Flutter project
+        run: flutter analyze --no-pub
+
+      - name: Build Flutter web app for the custom domain (production API + Razorpay sandbox)
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          RAZORPAY_TEST_KEY_ID: ${{ secrets.RAZORPAY_TEST_KEY_ID }}
+        run: |
+          flutter build web --release --base-href "/" \\
+            --dart-define=DEMO_MODE=false \\
+            --dart-define=APP_ENV=prod \\
+            --dart-define=API_BASE_URL="$API_BASE_URL" \\
+            --dart-define=ENABLE_RAZORPAY=true \\
+            --dart-define=RAZORPAY_KEY_ID="$RAZORPAY_TEST_KEY_ID"
 
       - name: Preserve custom domain and SPA fallback
         run: |
