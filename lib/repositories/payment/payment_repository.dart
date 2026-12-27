@@ -62,8 +62,8 @@ class PaymentRepository {
         response.statusCode >= 300 ||
         data['success'] != true) {
       throw PaymentException(
-        data['message']?.toString() ??
-            'The payment order could not be created.',
+        '${data['message']?.toString() ?? 'The payment order could not be created.'} '
+        '(HTTP ${response.statusCode})',
       );
     }
 
@@ -126,8 +126,8 @@ class PaymentRepository {
         response.statusCode >= 300 ||
         data['success'] != true) {
       throw PaymentException(
-        data['message']?.toString() ??
-            'The bulk payment order could not be created.',
+        '${data['message']?.toString() ?? 'The bulk payment order could not be created.'} '
+        '(HTTP ${response.statusCode})',
       );
     }
 
@@ -194,8 +194,8 @@ class PaymentRepository {
         data['success'] != true ||
         (data.containsKey('verified') && data['verified'] != true)) {
       throw PaymentException(
-        data['message']?.toString() ??
-            'Bulk payment could not be verified. Course access has not been granted.',
+        '${data['message']?.toString() ?? 'Bulk payment could not be verified. Course access has not been granted.'} '
+        '(HTTP ${response.statusCode})',
       );
     }
   }
@@ -235,8 +235,8 @@ class PaymentRepository {
         data['success'] != true ||
         (data.containsKey('verified') && data['verified'] != true)) {
       throw PaymentException(
-        data['message']?.toString() ??
-            'The payment could not be verified. Course access has not been granted.',
+        '${data['message']?.toString() ?? 'The payment could not be verified. Course access has not been granted.'} '
+        '(HTTP ${response.statusCode})',
       );
     }
   }
@@ -265,8 +265,14 @@ class PaymentRepository {
     } on FormatException {
       // Convert invalid JSON into a consistent payment error below.
     }
-    throw const PaymentException(
-      'The payment server returned an invalid response.',
+    final body = response.body.trim();
+    final diagnostic = body.isEmpty
+        ? 'empty response body'
+        : body.length > 280
+            ? '${body.substring(0, 280)}…'
+            : body;
+    throw PaymentException(
+      'Payment API returned non-JSON data (HTTP ${response.statusCode}): $diagnostic',
     );
   }
 
