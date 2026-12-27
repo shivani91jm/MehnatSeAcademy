@@ -1,358 +1,534 @@
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:mehnatse_product/controller/auth/register_controller.dart';
+import 'package:mehnatse_product/pages/RgisterPage.dart';
+import 'package:mehnatse_product/pages/widget/AnimatedBlueBackground.dart';
+import 'package:mehnatse_product/pages/widget/AnimatedGlassCard.dart';
 
-class LoginController extends GetxController {
-  final isDarkMode = false.obs;
-  final authMode = 'OTP'.obs; // 'OTP' or 'Email'
-  final otpSent = false.obs;
-  final obscurePassword = true.obs;
-  final isLoading = false.obs;
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
 
-  final phoneController = TextEditingController();
-  final otpController = TextEditingController();
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage>
+    with SingleTickerProviderStateMixin {
+
+  final _formKey = GlobalKey<FormState>();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
-  void toggleTheme() {
-    isDarkMode.value = !isDarkMode.value;
-    Get.changeThemeMode(isDarkMode.value ? ThemeMode.dark : ThemeMode.light);
-  }
+  late RegisterController controller;
 
-  void switchAuthMode(String mode) {
-    authMode.value = mode;
-    otpSent.value = false;
-  }
+  late AnimationController animationController;
+  late Animation<double> fadeAnimation;
+  late Animation<Offset> slideAnimation;
 
-  void requestOtp() {
-    final phone = phoneController.text.trim();
-    if (phone.length < 10) {
-      Get.snackbar('Mobile Number Required', 'Please enter a valid 10-digit number.');
-      return;
-    }
-    otpSent.value = true;
-    otpController.text = '4829'; // Prefilled helper for quick testing
-    Get.snackbar('OTP Sent', 'Verification code 4829 sent to +91 $phone');
-  }
+  bool obscurePassword = true;
+  bool rememberMe = false;
 
-  Future<void> submitLogin({bool isDemo = false}) async {
-    isLoading.value = true;
-    await Future.delayed(const Duration(milliseconds: 500));
-    isLoading.value = false;
+  static const navy = Color(0xFF071A35);
+  static const blue = Color(0xFF087BEA);
+  static const royalBlue = Color(0xFF1557B0);
+  static const yellow = Color(0xFFFFC928);
 
-    if (!isDemo && authMode.value == 'OTP' && otpController.text.trim() != '4829') {
-      Get.snackbar('Invalid OTP', 'Use OTP 4829 or tap Instant Demo Login.');
-      return;
-    }
+  @override
+  void initState() {
+    super.initState();
 
-    Get.snackbar('Welcome Back', 'Signed in to MehnatSe Student 2.0');
-    Get.offAllNamed('/main');
+    // Existing API controller
+    controller = Get.find<RegisterController>();
+
+    animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
+
+    fadeAnimation = CurvedAnimation(
+      parent: animationController,
+      curve: Curves.easeIn,
+    );
+
+    slideAnimation = Tween<Offset>(
+      begin: const Offset(0, 0.10),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: animationController,
+        curve: Curves.easeOutCubic,
+      ),
+    );
+
+    animationController.forward();
   }
 
   @override
-  void onClose() {
-    phoneController.dispose();
-    otpController.dispose();
+  void dispose() {
+    animationController.dispose();
     emailController.dispose();
     passwordController.dispose();
-    super.onClose();
-  }
-}
-
-class LoginPage extends GetResponsiveView<LoginController> {
-   LoginPage({super.key});
-
-  @override
-  Widget? builder() {
-    if (screen.isDesktop) {
-      return _buildDesktopLayout();
-    }
-    if (screen.isTablet) {
-      return _buildTabletLayout();
-    }
-    return _buildMobileLayout();
+    super.dispose();
   }
 
-  Widget _buildMobileLayout() {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('MehnatSe 2.0'),
-        actions: [_buildThemeAction()],
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildBrandBanner(compact: true),
-              const SizedBox(height: 16),
-              _buildAuthCard(),
+  void loginUser() {
+    if (!_formKey.currentState!.validate()) return;
+
+    FocusScope.of(context).unfocus();
+
+    // Existing RegisterController API login
+    controller.login(
+      email: emailController.text.trim(),
+      password: passwordController.text,
+    );
+  }
+
+  Widget _logo() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 100,
+          height: 100,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(50),
+            border: Border.all(
+              color: yellow,
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: yellow.withOpacity(0.20),
+                blurRadius: 25,
+                spreadRadius: 2,
+              ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTabletLayout() {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('MehnatSe Student 2.0 • Tablet'),
-        actions: [_buildThemeAction()],
-      ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(28),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 540),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildBrandBanner(compact: true),
-                const SizedBox(height: 20),
-                _buildAuthCard(),
-              ],
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(80),
+            child: Image.asset(
+              'assets/images/logo.jpeg',
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) {
+                return const Center(
+                  child: Icon(
+                    Icons.school,
+                    size: 55,
+                    color: navy,
+                  ),
+                );
+              },
             ),
           ),
         ),
+        const SizedBox(height: 9),
+        const Text(
+          'MEHNAT SE ACADEMY',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 19,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 2,
+          ),
+        ),
+        const SizedBox(height: 5),
+        const Text(
+          'परिश्रम और लगन से सफलता दिलाने वाले संस्थान',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Color(0xFFFFD76A),
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+
+  InputDecoration _inputDecoration({
+    required String hint,
+    required IconData icon,
+    Widget? suffix,
+  }) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(
+        color: Colors.white54,
+        fontSize: 13,
+      ),
+      prefixIcon: Icon(
+        icon,
+        color: const Color(0xFF64B5F6),
+        size: 20,
+      ),
+      suffixIcon: suffix,
+      filled: true,
+      fillColor: Colors.white.withOpacity(0.09),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 16,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(
+          color: Colors.white.withOpacity(0.22),
+        ),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(
+          color: Color(0xFF00B4F0),
+          width: 1.6,
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(
+          color: Colors.redAccent,
+        ),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(
+          color: Colors.redAccent,
+          width: 1.5,
+        ),
       ),
     );
   }
 
-  Widget _buildDesktopLayout() {
-    return Scaffold(
-      body: Row(
+  Widget _loginForm() {
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            flex: 5,
-            child: Container(
-              color: const Color(0xFF312E81),
-              padding: const EdgeInsets.all(40),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'MEHNATSE STUDENT 2.0',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.1,
-                        ),
-                      ),
-                      _buildThemeAction(forceLightIcon: true),
-                    ],
-                  ),
-                  const Spacer(),
-                  _buildBrandBanner(compact: false),
-                  const Spacer(),
-                ],
+          const Text(
+            'Welcome Back!',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 27,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+
+          const SizedBox(height: 6),
+
+          const Text(
+            'Sign in to continue your learning journey.',
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 12,
+            ),
+          ),
+
+          const SizedBox(height: 23),
+
+          const Text(
+            'Email Address',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          TextFormField(
+            controller: emailController,
+            keyboardType: TextInputType.emailAddress,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+            ),
+            decoration: _inputDecoration(
+              hint: 'Enter your email',
+              icon: Icons.email_outlined,
+            ),
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return 'Please enter email';
+              }
+
+              if (!RegExp(
+                r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+              ).hasMatch(value.trim())) {
+                return 'Enter a valid email';
+              }
+
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 17),
+
+          const Text(
+            'Password',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          TextFormField(
+            controller: passwordController,
+            obscureText: obscurePassword,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+            ),
+            decoration: _inputDecoration(
+              hint: 'Enter your password',
+              icon: Icons.lock_outline,
+              suffix: IconButton(
+                onPressed: () {
+                  setState(() {
+                    obscurePassword = !obscurePassword;
+                  });
+                },
+                icon: Icon(
+                  obscurePassword
+                      ? Icons.visibility_off
+                      : Icons.visibility,
+                  color: Colors.white70,
+                ),
               ),
             ),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please enter password';
+              }
+
+              if (value.length < 6) {
+                return 'Minimum 6 characters required';
+              }
+
+              return null;
+            },
+            onFieldSubmitted: (_) => loginUser(),
           ),
-          Expanded(
-            flex: 4,
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(36),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: _buildAuthCard(),
+
+          const SizedBox(height: 9),
+
+          Row(
+            children: [
+              SizedBox(
+                height: 35,
+                child: Checkbox(
+                  value: rememberMe,
+                  activeColor: const Color(0xFF00B4F0),
+                  checkColor: Colors.white,
+                  side: const BorderSide(color: Colors.white70),
+                  onChanged: (value) {
+                    setState(() {
+                      rememberMe = value ?? false;
+                    });
+                  },
+                ),
+              ),
+
+              const Text(
+                'Remember me',
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontSize: 11,
+                ),
+              ),
+
+              const Spacer(),
+
+              TextButton(
+                onPressed: () {
+                  Get.snackbar(
+                    'Forgot Password',
+                    'Please contact the academy for password recovery.',
+                    snackPosition: SnackPosition.BOTTOM,
+                  );
+                },
+                child: const Text(
+                  'Forgot Password?',
+                  style: TextStyle(
+                    color: Color(0xFF75D6FF),
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 15),
+
+          Obx(
+                () => Container(
+              height: 49,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFF00B4F0),
+                    Color(0xFF087BEA),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: blue.withOpacity(0.30),
+                    blurRadius: 14,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: ElevatedButton(
+                onPressed: controller.islogin.value
+                    ? null
+                    : loginUser,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  disabledBackgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: controller.islogin.value
+                    ? const SizedBox(
+                  height: 22,
+                  width: 22,
+                  child: CircularProgressIndicator(
+                    color: Colors.white,
+                    strokeWidth: 2,
+                  ),
+                )
+                    : const Text(
+                  'Login to Your Account',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
 
-  Widget _buildThemeAction({bool forceLightIcon = false}) {
-    return Obx(() {
-      final isDark = controller.isDarkMode.value;
-      return IconButton(
-        tooltip: 'Toggle Theme',
-        onPressed: controller.toggleTheme,
-        icon: Icon(
-          isDark ? Icons.wb_sunny_outlined : Icons.dark_mode_outlined,
-          color: forceLightIcon ? Colors.white : null,
-        ),
-      );
-    });
-  }
+          const SizedBox(height: 18),
 
-  Widget _buildBrandBanner({required bool compact}) {
-    return Container(
-      padding: EdgeInsets.all(compact ? 18 : 24),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF4F46E5), Color(0xFF0F766E)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: const Text(
-              'LIVEKIT CLASSES • VIDEOS • PDF NOTES',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          SizedBox(height: compact ? 10 : 16),
-          Text(
-            'Learn Smarter on Any Screen',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: compact ? 20 : 30,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Access batches, HD recordings, study PDFs, and mock tests across mobile, tablet, and Chrome.',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.88),
-              fontSize: compact ? 13 : 15,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAuthCard() {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: Get.theme.dividerColor),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(22),
-        child: Obx(() {
-          final isOtp = controller.authMode.value == 'OTP';
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text(
-                'Student Login',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              const Flexible(
+                child: Text(
+                  "Don't have an account?",
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                  ),
+                ),
               ),
-              const SizedBox(height: 4),
-              const Text(
-                'Choose your preferred sign-in method',
-                style: TextStyle(fontSize: 13),
-              ),
-              const SizedBox(height: 16),
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'OTP', label: Text('Mobile OTP')),
-                  ButtonSegment(value: 'Email', label: Text('Email Login')),
-                ],
-                selected: {controller.authMode.value},
-                onSelectionChanged: (selection) => controller.switchAuthMode(selection.first),
-              ),
-              const SizedBox(height: 18),
-              if (isOtp) ..._buildOtpFields() else ..._buildEmailFields(),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: controller.isLoading.value
-                    ? null
-                    : () => controller.submitLogin(isDemo: true),
-                icon: const Icon(Icons.bolt_outlined),
-                label: const Text('Instant Demo Student Login'),
+              TextButton(
+                onPressed: () {
+                  Get.to(() => const RegistrationPage());
+                },
+                child: const Text(
+                  'Register Now',
+                  style: TextStyle(
+                    color: Color(0xFFFFD76A),
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ],
-          );
-        }),
+          ),
+        ],
       ),
     );
   }
 
-  List<Widget> _buildOtpFields() {
-    return [
-      TextField(
-        controller: controller.phoneController,
-        keyboardType: TextInputType.phone,
-        decoration: const InputDecoration(
-          prefixText: '+91  ',
-          labelText: 'Mobile Number',
-          hintText: '9876543210',
-          border: OutlineInputBorder(),
-        ),
-      ),
-      const SizedBox(height: 12),
-      if (controller.otpSent.value) ...[
-        TextField(
-          controller: controller.otpController,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: '4-Digit OTP',
-            hintText: '4829',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 14),
-        FilledButton(
-          onPressed: controller.isLoading.value ? null : () => controller.submitLogin(),
-          child: Text(controller.isLoading.value ? 'Signing in...' : 'Verify & Login'),
-        ),
-      ] else ...[
-        FilledButton(
-          onPressed: controller.requestOtp,
-          child: const Text('Send OTP'),
-        ),
-      ],
-    ];
-  }
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: navy,
+      resizeToAvoidBottomInset: true,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const AnimatedBlueBackground(),
 
-  List<Widget> _buildEmailFields() {
-    return [
-      TextField(
-        controller: controller.emailController,
-        keyboardType: TextInputType.emailAddress,
-        decoration: const InputDecoration(
-          labelText: 'Student Email',
-          hintText: 'student@mehnatse.in',
-          border: OutlineInputBorder(),
-        ),
-      ),
-      const SizedBox(height: 12),
-      Obx(
-            () => TextField(
-          controller: controller.passwordController,
-          obscureText: controller.obscurePassword.value,
-          decoration: InputDecoration(
-            labelText: 'Password',
-            border: const OutlineInputBorder(),
-            suffixIcon: IconButton(
-              onPressed: () => controller.obscurePassword.toggle(),
-              icon: Icon(
-                controller.obscurePassword.value ? Icons.visibility : Icons.visibility_off,
-              ),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final mobile = constraints.maxWidth < 600;
+
+                final cardWidth = mobile
+                    ? constraints.maxWidth - 32
+                    : 440.0;
+
+                return Center(
+                  child: FadeTransition(
+                    opacity: fadeAnimation,
+                    child: SlideTransition(
+                      position: slideAnimation,
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: mobile ? 16 : 30,
+                          vertical: 18,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight - 36,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _logo(),
+
+                              const SizedBox(height: 22),
+
+                              SizedBox(
+                                width: cardWidth,
+                                child: AnimatedGlassCard(
+                                  child: Padding(
+                                    padding: EdgeInsets.all(
+                                      mobile ? 21 : 30,
+                                    ),
+                                    child: _loginForm(),
+                                  ),
+                                ),
+                              ),
+
+                              const SizedBox(height: 14),
+
+                              const Text(
+                                'Your success is our mission.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 11,
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
-        ),
+        ],
       ),
-      const SizedBox(height: 14),
-      FilledButton(
-        onPressed: controller.isLoading.value ? null : () => controller.submitLogin(),
-        child: Text(controller.isLoading.value ? 'Signing in...' : 'Login with Email'),
-      ),
-    ];
+    );
   }
 }

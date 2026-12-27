@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mehnatse_product/pages/HomePage.dart';
+import 'package:mehnatse_product/pages/AboutPage.dart';
+import 'package:mehnatse_product/pages/BlogPage.dart';
+import 'package:mehnatse_product/pages/ContactPage.dart';
+import 'package:mehnatse_product/pages/ProfilePage.dart';
+import 'package:mehnatse_product/pages/ServicesPage.dart';
 import 'package:mehnatse_product/pages/course/CourseDetailsPage.dart';
 import 'package:mehnatse_product/pages/course/CourseListPage.dart';
 import 'package:mehnatse_product/pages/course/CourseListScreen.dart';
 
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:mehnatse_product/core/AppColors.dart';
 import 'package:mehnatse_product/core/ContantStrngs.dart';
@@ -30,11 +35,11 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
     super.initState();
     _loadUser();
   }
-  Future<void> _loadUser() async {
-    final prefs = await SharedPreferences.getInstance();
 
-    final savedToken = prefs.getString("token");
-    final savedName = prefs.getString("user_name");
+  Future<void> _loadUser() async {
+    const storage = FlutterSecureStorage();
+    final savedToken = await storage.read(key: "auth_token");
+    final savedName = await storage.read(key: "user_name");
 
     if (!mounted) return;
 
@@ -44,16 +49,9 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
     });
   }
 
-
-
   Future<void> _logout() async {
-    final prefs = await SharedPreferences.getInstance();
-
-    await prefs.remove("token");
-    await prefs.remove("user_id");
-    await prefs.remove("user_name");
-    await prefs.remove("user_email");
-    await prefs.remove("user_mobile");
+    const storage = FlutterSecureStorage();
+    await storage.deleteAll();
 
     if (!mounted) return;
 
@@ -62,14 +60,10 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
       userName = '';
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text("Logout successful"),
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text("Logout successful")));
   }
-
-
 
   bool get isLoggedIn {
     return token != null && token!.isNotEmpty;
@@ -88,36 +82,24 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
     return _mobileNavbar(context);
   }
 
-
-
   Widget _desktopNavbar(BuildContext context) {
     return Container(
       height: 88,
       width: double.infinity,
       color: Colors.white,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 30,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 30),
       child: Row(
         children: [
           // Logo
-          const AppLogo(
-            width: 200,
-          ),
+          const AppLogo(width: 200),
 
           const Spacer(),
 
           _navItem('Home'),
 
-          _navItem(
-            'Courses',
-            dropdown: true,
-          ),
+          _navItem('Courses', dropdown: true),
 
-          _navItem(
-            'Services',
-            dropdown: true,
-          ),
+          _navItem('Services', dropdown: true),
           _navItem('My Course'),
 
           _navItem('Blog'),
@@ -125,9 +107,7 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
           const SizedBox(width: 15),
 
           // Register / Profile
-          isLoggedIn
-              ? _profileButton(context)
-              : _contactButton(context),
+          isLoggedIn ? _profileButton(context) : _contactButton(context),
         ],
       ),
     );
@@ -138,24 +118,19 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
       height: 70,
       width: double.infinity,
       color: Colors.white,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 18,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 18),
       child: Row(
         children: [
           // Logo
           const Expanded(
             child: Align(
               alignment: Alignment.centerLeft,
-              child: AppLogo(
-                width: 125,
-              ),
+              child: AppLogo(width: 125),
             ),
           ),
 
           // Profile
-          if (isLoggedIn)
-            _mobileProfileButton(context),
+          if (isLoggedIn) _mobileProfileButton(context),
 
           // Menu
           Builder(
@@ -164,11 +139,7 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
                 onPressed: () {
                   Scaffold.of(context).openDrawer();
                 },
-                icon: const Icon(
-                  Icons.menu,
-                  size: 30,
-                  color: AppColors.dark,
-                ),
+                icon: const Icon(Icons.menu, size: 30, color: AppColors.dark),
               );
             },
           ),
@@ -176,8 +147,6 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
       ),
     );
   }
-
-
 
   // Widget _navItem(
   //     String title, {
@@ -240,62 +209,38 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
   //   );
   // }
 
-  Widget _navItem(
-      String title, {
-        bool dropdown = false,
-      }) {
+  Widget _navItem(String title, {bool dropdown = false}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       child: InkWell(
         onTap: () {
           if (title == 'Home') {
-            // Home Page
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(
-                builder: (_) => const HomePage(),
-              ),
+              MaterialPageRoute(builder: (_) => const HomePage()),
             );
-          }
-
-          else if (title == 'Courses') {
-            // Course Page
+          } else if (title == 'About Us') {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                builder: (_) => const Courselistpage(),
-              ),
+              MaterialPageRoute(builder: (_) => const AboutPage()),
             );
-          }
-
-          else if (title == 'Services') {
-            // Services Page
-            // Navigator.push(
-            //   context,
-            //   MaterialPageRoute(
-            //     builder: (_) => const TeacherLiveClassPage(
-            //       title: 'Physics Live Class',
-            //       roomName: 'physics_live_1',
-            //     ),
-            //   ),
-            // );
-          }
-
-          else if (title == 'My Course') {
-            // My Course ke liye login check
+          } else if (title == 'Courses') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const Courselistpage()),
+            );
+          } else if (title == 'Services') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ServicesPage()),
+            );
+          } else if (title == 'My Course') {
             _openMyCourse();
-          }
-
-          else if (title == 'Blog') {
-            // Blog Page
-            // Navigator.push(
-            //   context,
-            //   MaterialPageRoute(
-            //     builder: (_) => const BlogPage(),
-            //   ),
-            // );
+          } else if (title == 'Blog') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const BlogPage()),
+            );
           }
         },
         child: Row(
@@ -312,17 +257,13 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
 
             if (dropdown) ...[
               const SizedBox(width: 3),
-              const Icon(
-                Icons.keyboard_arrow_down,
-                size: 17,
-              ),
+              const Icon(Icons.keyboard_arrow_down, size: 17),
             ],
           ],
         ),
       ),
     );
   }
-
 
   Widget _profileButton(BuildContext context) {
     return PopupMenuButton<String>(
@@ -331,7 +272,6 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
       onSelected: (value) async {
         if (value == 'profile') {
           // TODO:
-
         }
 
         if (value == 'logout') {
@@ -345,10 +285,7 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
             value: 'profile',
             child: Row(
               children: [
-                Icon(
-                  Icons.person_outline,
-                  size: 20,
-                ),
+                Icon(Icons.person_outline, size: 20),
                 SizedBox(width: 10),
                 Text("Profile"),
               ],
@@ -359,10 +296,7 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
             value: 'logout',
             child: Row(
               children: [
-                Icon(
-                  Icons.logout,
-                  size: 20,
-                ),
+                Icon(Icons.logout, size: 20),
                 SizedBox(width: 10),
                 Text("Logout"),
               ],
@@ -372,10 +306,7 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
       },
 
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 10,
-          vertical: 6,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: AppColors.secondary,
           borderRadius: BorderRadius.circular(10),
@@ -386,11 +317,7 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
             const CircleAvatar(
               radius: 19,
               backgroundColor: Colors.white,
-              child: Icon(
-                Icons.person,
-                color: AppColors.dark,
-                size: 22,
-              ),
+              child: Icon(Icons.person, color: AppColors.dark, size: 22),
             ),
 
             const SizedBox(width: 8),
@@ -417,14 +344,11 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
     );
   }
 
-
-
   Widget _mobileProfileButton(BuildContext context) {
     return PopupMenuButton<String>(
       onSelected: (value) async {
         if (value == 'profile') {
           // TODO:
-
         }
 
         if (value == 'logout') {
@@ -461,24 +385,17 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
       child: CircleAvatar(
         radius: 20,
         backgroundColor: AppColors.secondary,
-        child: const Icon(
-          Icons.person,
-          color: AppColors.dark,
-        ),
+        child: const Icon(Icons.person, color: AppColors.dark),
       ),
     );
   }
-
-
 
   Widget _contactButton(BuildContext context) {
     return ElevatedButton(
       onPressed: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => const RegistrationPage(),
-          ),
+          MaterialPageRoute(builder: (_) => const RegistrationPage()),
         );
       },
 
@@ -487,18 +404,11 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
         foregroundColor: Colors.black,
         elevation: 0,
 
-        minimumSize: const Size(
-          145,
-          48,
-        ),
+        minimumSize: const Size(145, 48),
 
-        padding: const EdgeInsets.symmetric(
-          horizontal: 16,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
 
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
 
       child: const Row(
@@ -506,44 +416,28 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
         children: [
           Text(
             Contantstrngs.register,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
           ),
 
           SizedBox(width: 8),
 
-          Icon(
-            Icons.arrow_forward,
-            size: 18,
-          ),
+          Icon(Icons.arrow_forward, size: 18),
         ],
       ),
     );
   }
 
-  void _openMyCourse() async{
-            final prefs = await SharedPreferences.getInstance();
-            final userid = prefs.getString("user_id");
+  void _openMyCourse() async {
+    const storage = FlutterSecureStorage();
+    final userid = await storage.read(key: "user_id");
 
-            if(userid!=null && userid!=" ") {
-
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      MyCoursesPage(),
-                ),
-              );
-            }
-            else
-              {
-                Get.snackbar(
-                  "Login or Register",
-                  "Please login or registration",
-                );
-
-              }
+    if (userid != null && userid.isNotEmpty) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => MyCoursesPage()),
+      );
+    } else {
+      Get.snackbar("Login or Register", "Please login or registration");
+    }
   }
 }

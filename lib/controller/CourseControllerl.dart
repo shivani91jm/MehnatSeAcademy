@@ -6,193 +6,146 @@ import 'package:mehnatse_product/models/course/LiveKitTokenResponse.dart';
 import 'package:mehnatse_product/models/course/MyCourse.dart';
 import 'package:mehnatse_product/models/course/StartEgressResponse.dart';
 import 'package:mehnatse_product/repositories/CourseRepository.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class CourseController extends GetxController {
-
   final CourseRepository repository;
 
-  CourseController({
-    required this.repository,
-  });
+  CourseController({required this.repository});
 
   // ============================================================
   // STATE
   // ============================================================
 
-  final RxList<Course> courses =
-      <Course>[].obs;
+  final RxList<Course> courses = <Course>[].obs;
 
-  final Rxn<CourseDetailsResponse>
-  courseDetails =
-  Rxn<CourseDetailsResponse>();
+  final Rxn<CourseDetailsResponse> courseDetails = Rxn<CourseDetailsResponse>();
 
-  final RxBool isLoading =
-      false.obs;
+  final RxBool isLoading = false.obs;
 
-  final RxBool isLoadingDetials =
-      false.obs;
+  final RxBool isLoadingDetials = false.obs;
 
-  final RxString errorMessage =
-      "".obs;
+  final RxString errorMessage = "".obs;
 
-  final RxString errordetailMessage =
-      "".obs;
-
+  final RxString errordetailMessage = "".obs;
 
   // ============================================================
   // LIVEKIT STATE
   // ============================================================
 
-  final Rxn<LiveKitTokenResponse>
-  liveKitToken =
-  Rxn<LiveKitTokenResponse>();
+  final Rxn<LiveKitTokenResponse> liveKitToken = Rxn<LiveKitTokenResponse>();
 
-  final RxBool isLiveKitLoading =
-      false.obs;
+  final RxBool isLiveKitLoading = false.obs;
 
-  final RxString liveKitError =
-      "".obs;
+  final RxString liveKitError = "".obs;
 
+  final RxString liveKitRole = 'student'.obs;
+  final RxBool liveKitCanPublish = true.obs;
+  final RxBool liveKitCanPublishData = true.obs;
+  final RxBool liveKitCanSubscribe = true.obs;
 
   // ============================================================
   // EGRESS / RECORDING STATE
   // ============================================================
 
-  final Rxn<StartEgressResponse>
-  egressResponse =
-  Rxn<StartEgressResponse>();
+  final Rxn<StartEgressResponse> egressResponse = Rxn<StartEgressResponse>();
 
-  final RxBool isRecordingLoading =
-      false.obs;
+  final RxBool isRecordingLoading = false.obs;
 
   final RxBool isRecording = false.obs;
 
   final RxString egressError = "".obs;
 
   String? egressId;
+  @override
+  void onInit() {
+    super.onInit();
 
+    getCourses();
+  }
 
   // ============================================================
   // GET COURSES
   // ============================================================
 
   Future<void> getCourses() async {
-
+    isLoading.value = true;
     try {
-
       errorMessage.value = "";
 
-      final response =
-      await repository.getCourses();
+      final response = await repository.getCourses();
 
-      print(
-        "rrrrtrtr ${response.data}",
-      );
+      print("rrrrtrtr ${response.data}");
 
-      if (response.success) {
-
-        courses.value =
-            response.data ?? [];
-
+      if (response.success && (response.data?.isNotEmpty ?? false)) {
+        courses.value = response.data!;
       } else {
-
-        errorMessage.value =
-            response.message;
+        courses.clear();
+        errorMessage.value = "";
       }
-
     } catch (e) {
-
-      errorMessage.value =
-      "Something went wrong";
+      courses.clear();
+      errorMessage.value = "";
+    } finally {
+      isLoading.value = false;
     }
   }
-
 
   // ============================================================
   // MY COURSES
   // ============================================================
 
-  final RxList<PurchaseCourses>myCourses = <PurchaseCourses>[].obs;
-
+  final RxList<PurchaseCourses> myCourses = <PurchaseCourses>[].obs;
 
   Future<void> getMyCourses() async {
-
     try {
+      const storage = FlutterSecureStorage();
+      final userid = await storage.read(key: 'user_id');
 
-      final prefs =
-      await SharedPreferences
-          .getInstance();
-
-      final userid =
-      prefs.getString("user_id");
-
-      if (userid == null ||
-          userid.isEmpty) {
-
-        errorMessage.value =
-        "User ID not found";
+      if (userid == null || userid.isEmpty) {
+        errorMessage.value = "User ID not found";
 
         return;
       }
 
-      final response =
-      await repository.getMyCourselist(
-        userId:
-        int.parse(userid),
+      final response = await repository.getMyCourselist(
+        userId: int.parse(userid),
       );
 
-      if (response.success &&
-          response.data != null) {
-
+      if (response.success && response.data != null) {
         print(
           "My Course Response: "
-              "${response.data}",
+          "${response.data}",
         );
 
         myCourses.clear();
 
-        myCourses.value =
-        response.data!.courses!;
-
+        myCourses.value = response.data!.courses!;
       } else {
-
         myCourses.clear();
 
-        errorMessage.value =
-        response.message.isNotEmpty
+        errorMessage.value = response.message.isNotEmpty
             ? response.message
             : "No purchased courses found";
       }
-
     } catch (e) {
-
-      print(
-        "getMyCourses Error: $e",
-      );
+      print("getMyCourses Error: $e");
 
       myCourses.clear();
 
-      errorMessage.value =
-      "Something went wrong";
-
+      errorMessage.value = "Something went wrong";
     } finally {
-
-      isLoading.value =
-      false;
+      isLoading.value = false;
     }
   }
-
 
   // ============================================================
   // REFRESH COURSES
   // ============================================================
 
   Future<void> refreshCourses() async {
-
     await getCourses();
   }
-
 
   // ============================================================
   // COURSE DETAILS
@@ -202,165 +155,112 @@ class CourseController extends GetxController {
     required int courseId,
     required int userId,
   }) async {
-
     try {
+      isLoadingDetials.value = true;
 
-      isLoadingDetials.value =
-      true;
+      errordetailMessage.value = '';
 
-      errordetailMessage.value =
-      '';
-
-      final response =
-      await repository.getCourseDetails(
+      final response = await repository.getCourseDetails(
         courseId: courseId,
         userId: userId,
       );
 
-      if (response.success &&
-          response.data != null) {
-
-        courseDetails.value =
-            response.data;
-
+      if (response.success && response.data != null) {
+        courseDetails.value = response.data;
       } else {
-        errordetailMessage.value = response.message.isNotEmpty ? response.message : 'Course details not found';
+        errordetailMessage.value = response.message.isNotEmpty
+            ? response.message
+            : 'Course details not found';
       }
-
     } catch (e) {
-
       errordetailMessage.value = e.toString();
-
     } finally {
-
-      isLoadingDetials.value =
-      false;
+      isLoadingDetials.value = false;
     }
   }
-
 
   // ============================================================
   // GENERATE LIVEKIT TOKEN
   // ============================================================
 
-  Future<void> generateLiveKitToken({
-    required String roomName,
-  }) async {
-
+  Future<void> generateLiveKitToken({required String roomName}) async {
     try {
+      isLiveKitLoading.value = true;
 
-      isLiveKitLoading.value =
-      true;
+      liveKitError.value = "";
 
-      liveKitError.value =
-      "";
-
-      liveKitToken.value =
-      null;
-
+      liveKitToken.value = null;
 
       // ========================================================
       // GET USER ID
       // ========================================================
 
-      final prefs =
-      await SharedPreferences
-          .getInstance();
+      const storage = FlutterSecureStorage();
+      final userIdString = await storage.read(key: 'user_id');
 
-      final userIdString =
-      prefs.getString("user_id");
-
-      if (userIdString == null ||
-          userIdString.isEmpty) {
-
-        liveKitError.value =
-        "User ID not found";
+      if (userIdString == null || userIdString.isEmpty) {
+        liveKitError.value = "User ID not found";
 
         return;
       }
 
-
-      final userId =
-      int.tryParse(userIdString);
+      final userId = int.tryParse(userIdString);
 
       if (userId == null) {
-
-        liveKitError.value =
-        "Invalid user ID";
+        liveKitError.value = "Invalid user ID";
 
         return;
       }
-
 
       // ========================================================
       // API
       // ========================================================
 
-      final response =
-      await repository.generateToken(
+      final response = await repository.generateToken(
         userId: userId,
         roomName: roomName,
       );
 
+      if (response.success && response.data != null) {
+        liveKitToken.value = response.data;
+        liveKitRole.value = response.data!.role;
+        liveKitCanPublish.value = response.data!.canPublish;
+        liveKitCanPublishData.value = response.data!.canPublishData;
+        liveKitCanSubscribe.value = response.data!.canSubscribe;
 
-      if (response.success &&
-          response.data != null) {
+        print("====================================");
 
-        liveKitToken.value =
-            response.data;
-
-
-        print(
-          "====================================",
-        );
-
-        print(
-          "LIVEKIT TOKEN GENERATED",
-        );
+        print("LIVEKIT TOKEN GENERATED");
 
         print(
           "Room: "
-              "${response.data!.roomName}",
+          "${response.data!.roomName}",
         );
 
         print(
           "LiveKit URL: "
-              "${response.data!.livekitUrl}",
+          "${response.data!.livekitUrl}",
         );
 
         print(
           "User: "
-              "${response.data!.user?.name}",
+          "${response.data!.user?.name}",
         );
 
-        print(
-          "====================================",
-        );
-
+        print("====================================");
       } else {
-
-        liveKitError.value =
-        response.message.isNotEmpty
+        liveKitError.value = response.message.isNotEmpty
             ? response.message
             : "Unable to generate LiveKit token";
       }
-
     } catch (e) {
+      print("generateLiveKitToken Error: $e");
 
-      print(
-        "generateLiveKitToken Error: $e",
-      );
-
-      liveKitError.value =
-      "Something went wrong";
-
+      liveKitError.value = "Something went wrong";
     } finally {
-
-      isLiveKitLoading.value =
-      false;
+      isLiveKitLoading.value = false;
     }
   }
-
 
   // ============================================================
   // START RECORDING
@@ -374,9 +274,7 @@ class CourseController extends GetxController {
     required int lectureId,
     required String title,
   }) async {
-
     try {
-
       isRecordingLoading.value = true;
 
       egressError.value = "";
@@ -385,193 +283,131 @@ class CourseController extends GetxController {
       // GET USER ID
       // ========================================================
 
-      final prefs = await SharedPreferences.getInstance();
+      const storage = FlutterSecureStorage();
+      final userIdString = await storage.read(key: 'user_id');
 
-      final userIdString = prefs.getString("user_id");
-
-
-      if (userIdString == null ||
-          userIdString.isEmpty) {
-
-        egressError.value =
-        "User ID not found";
+      if (userIdString == null || userIdString.isEmpty) {
+        egressError.value = "User ID not found";
 
         return false;
       }
 
-
-      final userId =
-      int.tryParse(userIdString);
-
+      final userId = int.tryParse(userIdString);
 
       if (userId == null) {
-
-        egressError.value =
-        "Invalid user ID";
+        egressError.value = "Invalid user ID";
 
         return false;
       }
-
 
       // ========================================================
       // START EGRESS API
       // ========================================================
 
-      print(
-        "====================================",
-      );
+      print("====================================");
 
-      print(
-        "STARTING RECORDING",
-      );
+      print("STARTING RECORDING");
 
-      print(
-        "User ID: $userId",
-      );
+      print("User ID: $userId");
 
-      print(
-        "Room Name: $roomName",
-      );
+      print("Room Name: $roomName");
 
-      print(
-        "====================================",
-      );
+      print("====================================");
 
-
-      final response =
-      await repository.startEgress(
+      final response = await repository.startEgress(
         userId: userId,
         roomName: roomName,
         course_id: courseId.toString(),
         section_id: sectionId.toString(),
         lecture_id: lectureId.toString(),
         title: title,
-
       );
-
-
-
 
       // ========================================================
       // SUCCESS
       // ========================================================
 
-      if (response.success &&
-          response.data != null) {
+      if (response.success && response.data != null) {
+        egressResponse.value = response.data;
 
-        egressResponse.value =
-            response.data;
+        egressId = response.data!.egressId;
 
-        egressId =
-            response.data!.egressId;
+        isRecording.value = true;
 
-        isRecording.value =
-        true;
+        print("====================================");
 
+        print("RECORDING STARTED");
 
-        print(
-          "====================================",
-        );
-
-        print(
-          "RECORDING STARTED",
-        );
-
-        print(
-          "Egress ID: $egressId",
-        );
+        print("Egress ID: $egressId");
 
         print(
           "Room: "
-              "${response.data!.roomName}",
+          "${response.data!.roomName}",
         );
 
         print(
           "Status: "
-              "${response.data!.status}",
+          "${response.data!.status}",
         );
 
         print(
           "Recording Path: "
-              "${response.data!.recordingPath}",
+          "${response.data!.recordingPath}",
         );
 
-        print(
-          "====================================",
-        );
-
+        print("====================================");
 
         return true;
       }
-
 
       // ========================================================
       // API ERROR
       // ========================================================
 
-      egressError.value =
-      response.message.isNotEmpty
+      egressError.value = response.message.isNotEmpty
           ? response.message
           : "Unable to start recording";
 
       print(
         "START RECORDING ERROR: "
-            "${egressError.value}",
+        "${egressError.value}",
       );
 
       return false;
-
     } catch (e) {
+      print("startRecording Error: $e");
 
-      print(
-        "startRecording Error: $e",
-      );
-
-      egressError.value =
-          e.toString();
+      egressError.value = e.toString();
 
       return false;
-
     } finally {
-
-      isRecordingLoading.value =
-      false;
+      isRecordingLoading.value = false;
     }
   }
-
 
   // ============================================================
   // RESET RECORDING STATE
   // ============================================================
 
   void resetRecordingState() {
+    egressResponse.value = null;
 
-    egressResponse.value =
-    null;
+    egressId = null;
 
-    egressId =
-    null;
+    isRecording.value = false;
 
-    isRecording.value =
-    false;
+    isRecordingLoading.value = false;
 
-    isRecordingLoading.value =
-    false;
-
-    egressError.value =
-    "";
+    egressError.value = "";
   }
 
-// ============================================================
-// STOP RECORDING
-// ============================================================
+  // ============================================================
+  // STOP RECORDING
+  // ============================================================
 
   Future<bool> stopRecording() async {
-
     try {
-
       if (egressId == null || egressId!.isEmpty) {
-
         egressError.value = "Egress ID not found";
 
         return false;
@@ -586,12 +422,9 @@ class CourseController extends GetxController {
       print("Egress ID: $egressId");
       print("====================================");
 
-      final response = await repository.stopEgress(
-        egressId: egressId!,
-      );
+      final response = await repository.stopEgress(egressId: egressId!);
 
       if (response.success) {
-
         print("====================================");
         print("RECORDING STOP REQUEST SUCCESS");
         print("====================================");
@@ -603,9 +436,7 @@ class CourseController extends GetxController {
         egressResponse.value = null;
 
         return true;
-
       } else {
-
         egressError.value = response.message.isNotEmpty
             ? response.message
             : "Unable to stop recording";
@@ -614,20 +445,14 @@ class CourseController extends GetxController {
 
         return false;
       }
-
     } catch (e) {
-
       egressError.value = e.toString();
 
       print("STOP EGRESS ERROR: $e");
 
       return false;
-
     } finally {
-
       isRecordingLoading.value = false;
-
     }
   }
-
 }

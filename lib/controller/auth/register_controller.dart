@@ -1,21 +1,14 @@
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:mehnatse_product/pages/HomePage.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-import '../../models/ApiResponse.dart';
-import '../../models/auth/LoginResponse.dart';
-import '../../models/auth/RegisterUser.dart';
-import '../../models/auth/register_response.dart';
-import '../../repositories/auth/auth_repository.dart';
+import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
+import 'package:mehnatse_product/routes/app_routes.dart';
 
 class RegisterController extends GetxController {
   final AuthRepository repository;
-BuildContext? context = Get.context;
   RegisterController({required this.repository});
 
   final isLoading = false.obs;
   final islogin = false.obs;
+  final errorMessage = ''.obs;
 
   Future<void> register({
     required String name,
@@ -23,132 +16,33 @@ BuildContext? context = Get.context;
     required String mobile,
     required String password,
   }) async {
-    if (isLoading.value) return;
-
-    try {
-      isLoading.value = true;
-
-      final ApiResponse<RegisterResponse> response = await repository.register(
-        name: name,
-        email: email,
-        mobile: mobile,
-        password: password,
-      );
-
-      if (response.isSuccess) {
-        final RegisterResponse? registerData = response.data;
-
-        final RegisterUser? user = registerData?.user;
-
-        Get.snackbar("Success", response.message);
-
-        print("ID: ${user?.id}");
-        print("Name: ${user?.name}");
-        print("Email: ${user?.email}");
-        print("Mobile: ${user?.mobile}");
-      } else {
-        Get.snackbar("Error", response.message);
-      }
-    } finally {
-      isLoading.value = false;
+    isLoading.value = true;
+    errorMessage.value = '';
+    final response = await repository.register(
+      name: name,
+      email: email,
+      mobile: mobile,
+      password: password,
+    );
+    isLoading.value = false;
+    if (response.isSuccess) {
+      Get.offAllNamed(AppRoutes.main);
+    } else {
+      errorMessage.value = response.message;
+      Get.snackbar('Error', response.message);
     }
   }
 
-  Future<void> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> login({required String email, required String password}) async {
     if (islogin.value) return;
-
-    try {
-      islogin.value = true;
-
-      final ApiResponse<LoginResponse> response =
-      await repository.login(
-        password: password,
-        login: email,
-      );
-
-      if (response.isSuccess) {
-        final LoginResponse? loginData = response.data;
-
-        final RegisterUser? user = loginData?.user;
-
-        if (user == null) {
-          Get.snackbar(
-            "Error",
-            "User data not found",
-          );
-          return;
-        }
-
-
-        final prefs = await SharedPreferences.getInstance();
-
-        await prefs.setString(
-          "token",
-          loginData?.token ?? "",
-        );
-
-        await prefs.setString(
-          "user_id",
-          user.id.toString(),
-        );
-
-        await prefs.setString(
-          "user_name",
-          user.name ?? "",
-        );
-
-        await prefs.setString(
-          "user_email",
-          user.email ?? "",
-        );
-
-        await prefs.setString(
-          "user_mobile",
-          user.mobile ?? "",
-        );
-
-        // ==========================================
-        // DEBUG
-        // ==========================================
-
-        print("ID: ${user.id}");
-        print("Name: ${user.name}");
-        print("Email: ${user.email}");
-        print("Mobile: ${user.mobile}");
-        print("Token: ${loginData?.token}");
-
-        Get.snackbar(
-          "Success",
-          response.message,
-        );
-
-
-        if (!context!.mounted) return;
-
-        Navigator.pushAndRemoveUntil(
-          context!,
-          MaterialPageRoute(builder: (context) => const HomePage()),
-              (Route<dynamic> route) => false, // Clears the entire stack
-        );
-
-      } else {
-        Get.snackbar(
-          "Error",
-          response.message,
-        );
-      }
-    } catch (e) {
-      Get.snackbar(
-        "Error",
-        "Something went wrong",
-      );
-      print("Login Error: $e");
-    } finally {
-      islogin.value = false;
+    islogin.value = true;
+    final response = await repository.login(login: email, password: password);
+    islogin.value = false;
+    if (response.isSuccess) {
+      Get.offAllNamed(AppRoutes.main);
+    } else {
+      errorMessage.value = response.message;
+      Get.snackbar('Error', response.message);
     }
   }
-
 }

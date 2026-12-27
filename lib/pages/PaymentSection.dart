@@ -9,22 +9,17 @@ import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
 import 'package:mehnatse_product/pages/course/CourseDetailsPage.dart';
 import 'package:mehnatse_product/services/RazorpayService.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:web/web.dart' as web;
-
 
 class PaymentSection extends StatefulWidget {
   final Course product;
 
-  const PaymentSection({
-    super.key,
-    required this.product,
-  });
+  const PaymentSection({super.key, required this.product});
 
   @override
   State<PaymentSection> createState() => _PaymentSectionState();
 }
-
 
 class _PaymentSectionState extends State<PaymentSection> {
   bool acceptedTerms = false;
@@ -32,9 +27,6 @@ class _PaymentSectionState extends State<PaymentSection> {
 
   // GLOBAL / CLASS LEVEL
   String? orderId;
-
-
-
 
   late final JSFunction _successListener;
   late final JSFunction _failedListener;
@@ -44,110 +36,74 @@ class _PaymentSectionState extends State<PaymentSection> {
 
     // SUCCESS LISTENER
     _successListener = ((web.Event event) {
+      final customEvent = event as web.CustomEvent;
 
-      final customEvent =
-      event as web.CustomEvent;
-
-      final detail =
-          customEvent.detail;
+      final detail = customEvent.detail;
 
       print("RAZORPAY SUCCESS EVENT");
       print(detail);
 
       // Yahan API call karenge
       _handlePaymentSuccess(detail);
-
     }).toJS;
 
-    web.window.addEventListener(
-      'razorpay_success',
-      _successListener,
-    );
-
+    web.window.addEventListener('razorpay_success', _successListener);
 
     // FAILED LISTENER
     _failedListener = ((web.Event event) {
+      final customEvent = event as web.CustomEvent;
 
-      final customEvent =
-      event as web.CustomEvent;
-
-      final detail =
-          customEvent.detail;
+      final detail = customEvent.detail;
 
       print("RAZORPAY FAILED EVENT");
       print(detail);
 
       _handlePaymentFailed(detail);
-
     }).toJS;
 
-    web.window.addEventListener(
-      'razorpay_failed',
-      _failedListener,
-    );
+    web.window.addEventListener('razorpay_failed', _failedListener);
   }
-
 
   @override
   void dispose() {
+    web.window.removeEventListener('razorpay_success', _successListener);
 
-    web.window.removeEventListener(
-      'razorpay_success',
-      _successListener,
-    );
-
-    web.window.removeEventListener(
-      'razorpay_failed',
-      _failedListener,
-    );
+    web.window.removeEventListener('razorpay_failed', _failedListener);
 
     super.dispose();
   }
-  Future<void> _handlePaymentSuccess(
-      JSAny? detail) async {
 
+  Future<void> _handlePaymentSuccess(JSAny? detail) async {
     print("PAYMENT SUCCESS");
 
     print(detail);
 
     // detail se payment/order/signature nikalna
-    final jsDetail =
-    detail as JSObject;
+    final jsDetail = detail as JSObject;
 
-    final paymentId =
-    jsDetail
+    final paymentId = jsDetail
         .getProperty('payment_id'.toJS)
         .dartify()
         ?.toString();
-
-
 
     final signature = jsDetail
         .getProperty('signature'.toJS)
         .dartify()
         ?.toString();
 
-
     print("Payment ID: $paymentId");
     print("Order ID: $orderId");
     print("Signature: $signature");
 
-
-    final prefs = await SharedPreferences.getInstance();
-    final userid = prefs.getString("user_id");
+    const storage = FlutterSecureStorage();
+    final userid = await storage.read(key: 'user_id');
 
     final response = await http.post(
+      Uri.parse(ApiConfig.baseUrl + "/course/payment_status.php"),
 
-      Uri.parse(
-        ApiConfig.baseUrl+"/course/payment_status.php",
-      ),
-
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: {"Content-Type": "application/json"},
 
       body: jsonEncode({
-
         "user_id": userid,
 
         "course_id": widget.product.id,
@@ -159,68 +115,46 @@ class _PaymentSectionState extends State<PaymentSection> {
         "signature": signature,
 
         "status": "success",
-
       }),
     );
-
 
     print("SERVER RESPONSE");
     print(response.body);
 
-
     if (response.statusCode == 200) {
-
       final data = jsonDecode(response.body);
 
       if (data["success"] == true) {
+        print("Payment verified successfully");
 
-        print(
-          "Payment verified successfully",
-        );
-
-        print(
-          "Course activated",
-        );
+        print("Course activated");
 
         if (!context!.mounted) return;
 
         Navigator.pushAndRemoveUntil(
           context!,
-          MaterialPageRoute(builder: (context) =>  CourseDetailsPage(
-            courseId: widget.product.id, 
-            userId: int.parse(userid!),
-          )
+          MaterialPageRoute(
+            builder: (context) => CourseDetailsPage(
+              courseId: widget.product.id,
+              userId: int.parse(userid!),
+            ),
           ),
-              (Route<dynamic> route) => false, // Clears the entire stack
+          (Route<dynamic> route) => false, // Clears the entire stack
         );
-
-
       } else {
-
-        print(
-          "Payment verification failed",
-        );
+        print("Payment verification failed");
       }
     }
   }
 
-
-
-
-  Future<void> _handlePaymentFailed(
-      JSAny? detail) async {
-
+  Future<void> _handlePaymentFailed(JSAny? detail) async {
     print("PAYMENT FAILED");
 
     final jsDetail = detail as JSObject;
 
-    final code =
-    jsDetail.getProperty('code'.toJS)
-        .dartify()
-        ?.toString();
+    final code = jsDetail.getProperty('code'.toJS).dartify()?.toString();
 
-    final description =
-    jsDetail
+    final description = jsDetail
         .getProperty('description'.toJS)
         .dartify()
         ?.toString();
@@ -228,20 +162,14 @@ class _PaymentSectionState extends State<PaymentSection> {
     print("Code: $code");
     print("Description: $description");
 
-    final prefs = await SharedPreferences.getInstance();
-    final userid = prefs.getString("user_id");
+    const storage = FlutterSecureStorage();
+    final userid = await storage.read(key: 'user_id');
     final response = await http.post(
+      Uri.parse(ApiConfig.baseUrl + "/course/payment_status.php"),
 
-      Uri.parse(
-        ApiConfig.baseUrl+"/course/payment_status.php",
-      ),
-
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: {"Content-Type": "application/json"},
 
       body: jsonEncode({
-
         "user_id": userid,
 
         "course_id": widget.product.id,
@@ -257,15 +185,12 @@ class _PaymentSectionState extends State<PaymentSection> {
         "error_code": code,
 
         "error_description": description,
-
       }),
     );
-
 
     print("FAILED SERVER RESPONSE");
     print(response.body);
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -279,14 +204,10 @@ class _PaymentSectionState extends State<PaymentSection> {
       children: [
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(
-            vertical: 12,
-          ),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: const BoxDecoration(
             color: Color(0xff08639b),
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(6),
-            ),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(6)),
           ),
           child: const Center(
             child: Text(
@@ -306,28 +227,18 @@ class _PaymentSectionState extends State<PaymentSection> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
-              crossAxisAlignment:
-              CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
                   "Payment Details",
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
 
                 const SizedBox(height: 20),
 
-                paymentRow(
-                  "Total Price",
-                  "₹${price.toStringAsFixed(2)}",
-                ),
+                paymentRow("Total Price", "₹${price.toStringAsFixed(2)}"),
 
-                paymentRow(
-                  "GST",
-                  "₹${gst.toStringAsFixed(2)}",
-                ),
+                paymentRow("GST", "₹${gst.toStringAsFixed(2)}"),
 
                 const Divider(),
 
@@ -345,14 +256,11 @@ class _PaymentSectionState extends State<PaymentSection> {
                   onChanged: loading
                       ? null
                       : (value) {
-                    setState(() {
-                      acceptedTerms =
-                          value ?? false;
-                    });
-                  },
-                  title: const Text(
-                    "I agree to the Terms & Conditions",
-                  ),
+                          setState(() {
+                            acceptedTerms = value ?? false;
+                          });
+                        },
+                  title: const Text("I agree to the Terms & Conditions"),
                 ),
 
                 const SizedBox(height: 10),
@@ -361,30 +269,23 @@ class _PaymentSectionState extends State<PaymentSection> {
                   width: double.infinity,
                   height: 48,
                   child: ElevatedButton(
-                    onPressed:
-                    acceptedTerms && !loading
-                        ? startPayment
-                        : null,
+                    onPressed: acceptedTerms && !loading ? startPayment : null,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor:
-                      const Color(0xff08639b),
+                      backgroundColor: const Color(0xff08639b),
                     ),
                     child: loading
                         ? const SizedBox(
-                      height: 22,
-                      width: 22,
-                      child:
-                      CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
+                            height: 22,
+                            width: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
                         : const Text(
-                      "Proceed To Checkout →",
-                      style: TextStyle(
-                        color: Colors.white,
-                      ),
-                    ),
+                            "Proceed To Checkout →",
+                            style: TextStyle(color: Colors.white),
+                          ),
                   ),
                 ),
               ],
@@ -394,7 +295,6 @@ class _PaymentSectionState extends State<PaymentSection> {
       ],
     );
   }
-
 
   Future<void> startPayment() async {
     if (!acceptedTerms) {
@@ -406,7 +306,6 @@ class _PaymentSectionState extends State<PaymentSection> {
     });
 
     try {
-
       // ==========================================
       // USER + COURSE
       // ==========================================
@@ -414,7 +313,6 @@ class _PaymentSectionState extends State<PaymentSection> {
       const int courseId = 1;
 
       const int userId = 3;
-
 
       // ==========================================
       // CREATE ORDER REQUEST
@@ -428,54 +326,34 @@ class _PaymentSectionState extends State<PaymentSection> {
           "Accept": "application/json",
         },
 
-        body: jsonEncode({
-          "user_id": userId,
-          "course_id": courseId,
-        }),
+        body: jsonEncode({"user_id": userId, "course_id": courseId}),
       );
 
+      debugPrint("Create Order Status: ${response.statusCode}");
 
-      debugPrint(
-        "Create Order Status: ${response.statusCode}",
-      );
-
-      debugPrint(
-        "Create Order Response: ${response.body}",
-      );
-
+      debugPrint("Create Order Response: ${response.body}");
 
       // ==========================================
       // SERVER ERROR
       // ==========================================
 
       if (response.statusCode != 200) {
-
-        throw Exception(
-          "Server error: ${response.statusCode}",
-        );
+        throw Exception("Server error: ${response.statusCode}");
       }
-
 
       // ==========================================
       // DECODE RESPONSE
       // ==========================================
 
-      final Map<String, dynamic> data =
-      jsonDecode(response.body);
-
+      final Map<String, dynamic> data = jsonDecode(response.body);
 
       // ==========================================
       // CHECK SUCCESS
       // ==========================================
 
       if (data["success"] != true) {
-
-        throw Exception(
-          data["message"] ??
-              "Unable to create Razorpay order",
-        );
+        throw Exception(data["message"] ?? "Unable to create Razorpay order");
       }
-
 
       // ==========================================
       // GET RAZORPAY DATA
@@ -483,68 +361,41 @@ class _PaymentSectionState extends State<PaymentSection> {
 
       final String key = data["key_id"].toString();
 
+      orderId = data["order_id"].toString();
 
-    orderId = data["order_id"].toString();
-
-
-      final int amount =
-          int.tryParse(
-            data["amount"].toString(),
-          ) ??
-              0;
-
+      final int amount = int.tryParse(data["amount"].toString()) ?? 0;
 
       // ==========================================
       // VALIDATE
       // ==========================================
 
       if (key.isEmpty) {
-
-        throw Exception(
-          "Razorpay key missing",
-        );
+        throw Exception("Razorpay key missing");
       }
-
 
       if (orderId!.isEmpty) {
-
-        throw Exception(
-          "Razorpay order ID missing",
-        );
+        throw Exception("Razorpay order ID missing");
       }
-
 
       if (amount <= 0) {
-
-        throw Exception(
-          "Invalid Razorpay amount",
-        );
+        throw Exception("Invalid Razorpay amount");
       }
-
 
       // ==========================================
       // DEBUG
       // ==========================================
 
-      debugPrint(
-        "Razorpay Key: $key",
-      );
+      debugPrint("Razorpay Key: $key");
 
-      debugPrint(
-        "Razorpay Order ID: $orderId",
-      );
+      debugPrint("Razorpay Order ID: $orderId");
 
-      debugPrint(
-        "Razorpay Amount: $amount",
-      );
-
+      debugPrint("Razorpay Amount: $amount");
 
       // ==========================================
       // OPEN RAZORPAY
       // ==========================================
 
       RazorpayWebService.openCheckout(
-
         key: key,
 
         orderId: orderId!,
@@ -556,69 +407,39 @@ class _PaymentSectionState extends State<PaymentSection> {
         email: "user@example.com",
 
         mobile: "9999999999",
-
       );
-
     } catch (e) {
-
-      debugPrint(
-        "Payment Error: $e",
-      );
-
+      debugPrint("Payment Error: $e");
 
       if (mounted) {
-
-        ScaffoldMessenger.of(context)
-            .showSnackBar(
-
-          SnackBar(
-            content: Text(
-              e.toString(),
-            ),
-          ),
-
-        );
-
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.toString())));
       }
-
     } finally {
-
       if (mounted) {
-
         setState(() {
           loading = false;
         });
-
       }
-
     }
   }
-
 
   // ==========================================
   // PAYMENT ROW
   // ==========================================
 
-  Widget paymentRow(
-      String title,
-      String value, {
-        bool bold = false,
-      }) {
+  Widget paymentRow(String title, String value, {bool bold = false}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        vertical: 7,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
-        mainAxisAlignment:
-        MainAxisAlignment.spaceBetween,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(title),
           Text(
             value,
             style: TextStyle(
-              fontWeight: bold
-                  ? FontWeight.bold
-                  : FontWeight.normal,
+              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
             ),
           ),
         ],

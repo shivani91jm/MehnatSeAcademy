@@ -6,6 +6,10 @@ class LiveKitTokenResponse {
   final String roomName;
   final LiveKitUser? user;
   final int expiresAt;
+  final String role;
+  final bool canPublish;
+  final bool canPublishData;
+  final bool canSubscribe;
 
   LiveKitTokenResponse({
     required this.success,
@@ -15,21 +19,30 @@ class LiveKitTokenResponse {
     required this.roomName,
     required this.user,
     required this.expiresAt,
+    this.role = 'student',
+    this.canPublish = true,
+    this.canPublishData = true,
+    this.canSubscribe = true,
   });
 
-  factory LiveKitTokenResponse.fromJson(
-      Map<String, dynamic> json,
-      ) {
+  factory LiveKitTokenResponse.fromJson(Map<String, dynamic> json) {
     return LiveKitTokenResponse(
       success: json['success'] == true,
       message: json['message'] ?? '',
       token: json['token'] ?? '',
       livekitUrl: json['livekit_url'] ?? '',
       roomName: json['room_name'] ?? '',
-      user: json['user'] != null
-          ? LiveKitUser.fromJson(json['user'])
-          : null,
+      user: json['user'] != null ? LiveKitUser.fromJson(json['user']) : null,
       expiresAt: json['expires_at'] ?? 0,
+      role:
+          (json['role'] ??
+                  json['permissions']?['role'] ??
+                  json['participant']?['role'] ??
+                  'student')
+              .toString(),
+      canPublish: json['permissions']?['can_publish'] ?? true,
+      canPublishData: json['permissions']?['can_publish_data'] ?? true,
+      canSubscribe: json['permissions']?['can_subscribe'] ?? true,
     );
   }
 }
@@ -39,15 +52,9 @@ class LiveKitUser {
   final String name;
   final String email;
 
-  LiveKitUser({
-    required this.id,
-    required this.name,
-    required this.email,
-  });
+  LiveKitUser({required this.id, required this.name, required this.email});
 
-  factory LiveKitUser.fromJson(
-      Map<String, dynamic> json,
-      ) {
+  factory LiveKitUser.fromJson(Map<String, dynamic> json) {
     return LiveKitUser(
       id: json['id'] ?? 0,
       name: json['name'] ?? '',

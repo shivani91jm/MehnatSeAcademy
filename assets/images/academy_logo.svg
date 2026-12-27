@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <rect width="240" height="240" rx="48" fill="#625CEB"/>
+  <circle cx="120" cy="96" r="48" fill="#FFC52B"/>
+  <path d="M58 176L120 112L182 176Z" fill="#FFFFFF"/>
+  <text x="120" y="221" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">MEHNAT SE</text>
+</svg>

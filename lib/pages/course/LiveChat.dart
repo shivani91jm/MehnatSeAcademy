@@ -2,14 +2,13 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:livekit_client/livekit_client.dart';
+import 'package:mehnatse_product/core/AppColors.dart';
 
 class LiveChat extends StatefulWidget {
   final Room room;
+  final String role;
 
-  const LiveChat({
-    super.key,
-    required this.room,
-  });
+  const LiveChat({super.key, required this.room, this.role = 'student'});
 
   @override
   State<LiveChat> createState() => _LiveChatState();
@@ -17,365 +16,299 @@ class LiveChat extends StatefulWidget {
 
 class _ChatMessage {
   final String senderName;
+  final String role;
   final String message;
+  final DateTime timestamp;
   final bool isMe;
 
   _ChatMessage({
     required this.senderName,
+    required this.role,
     required this.message,
+    required this.timestamp,
     required this.isMe,
   });
 }
 
 class _LiveChatState extends State<LiveChat> {
-  final TextEditingController messageController =
-  TextEditingController();
-
-  final ScrollController scrollController =
-  ScrollController();
-
-  final List<_ChatMessage> messages = [];
-
+  final messageController = TextEditingController();
+  final scrollController = ScrollController();
+  final messages = <_ChatMessage>[];
+  final raisedHands = <String>{};
+  EventsListener<RoomEvent>? roomListener;
   bool sending = false;
 
-  // ==========================================================
-  // SEND MESSAGE
-  // ==========================================================
-
-  Future<void> sendMessage() async {
-    final message = messageController.text.trim();
-
-    if (message.isEmpty) {
-      return;
-    }
-
-    if (widget.room.localParticipant == null) {
-      return;
-    }
-
-    setState(() {
-      sending = true;
+  @override
+  void initState() {
+    super.initState();
+    roomListener = widget.room.createListener();
+    roomListener!.listen((event) async {
+      if (event is DataReceivedEvent) _handleData(event);
+      if (event is ParticipantConnectedEvent ||
+          event is ParticipantDisconnectedEvent) {
+        if (mounted) setState(() {});
+      }
     });
+  }
 
+  void _handleData(DataReceivedEvent event) {
     try {
-      // ------------------------------------------------------
-      // Message data
-      // ------------------------------------------------------
-
-      final data = jsonEncode({
-        "type": "chat",
-        "message": message,
-        "senderName":
-        widget.room.localParticipant!.name.isNotEmpty
-            ? widget.room.localParticipant!.name
-            : "Student",
-      });
-
-      // ------------------------------------------------------
-      // SEND THROUGH LIVEKIT
-      // ------------------------------------------------------
-
-      await widget.room.localParticipant!.publishData(
-        utf8.encode(data),
-        reliable: true,
-      );
-
-      // ------------------------------------------------------
-      // SHOW OWN MESSAGE
-      // ------------------------------------------------------
-
-      if (mounted) {
+      final decoded = jsonDecode(utf8.decode(event.data));
+      if (decoded is! Map) return;
+      final type = decoded['type']?.toString();
+      final identity = event.participantIdentity.isNotEmpty
+          ? event.participantIdentity
+          : event.participant?.identity ?? '';
+      if (type == 'hand_raise') {
+        if (mounted) {
+          setState(() {
+            if (decoded['raised'] == true) {
+              raisedHands.add(identity);
+            } else {
+              raisedHands.remove(identity);
+            }
+          });
+        }
+      }
+      if (type == 'chat' && mounted) {
         setState(() {
           messages.add(
             _ChatMessage(
-              senderName:
-              widget.room.localParticipant!.name.isNotEmpty
-                  ? widget.room.localParticipant!.name
-                  : "Student",
-              message: message,
-              isMe: true,
+              senderName: decoded['senderName']?.toString() ?? 'Participant',
+              role: decoded['role']?.toString() ?? 'student',
+              message: decoded['message']?.toString() ?? '',
+              timestamp: DateTime.now(),
+              isMe: false,
             ),
           );
         });
-
-        messageController.clear();
-
         _scrollToBottom();
       }
+    } catch (_) {}
+  }
 
-      print("CHAT MESSAGE SENT");
-      print(data);
-    } catch (e) {
-      print("CHAT SEND ERROR: $e");
+  Future<void> sendMessage() async {
+    final message = messageController.text.trim();
+    final local = widget.room.localParticipant;
+    if (message.isEmpty || local == null) return;
+    setState(() => sending = true);
+    final senderName = local.name.isNotEmpty ? local.name : local.identity;
+    final payload = jsonEncode({
+      'type': 'chat',
+      'message': message,
+      'senderName': senderName,
+      'role': widget.role,
+      'timestamp': DateTime.now().toIso8601String(),
+    });
+    try {
+      await local.publishData(utf8.encode(payload), reliable: true);
+      if (!mounted) return;
+      setState(() {
+        messages.add(
+          _ChatMessage(
+            senderName: senderName,
+            role: widget.role,
+            message: message,
+            timestamp: DateTime.now(),
+            isMe: true,
+          ),
+        );
+        messageController.clear();
+      });
+      _scrollToBottom();
     } finally {
-      if (mounted) {
-        setState(() {
-          sending = false;
-        });
-      }
+      if (mounted) setState(() => sending = false);
     }
   }
 
-  // ==========================================================
-  // SCROLL
-  // ==========================================================
+  Future<void> toggleHand() async {
+    final local = widget.room.localParticipant;
+    if (local == null) return;
+    final raised = !raisedHands.contains(local.identity);
+    await local.publishData(
+      utf8.encode(
+        jsonEncode({
+          'type': 'hand_raise',
+          'raised': raised,
+          'senderName': local.name.isNotEmpty ? local.name : local.identity,
+          'role': widget.role,
+        }),
+      ),
+      reliable: true,
+    );
+    if (mounted) {
+      setState(() {
+        if (raised) {
+          raisedHands.add(local.identity);
+        } else {
+          raisedHands.remove(local.identity);
+        }
+      });
+    }
+  }
 
   void _scrollToBottom() {
-    Future.delayed(const Duration(milliseconds: 100), () {
-      if (!mounted) return;
-
-      if (scrollController.hasClients) {
-        scrollController.animateTo(
-          scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
-        );
-      }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !scrollController.hasClients) return;
+      scrollController.animateTo(
+        scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
     });
   }
 
-  // ==========================================================
-  // DISPOSE
-  // ==========================================================
-
   @override
   void dispose() {
+    roomListener?.dispose();
     messageController.dispose();
     scrollController.dispose();
-
     super.dispose();
   }
 
-  // ==========================================================
-  // BUILD
-  // ==========================================================
-
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 600,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.grey.shade200,
+    final participants = <Participant>[
+      if (widget.room.localParticipant != null) widget.room.localParticipant!,
+      ...widget.room.remoteParticipants.values,
+    ];
+    final raised = participants
+        .where((p) => raisedHands.contains(p.identity))
+        .toList();
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Text(
+            raised.isEmpty ? 'Participants' : 'Raised hands (${raised.length})',
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(.05),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // ==================================================
-          // HEADER
-          // ==================================================
-
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 14,
-            ),
-            decoration: const BoxDecoration(
-              color: Color(0xff075e54),
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(12),
-                topRight: Radius.circular(12),
-              ),
-            ),
-            child: Row(
+        if (raised.isNotEmpty)
+          SizedBox(
+            height: 54,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               children: [
-                const Icon(
-                  Icons.chat,
-                  color: Colors.white,
-                  size: 21,
-                ),
-
-                const SizedBox(width: 10),
-
-                const Expanded(
-                  child: Text(
-                    'Live Chat',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
+                for (final p in raised)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Chip(
+                      avatar: const Icon(Icons.front_hand, size: 16),
+                      label: Text(p.name.isEmpty ? p.identity : p.name),
                     ),
                   ),
-                ),
-
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
+              ],
+            ),
+          ),
+        Expanded(
+          child: ListView.builder(
+            controller: scrollController,
+            padding: const EdgeInsets.all(12),
+            itemCount: messages.length,
+            itemBuilder: (_, index) {
+              final message = messages[index];
+              final isTeacher = message.role.toLowerCase() == 'teacher';
+              return Align(
+                alignment: message.isMe
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(10),
+                  constraints: const BoxConstraints(maxWidth: 460),
                   decoration: BoxDecoration(
-                    color: Colors.red,
-                    borderRadius: BorderRadius.circular(20),
+                    color: message.isMe
+                        ? AppColors.primary.withValues(alpha: .12)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.border),
                   ),
-                  child: const Text(
-                    'LIVE',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // ==================================================
-          // MESSAGES
-          // ==================================================
-
-          Expanded(
-            child: messages.isEmpty
-                ? const Center(
-              child: Text(
-                'No messages yet.\nStart the conversation!',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.grey,
-                ),
-              ),
-            )
-                : ListView.builder(
-              controller: scrollController,
-              padding: const EdgeInsets.all(12),
-              itemCount: messages.length,
-              itemBuilder: (context, index) {
-                final item = messages[index];
-
-                return Align(
-                  alignment: item.isMe
-                      ? Alignment.centerRight
-                      : Alignment.centerLeft,
-                  child: Container(
-                    constraints: const BoxConstraints(
-                      maxWidth: 280,
-                    ),
-                    margin: const EdgeInsets.only(
-                      bottom: 10,
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: item.isMe
-                          ? const Color(0xff075e54)
-                          : Colors.grey.shade200,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                      children: [
-                        if (!item.isMe)
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
                           Text(
-                            item.senderName,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.grey.shade700,
+                            message.senderName,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          if (isTeacher) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Text(
+                                'Teacher',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
-                          ),
-
-                        if (!item.isMe)
-                          const SizedBox(height: 3),
-
-                        Text(
-                          item.message,
-                          style: TextStyle(
-                            color: item.isMe
-                                ? Colors.white
-                                : Colors.black87,
-                            fontSize: 14,
-                          ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(message.message),
+                      Text(
+                        '${message.timestamp.hour.toString().padLeft(2, '0')}:${message.timestamp.minute.toString().padLeft(2, '0')}',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: AppColors.muted,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
-
-          // ==================================================
-          // INPUT
-          // ==================================================
-
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border(
-                top: BorderSide(
-                  color: Colors.grey.shade200,
+        ),
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip:
+                    raisedHands.contains(widget.room.localParticipant?.identity)
+                    ? 'Lower hand'
+                    : 'Raise hand',
+                onPressed: widget.role == 'teacher' ? null : toggleHand,
+                icon: Icon(
+                  raisedHands.contains(widget.room.localParticipant?.identity)
+                      ? Icons.front_hand
+                      : Icons.front_hand_outlined,
                 ),
               ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: messageController,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => sendMessage(),
-                    decoration: InputDecoration(
-                      hintText: 'Type a message...',
-                      filled: true,
-                      fillColor: Colors.grey.shade100,
-                      contentPadding:
-                      const EdgeInsets.symmetric(
-                        horizontal: 15,
-                        vertical: 11,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius:
-                        BorderRadius.circular(25),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
+              Expanded(
+                child: TextField(
+                  controller: messageController,
+                  decoration: const InputDecoration(
+                    hintText: 'Message',
+                    isDense: true,
                   ),
+                  onSubmitted: (_) => sendMessage(),
                 ),
-
-                const SizedBox(width: 8),
-
-                Container(
-                  decoration: const BoxDecoration(
-                    color: Color(0xff075e54),
-                    shape: BoxShape.circle,
-                  ),
-                  child: IconButton(
-                    onPressed:
-                    sending ? null : sendMessage,
-                    icon: sending
-                        ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child:
-                      CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                        : const Icon(
-                      Icons.send,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+              IconButton(
+                onPressed: sending ? null : sendMessage,
+                icon: const Icon(Icons.send),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

@@ -3,14 +3,14 @@ import 'package:get/get.dart';
 import 'package:mehnatse_product/checkoutpage.dart';
 
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
+import 'package:mehnatse_product/core/AppColors.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
+import 'package:mehnatse_product/pages/LoginPage.dart';
 import 'package:mehnatse_product/pages/RgisterPage.dart';
 import 'package:mehnatse_product/repositories/CourseRepository.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../models/course/Course.dart';
-
-
 
 class CoursePage extends StatefulWidget {
   const CoursePage({super.key});
@@ -19,50 +19,34 @@ class CoursePage extends StatefulWidget {
   State<CoursePage> createState() => _CoursePageState();
 }
 
-class _CoursePageState extends State<CoursePage>  {
+class _CoursePageState extends State<CoursePage> {
   final CourseController controller = Get.put(
-    CourseController(
-      repository: CourseRepository(),
-    ),
+    CourseController(repository: CourseRepository()),
   );
-
 
   @override
   void initState() {
     super.initState();
     controller.getCourses();
-
   }
-
 
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      if (controller.errorMessage.value.isNotEmpty) {
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Text(
-              controller.errorMessage.value,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.red,
-                fontSize: 16,
-              ),
-            ),
-          ),
-        );
+      if (controller.isLoading.value) {
+        return Center(child: const CircularProgressIndicator());
       }
 
       if (controller.courses.isEmpty) {
-        return const Center(
+        return Center(
           child: Padding(
-            padding: EdgeInsets.all(40),
-            child: Text(
-              "No courses found",
+            padding: const EdgeInsets.all(40),
+            child: const Text(
+              "No content available",
               style: TextStyle(
                 fontSize: 18,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
+                color: AppColors.navy,
               ),
             ),
           ),
@@ -115,16 +99,14 @@ class _CoursePageState extends State<CoursePage>  {
               vertical: 20,
             ),
 
-            gridDelegate:
-            SliverGridDelegateWithFixedCrossAxisCount(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: crossAxisCount,
 
               crossAxisSpacing: spacing,
               mainAxisSpacing: spacing,
 
               // Card width ke according height
-              childAspectRatio:
-              width < 600
+              childAspectRatio: width < 600
                   ? 0.82
                   : width < 900
                   ? 0.76
@@ -138,9 +120,7 @@ class _CoursePageState extends State<CoursePage>  {
             itemBuilder: (context, index) {
               final course = controller.courses[index];
 
-              return CourseCard(
-                course: course,
-              );
+              return CourseCard(course: course);
             },
           );
         },
@@ -149,21 +129,17 @@ class _CoursePageState extends State<CoursePage>  {
   }
 }
 
-
-
 class CourseCard extends StatefulWidget {
   final dynamic course;
 
-  const CourseCard({
-    super.key,
-    required this.course,
-  });
+  const CourseCard({super.key, required this.course});
 
   @override
   State<CourseCard> createState() => _CourseCardState();
 }
 
-class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateMixin{
+class _CourseCardState extends State<CourseCard>
+    with SingleTickerProviderStateMixin {
   bool isBookmarked = false;
 
   late AnimationController _bookmarkController;
@@ -179,30 +155,16 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
       duration: const Duration(milliseconds: 350),
     );
 
-    _scaleAnimation = TweenSequence<double>([
-      TweenSequenceItem(
-        tween: Tween(begin: 1.0, end: 1.35),
-        weight: 50,
-      ),
-      TweenSequenceItem(
-        tween: Tween(begin: 1.35, end: 1.0),
-        weight: 50,
-      ),
-    ]).animate(
-      CurvedAnimation(
-        parent: _bookmarkController,
-        curve: Curves.easeOut,
-      ),
-    );
+    _scaleAnimation =
+        TweenSequence<double>([
+          TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.35), weight: 50),
+          TweenSequenceItem(tween: Tween(begin: 1.35, end: 1.0), weight: 50),
+        ]).animate(
+          CurvedAnimation(parent: _bookmarkController, curve: Curves.easeOut),
+        );
 
-    _rotationAnimation = Tween<double>(
-      begin: 0,
-      end: 0.15,
-    ).animate(
-      CurvedAnimation(
-        parent: _bookmarkController,
-        curve: Curves.easeOutBack,
-      ),
+    _rotationAnimation = Tween<double>(begin: 0, end: 0.15).animate(
+      CurvedAnimation(parent: _bookmarkController, curve: Curves.easeOutBack),
     );
   }
 
@@ -229,36 +191,27 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
 
         final bool isMobile = cardWidth < 500;
 
-        final double cardPadding =
-        isMobile ? 14 : 18;
+        final double cardPadding = isMobile ? 14 : 18;
 
-        final double titleSize =
-        isMobile ? 18 : 20;
+        final double titleSize = isMobile ? 18 : 20;
 
-        final double priceSize =
-        isMobile ? 17 : 19;
+        final double priceSize = isMobile ? 17 : 19;
 
-        final double instructorSize =
-        isMobile ? 13 : 15;
+        final double instructorSize = isMobile ? 13 : 15;
 
-        final double avatarSize =
-        isMobile ? 34 : 40;
+        final double avatarSize = isMobile ? 34 : 40;
 
-        final double buttonHeight =
-        isMobile ? 46 : 50;
+        final double buttonHeight = isMobile ? 46 : 50;
 
-        final double badgeFontSize =
-        isMobile ? 12 : 14;
+        final double badgeFontSize = isMobile ? 12 : 14;
 
-        final double badgeHorizontal =
-        isMobile ? 12 : 16;
+        final double badgeHorizontal = isMobile ? 12 : 16;
 
         return Container(
           decoration: BoxDecoration(
             color: Colors.white,
 
-            borderRadius:
-            BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(18),
 
             boxShadow: [
               BoxShadow(
@@ -270,22 +223,17 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
           ),
 
           child: ClipRRect(
-            borderRadius:
-            BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(18),
 
             child: Column(
-              crossAxisAlignment:
-              CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
 
               children: [
-
                 // ==========================================
                 // IMAGE
                 // ==========================================
-
                 Stack(
                   children: [
-
                     AspectRatio(
                       aspectRatio: 1.65,
 
@@ -296,16 +244,13 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
 
                         fit: BoxFit.cover,
 
-                        errorBuilder:
-                            (context, error, stackTrace) {
+                        errorBuilder: (context, error, stackTrace) {
                           return Container(
-                            color:
-                            Colors.grey.shade200,
+                            color: Colors.grey.shade200,
 
                             child: const Center(
                               child: Icon(
-                                Icons
-                                    .image_not_supported_outlined,
+                                Icons.image_not_supported_outlined,
                                 size: 40,
                                 color: Colors.grey,
                               ),
@@ -315,31 +260,23 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
                       ),
                     ),
 
-
                     // ========================================
                     // CATEGORY
                     // ========================================
-
                     Positioned(
                       left: isMobile ? 12 : 16,
                       top: isMobile ? 12 : 16,
 
                       child: Container(
-                        padding:
-                        EdgeInsets.symmetric(
-                          horizontal:
-                          badgeHorizontal,
-                          vertical:
-                          isMobile ? 7 : 8,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: badgeHorizontal,
+                          vertical: isMobile ? 7 : 8,
                         ),
 
-                        decoration:
-                        BoxDecoration(
-                          color:
-                          const Color(0xFF5548E5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF5548E5),
 
-                          borderRadius:
-                          BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(6),
                         ),
 
                         child: Text(
@@ -347,23 +284,18 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
 
                           maxLines: 1,
 
-                          overflow:
-                          TextOverflow.ellipsis,
+                          overflow: TextOverflow.ellipsis,
 
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize:
-                            badgeFontSize,
-                            fontWeight:
-                            FontWeight.w600,
+                            fontSize: badgeFontSize,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
                     ),
 
-
-
-                 /*   Positioned(
+                    /*   Positioned(
                       right: isMobile ? 12 : 16,
                       top: isMobile ? 12 : 16,
 
@@ -460,7 +392,6 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
                 // ==========================================
                 // CONTENT
                 // ==========================================
-
                 Expanded(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
@@ -471,50 +402,36 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
                     ),
 
                     child: Column(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
 
                       children: [
-
                         // ======================================
                         // INSTRUCTOR + PRICE
                         // ======================================
-
                         Row(
                           children: [
-
                             Container(
                               width: avatarSize,
                               height: avatarSize,
 
-                              decoration:
-                              const BoxDecoration(
+                              decoration: const BoxDecoration(
                                 shape: BoxShape.circle,
                               ),
 
                               child: ClipOval(
-                                child: Image.network(imageUrl,
+                                child: Image.network(
+                                  imageUrl,
 
                                   fit: BoxFit.cover,
 
-                                  errorBuilder:
-                                      (context,
-                                      error,
-                                      stackTrace) {
+                                  errorBuilder: (context, error, stackTrace) {
                                     return Container(
-                                      color: Colors
-                                          .grey
-                                          .shade300,
+                                      color: Colors.grey.shade300,
 
-                                      child:
-                                      Icon(
+                                      child: Icon(
                                         Icons.person,
-                                        color:
-                                        Colors.grey,
-                                        size:
-                                        isMobile
-                                            ? 20
-                                            : 24,
+                                        color: Colors.grey,
+                                        size: isMobile ? 20 : 24,
                                       ),
                                     );
                                   },
@@ -522,28 +439,19 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
                               ),
                             ),
 
-                            SizedBox(
-                              width:
-                              isMobile ? 8 : 10,
-                            ),
+                            SizedBox(width: isMobile ? 8 : 10),
 
                             Expanded(
                               child: Text(
-                                course.teacherName ??
-                                    "Instructor",
+                                course.teacherName ?? "Instructor",
 
                                 maxLines: 1,
 
-                                overflow:
-                                TextOverflow.ellipsis,
+                                overflow: TextOverflow.ellipsis,
 
                                 style: TextStyle(
-                                  fontSize:
-                                  instructorSize,
-                                  color:
-                                  const Color(
-                                    0xFF777777,
-                                  ),
+                                  fontSize: instructorSize,
+                                  color: const Color(0xFF777777),
                                 ),
                               ),
                             ),
@@ -556,18 +464,12 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
 
                                 maxLines: 1,
 
-                                overflow:
-                                TextOverflow.ellipsis,
+                                overflow: TextOverflow.ellipsis,
 
                                 style: TextStyle(
-                                  color:
-                                  const Color(
-                                    0xFF5548E5,
-                                  ),
-                                  fontSize:
-                                  priceSize,
-                                  fontWeight:
-                                  FontWeight.w700,
+                                  color: const Color(0xFF5548E5),
+                                  fontSize: priceSize,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
@@ -579,23 +481,19 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
                         // ======================================
                         // TITLE
                         // ======================================
-
                         Text(
                           course.title,
 
                           maxLines: 2,
 
-                          overflow:
-                          TextOverflow.ellipsis,
+                          overflow: TextOverflow.ellipsis,
 
                           style: TextStyle(
                             fontSize: titleSize,
 
-                            fontWeight:
-                            FontWeight.w600,
+                            fontWeight: FontWeight.w600,
 
-                            color:
-                            const Color(0xFF252936),
+                            color: const Color(0xFF252936),
 
                             height: 1.25,
                           ),
@@ -606,26 +504,15 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
                         // ======================================
                         // RATING
                         // ======================================
-
                         Row(
                           children: [
-
-                            ...List.generate(
-                              5,
-                                  (index) {
-                                return Icon(
-                                  Icons.star,
-                                  size:
-                                  isMobile
-                                      ? 16
-                                      : 18,
-                                  color:
-                                  const Color(
-                                    0xFFFFC126,
-                                  ),
-                                );
-                              },
-                            ),
+                            ...List.generate(5, (index) {
+                              return Icon(
+                                Icons.star,
+                                size: isMobile ? 16 : 18,
+                                color: const Color(0xFFFFC126),
+                              );
+                            }),
 
                             const SizedBox(width: 5),
 
@@ -633,14 +520,8 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
                               "(4.7/5)",
 
                               style: TextStyle(
-                                fontSize:
-                                isMobile
-                                    ? 12
-                                    : 13,
-                                color:
-                                const Color(
-                                  0xFF777777,
-                                ),
+                                fontSize: isMobile ? 12 : 13,
+                                color: const Color(0xFF777777),
                               ),
                             ),
                           ],
@@ -648,18 +529,13 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
 
                         const SizedBox(height: 14),
 
-                        const Divider(
-                          height: 1,
-                          color:
-                          Color(0xFFD9D9D9),
-                        ),
+                        const Divider(height: 1, color: Color(0xFFD9D9D9)),
 
                         const Spacer(),
 
                         // ======================================
                         // ENROLL BUTTON
                         // ======================================
-
                         SizedBox(
                           width: double.infinity,
 
@@ -669,22 +545,16 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
                             onPressed: () => onEnrollClick(widget.course),
 
                             style: ElevatedButton.styleFrom(
-                              backgroundColor:
-                              const Color(
-                                0xFF5548E5,
-                              ),
+                              backgroundColor: const Color(0xFF5548E5),
 
-                              foregroundColor:
-                              Colors.white,
+                              foregroundColor: Colors.white,
 
                               elevation: 0,
 
                               padding: EdgeInsets.zero,
 
                               shape: RoundedRectangleBorder(
-                                borderRadius:
-                                BorderRadius
-                                    .circular(8),
+                                borderRadius: BorderRadius.circular(8),
                               ),
                             ),
 
@@ -692,7 +562,6 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
                               mainAxisAlignment: MainAxisAlignment.center,
 
                               children: [
-
                                 Text(
                                   "Enroll Now",
 
@@ -702,15 +571,11 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
                                   ),
                                 ),
 
-                                const SizedBox(
-                                  width: 7,
-                                ),
+                                const SizedBox(width: 7),
 
                                 Icon(
                                   Icons.arrow_forward,
-                                  size: isMobile
-                                      ? 17
-                                      : 19,
+                                  size: isMobile ? 17 : 19,
                                 ),
                               ],
                             ),
@@ -727,35 +592,25 @@ class _CourseCardState extends State<CourseCard> with SingleTickerProviderStateM
       },
     );
   }
-  Future<void> onEnrollClick(Course course) async {
-    final prefs = await SharedPreferences.getInstance();
 
-    final token = prefs.getString('token');
+  Future<void> onEnrollClick(Course course) async {
+    const storage = FlutterSecureStorage();
+    final token = await storage.read(key: 'auth_token');
 
     if (token == null || token.isEmpty) {
       // User login nahi hai
       Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (_) => const RegistrationPage(),
-        ),
+        MaterialPageRoute(builder: (_) => const LoginPage()),
       );
       return;
-    }
-    else {
+    } else {
       Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (_) => CheckoutPage(
-            product:course,
-          ),
-        ),
+        MaterialPageRoute(builder: (_) => CheckoutPage(product: course)),
       );
-
     }
 
     // User login hai
-
   }
 }
-

@@ -1,21 +1,24 @@
-import 'package:flutter/material.dart';
+import 'dart:convert';
 
-import 'package:mehnatse_product/pages/course/LiveChat.dart';
+import 'package:flutter/material.dart' hide ConnectionState;
 import 'package:get/get.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
+import 'package:mehnatse_product/core/AppColors.dart';
+import 'package:mehnatse_product/core/responsive.dart';
+import 'package:mehnatse_product/pages/course/LiveChat.dart';
 import 'package:mehnatse_product/repositories/CourseRepository.dart';
-
-
 
 class LiveClassPage extends StatefulWidget {
   final String title;
   final String roomName;
+  final String role;
 
   const LiveClassPage({
     super.key,
     required this.title,
     required this.roomName,
+    this.role = 'student',
   });
 
   @override
@@ -23,699 +26,485 @@ class LiveClassPage extends StatefulWidget {
 }
 
 class _LiveClassPageState extends State<LiveClassPage> {
-
-  // ==========================================================
-  // CONTROLLER
-  // ==========================================================
-
   late CourseController viewModel;
-
-  // ==========================================================
-  // LIVEKIT ROOM
-  // ==========================================================
-
   Room? room;
-
-  bool isConnecting = true;
-  bool isConnected = false;
-
-  String errorMessage = "";
+  EventsListener<RoomEvent>? roomListener;
+  ConnectionState connectionState = ConnectionState.connecting;
+  String errorMessage = '';
+  late String role;
+  bool micEnabled = false;
+  bool cameraEnabled = false;
+  bool screenShareEnabled = false;
+  bool panelOpen = true;
 
   @override
   void initState() {
     super.initState();
-
-    viewModel = Get.put(
-      CourseController(
-        repository: CourseRepository(),
-      ),
-    );
-
+    role = widget.role;
+    viewModel = Get.isRegistered<CourseController>()
+        ? Get.find<CourseController>()
+        : Get.put(CourseController(repository: CourseRepository()));
     _connectToLiveKit();
   }
 
-  // ==========================================================
-  // CONNECT TO LIVEKIT
-  // ==========================================================
-
   Future<void> _connectToLiveKit() async {
-
-    try {
-
-      setState(() {
-        isConnecting = true;
-        errorMessage = "";
-      });
-
-      // ======================================================
-      // GET TOKEN FROM PHP
-      // ======================================================
-
-      await viewModel.generateLiveKitToken(
-        roomName: widget.roomName,
-      );
-
-      // ======================================================
-      // CHECK TOKEN
-      // ======================================================
-
-      final tokenData = viewModel.liveKitToken.value;
-
-      if (tokenData == null) {
-
-        throw Exception(
-          viewModel.liveKitError.value.isNotEmpty ? viewModel.liveKitError.value : "LiveKit token not received",
-        );
-      }
-
-      final token = tokenData.token;
-      final liveKitUrl = tokenData.livekitUrl;
-
-      if (token.isEmpty) {
-        throw Exception("LiveKit token is empty");
-      }
-
-      if (liveKitUrl.isEmpty) {
-        throw Exception("LiveKit URL is empty");
-      }
-
-      print("====================================");
-      print("LIVEKIT CONNECT");
-      print("URL: $liveKitUrl");
-      print("ROOM: ${widget.roomName}");
-      print("====================================");
-
-      // ======================================================
-      // CREATE ROOM
-      // ======================================================
-
-      final newRoom = Room(
-        roomOptions: const RoomOptions(
-          adaptiveStream: true,
-          dynacast: true,
-        ),
-      );
-
-      // ======================================================
-      // CONNECT
-      // ======================================================
-
-      await newRoom.connect(
-        liveKitUrl,
-        token,
-      );
-
-      room = newRoom;
-
-      // ======================================================
-      // SUCCESS
-      // ======================================================
-
+    if (!mounted) return;
+    setState(() {
+      connectionState = ConnectionState.connecting;
+      errorMessage = '';
+    });
+    await viewModel.generateLiveKitToken(roomName: widget.roomName);
+    final tokenData = viewModel.liveKitToken.value;
+    if (tokenData == null) {
       if (mounted) {
-
         setState(() {
-          isConnecting = false;
-          isConnected = true;
+          connectionState = ConnectionState.disconnected;
+          errorMessage = viewModel.liveKitError.value.isNotEmpty
+              ? viewModel.liveKitError.value
+              : 'LiveKit token not received.';
         });
       }
-
-      print("====================================");
-      print("LIVEKIT CONNECTED SUCCESSFULLY");
-      print("ROOM: ${newRoom.name}");
-      print("====================================");
-
-    } catch (e) {
-
-      print("====================================");
-      print("LIVEKIT CONNECTION ERROR");
-      print(e);
-      print("====================================");
-
+      return;
+    }
+    role = tokenData.role.toLowerCase() == 'teacher' ? 'teacher' : role;
+    if (tokenData.role.isEmpty) role = widget.role;
+    try {
+      final newRoom = Room(
+        roomOptions: const RoomOptions(adaptiveStream: true, dynacast: true),
+      );
+      await newRoom.connect(tokenData.livekitUrl, tokenData.token);
+      if (!mounted) {
+        await newRoom.disconnect();
+        await newRoom.dispose();
+        return;
+      }
+      room = newRoom;
+      _attachRoomListener(newRoom);
+      setState(() => connectionState = newRoom.connectionState);
+    } catch (error) {
       if (mounted) {
         setState(() {
-          isConnecting = false;
-          isConnected = false;
-          errorMessage = e.toString();
+          connectionState = ConnectionState.disconnected;
+          errorMessage = 'Unable to connect to the live class.';
         });
       }
     }
   }
 
-  // ==========================================================
-  // DISCONNECT
-  // ==========================================================
+  void _attachRoomListener(Room room) {
+    roomListener?.dispose();
+    roomListener = room.createListener();
+    roomListener!.listen((event) async {
+      if (!mounted) return;
+      if (event is RoomConnectedEvent ||
+          event is RoomReconnectedEvent ||
+          event is RoomReconnectingEvent ||
+          event is RoomDisconnectedEvent ||
+          event is ParticipantConnectedEvent ||
+          event is ParticipantDisconnectedEvent ||
+          event is ActiveSpeakersChangedEvent ||
+          event is TrackPublishedEvent ||
+          event is TrackUnpublishedEvent ||
+          event is TrackSubscribedEvent ||
+          event is TrackUnsubscribedEvent) {
+        setState(() => connectionState = room.connectionState);
+      }
+      if (event is DataReceivedEvent) {
+        await _handleControlData(event);
+      }
+    });
+  }
+
+  Future<void> _handleControlData(DataReceivedEvent event) async {
+    try {
+      final decoded = jsonDecode(utf8.decode(event.data));
+      if (decoded is! Map) return;
+      final type = decoded['type']?.toString();
+      final local = room?.localParticipant;
+      if (local == null) return;
+      if (type == 'mute_mic') {
+        await local.setMicrophoneEnabled(false);
+        if (mounted) setState(() => micEnabled = false);
+      }
+      if (type == 'class_end') {
+        if (mounted) {
+          await _disconnect();
+          if (mounted) Get.back();
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _toggleMicrophone() async {
+    final local = room?.localParticipant;
+    if (local == null) return;
+    await local.setMicrophoneEnabled(!micEnabled);
+    if (mounted) setState(() => micEnabled = !micEnabled);
+  }
+
+  Future<void> _toggleCamera() async {
+    final local = room?.localParticipant;
+    if (local == null) return;
+    await local.setCameraEnabled(!cameraEnabled);
+    if (mounted) setState(() => cameraEnabled = !cameraEnabled);
+  }
+
+  Future<void> _toggleScreenShare() async {
+    final local = room?.localParticipant;
+    if (local == null || role != 'teacher') return;
+    await local.setScreenShareEnabled(!screenShareEnabled);
+    if (mounted) setState(() => screenShareEnabled = !screenShareEnabled);
+  }
+
+  Future<void> _publishControl(
+    String type, {
+    List<String>? destinationIdentities,
+  }) async {
+    final local = room?.localParticipant;
+    if (local == null) return;
+    await local.publishData(
+      utf8.encode(jsonEncode({'type': type})),
+      reliable: true,
+      destinationIdentities: destinationIdentities,
+    );
+  }
+
+  Future<void> _muteAll() async {
+    await _publishControl('mute_mic');
+  }
+
+  Future<void> _muteParticipant(RemoteParticipant participant) async {
+    await _publishControl(
+      'mute_mic',
+      destinationIdentities: [participant.identity],
+    );
+  }
+
+  Future<void> _endClass() async {
+    await _publishControl('class_end');
+    await _disconnect();
+    if (mounted) Get.back();
+  }
 
   Future<void> _disconnect() async {
-
-    try {
-
-      if (room != null) {
-
-        await room!.disconnect();
-
-        await room!.dispose();
-
-        room = null;
-      }
-
-    } catch (e) {
-
-      print(
-        "Disconnect error: $e",
-      );
+    await roomListener?.dispose();
+    roomListener = null;
+    final current = room;
+    room = null;
+    if (current != null) {
+      await current.disconnect();
+      await current.dispose();
     }
   }
 
   @override
   void dispose() {
-
     _disconnect();
-
     super.dispose();
   }
 
-  // ==========================================================
-  // BUILD
-  // ==========================================================
+  VideoTrack? _videoTrack(Participant participant, TrackSource source) {
+    final publication = participant.getTrackPublicationBySource(source);
+    final track = publication?.track;
+    return track is VideoTrack ? track : null;
+  }
+
+  VideoTrack? _stageTrack() {
+    final currentRoom = room;
+    if (currentRoom == null) return null;
+    final local = currentRoom.localParticipant;
+    if (local != null) {
+      final screen = _videoTrack(local, TrackSource.screenShareVideo);
+      if (screen != null) return screen;
+    }
+    for (final participant in currentRoom.remoteParticipants.values) {
+      final screen = _videoTrack(participant, TrackSource.screenShareVideo);
+      if (screen != null) return screen;
+    }
+    for (final participant in currentRoom.activeSpeakers) {
+      final camera = _videoTrack(participant, TrackSource.camera);
+      if (camera != null) return camera;
+    }
+    for (final participant in currentRoom.remoteParticipants.values) {
+      final camera = _videoTrack(participant, TrackSource.camera);
+      if (camera != null) return camera;
+    }
+    if (local == null) return null;
+    return _videoTrack(local, TrackSource.camera);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.of(context).size.width;
+    final isMobile = width < Responsive.mobileBreakpoint;
+    final isTablet =
+        width >= Responsive.mobileBreakpoint &&
+        width < Responsive.tabletBreakpoint;
 
     return Scaffold(
-      backgroundColor: const Color(0xfff5f6f8),
+      backgroundColor: const Color(0xFF10152A),
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 1,
-        title: Text(
-          widget.title,
-          style: const TextStyle(
-            fontWeight:
-            FontWeight.w600,
-          ),
-        ),
+        title: Text(widget.title),
+        backgroundColor: AppColors.navy,
+        foregroundColor: Colors.white,
         actions: [
-          if (isConnected)
-            Container(
-              margin:
-              const EdgeInsets.only(
-                right: 15,
-              ),
-
-              alignment:
-              Alignment.center,
-
-              child: Row(
-                children: [
-
-                  Container(
-                    width: 9,
-                    height: 9,
-
-                    decoration:
-                    const BoxDecoration(
-                      color: Colors.red,
-                      shape:
-                      BoxShape.circle,
-                    ),
-                  ),
-
-                  const SizedBox(
-                    width: 6,
-                  ),
-
-                  const Text(
-                    "LIVE",
-                    style: TextStyle(
-                      color: Colors.red,
-                      fontWeight:
-                      FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
+          if (role == 'teacher')
+            IconButton(
+              tooltip: 'Mute all',
+              onPressed: _muteAll,
+              icon: const Icon(Icons.volume_off),
+            ),
+          if (role == 'teacher')
+            IconButton(
+              tooltip: 'End class',
+              onPressed: _endClass,
+              icon: const Icon(Icons.call_end),
             ),
         ],
       ),
-
-      body: LayoutBuilder(
-
-        builder: (context, constraints) {
-
-          final width = constraints.maxWidth;
-
-          final isMobile = width < 700;
-
-          final isTablet = width >= 700 && width < 1100;
-
-          return SingleChildScrollView(
-
-            padding: EdgeInsets.all(
-              isMobile ? 10 : 20,
-            ),
-
-            child: Center(
-
-              child: ConstrainedBox(
-
-                constraints:
-                const BoxConstraints(
-                  maxWidth: 1400,
-                ),
-
-                child: isMobile
-
-                    ? Column(
-                  children: [
-
-                    _buildLiveVideo(
-                      isMobile,
-                    ),
-
-                    const SizedBox(
-                      height: 16,
-                    ),
-
-                    // if (isConnected && room != null)
-                    //   LiveChat(
-                    //     room: room!,
-                    //   )
-                    // else
-                    //   const SizedBox(
-                    //     height: 600,
-                    //     child: Center(
-                    //       child: CircularProgressIndicator(),
-                    //     ),
-                    //   ),
-                  ],
-                )
-
-                    : Row(
-
-                  crossAxisAlignment:
-                  CrossAxisAlignment
-                      .start,
-
-                  children: [
-
-                    Expanded(
-                      flex: 7,
-
-                      child:
-                      _buildLiveVideo(
-                        isMobile,
-                      ),
-                    ),
-
-                    const SizedBox(
-                      width: 18,
-                    ),
-
-                    // if (isConnected && room != null)
-                    //   LiveChat(
-                    //     room: room!,
-                    //   )
-                    // else
-                    //   const SizedBox(
-                    //     height: 600,
-                    //     child: Center(
-                    //       child: CircularProgressIndicator(),
-                    //     ),
-                    //   ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
+      body: connectionState != ConnectionState.connected
+          ? _ConnectionOverlay(
+              state: connectionState,
+              errorMessage: errorMessage,
+              onRetry: _connectToLiveKit,
+            )
+          : isMobile
+          ? _mobileLayout()
+          : _wideLayout(isTablet),
+      floatingActionButton: isMobile && room != null ? null : null,
     );
   }
 
-  // ==========================================================
-  // LIVE VIDEO
-  // ==========================================================
-
-  Widget _buildLiveVideo(
-      bool isMobile,
-      ) {
-
-    return Column(
-
-      crossAxisAlignment:
-      CrossAxisAlignment.start,
-
+  Widget _wideLayout(bool isTablet) {
+    final sideWidth = isTablet ? 300.0 : 360.0;
+    return Row(
       children: [
-
-        Container(
-
-          width:
-          double.infinity,
-
-          decoration:
-          BoxDecoration(
-
-            color:
-            Colors.black,
-
-            borderRadius:
-            BorderRadius.circular(
-              isMobile ? 8 : 12,
-            ),
-
-            boxShadow: [
-
-              BoxShadow(
-                color:
-                Colors.black
-                    .withOpacity(.08),
-
-                blurRadius: 10,
-
-                offset:
-                const Offset(0, 4),
-              ),
-            ],
-          ),
-
-          child: ClipRRect(
-
-            borderRadius:
-            BorderRadius.circular(
-              isMobile ? 8 : 12,
-            ),
-
-            child: AspectRatio(
-
-              aspectRatio:
-              16 / 9,
-
-              child:
-              _buildVideoContent(),
-            ),
-          ),
+        Expanded(child: _stage()),
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          width: panelOpen ? sideWidth : 0,
+          child: panelOpen
+              ? ClipRect(child: _sidePanel())
+              : const SizedBox.shrink(),
         ),
-
-        const SizedBox(
-          height: 18,
-        ),
-
-        Text(
-
-          widget.title,
-
-          style: TextStyle(
-
-            fontSize:
-            isMobile ? 19 : 25,
-
-            fontWeight:
-            FontWeight.bold,
-
-            color:
-            const Color(
-              0xff202124,
-            ),
-          ),
-        ),
-
-        const SizedBox(
-          height: 15,
-        ),
-
-        _buildLiveInfo(),
       ],
     );
   }
 
-  // ==========================================================
-  // VIDEO CONTENT
-  // ==========================================================
+  Widget _mobileLayout() {
+    return Stack(
+      children: [
+        Positioned.fill(child: _stage()),
+        Positioned(left: 16, right: 16, bottom: 18, child: _controlBar()),
+        Positioned(
+          top: 12,
+          right: 12,
+          child: IconButton.filled(
+            onPressed: _openMobileDrawer,
+            icon: const Icon(Icons.people_alt),
+            style: IconButton.styleFrom(backgroundColor: AppColors.navy),
+          ),
+        ),
+      ],
+    );
+  }
 
-  Widget _buildVideoContent() {
+  Widget _stage() {
+    final track = _stageTrack();
+    return Container(
+      color: Colors.black,
+      alignment: Alignment.center,
+      child: track == null
+          ? const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.person_outline, size: 72, color: Colors.white70),
+                SizedBox(height: 12),
+                Text(
+                  'Waiting for video',
+                  style: TextStyle(color: Colors.white70),
+                ),
+              ],
+            )
+          : VideoTrackRenderer(track),
+    );
+  }
 
-    if (isConnecting) {
-
-      return const Center(
-
+  Widget _sidePanel() {
+    final currentRoom = room;
+    if (currentRoom == null) return const SizedBox.shrink();
+    return DefaultTabController(
+      length: 2,
+      child: Container(
+        color: Colors.white,
         child: Column(
-
-          mainAxisAlignment:
-          MainAxisAlignment.center,
-
           children: [
-
-            CircularProgressIndicator(
-              color: Colors.white,
+            TabBar(
+              labelColor: AppColors.primary,
+              tabs: const [
+                Tab(text: 'Chat'),
+                Tab(text: 'Participants'),
+              ],
             ),
-
-            SizedBox(
-              height: 15,
-            ),
-
-            Text(
-              "Connecting to live class...",
-              style: TextStyle(
-                color: Colors.white,
+            Expanded(
+              child: TabBarView(
+                children: [
+                  LiveChat(room: currentRoom, role: role),
+                  _participants(currentRoom),
+                ],
               ),
             ),
           ],
         ),
-      );
-    }
+      ),
+    );
+  }
 
-    if (errorMessage.isNotEmpty) {
+  Widget _participants(Room currentRoom) {
+    final participants = <Participant>[
+      if (currentRoom.localParticipant != null) currentRoom.localParticipant!,
+      ...currentRoom.remoteParticipants.values,
+    ];
+    return ListView.builder(
+      itemCount: participants.length,
+      itemBuilder: (context, index) {
+        final participant = participants[index];
+        final remote = participant is RemoteParticipant ? participant : null;
+        return ListTile(
+          leading: CircleAvatar(
+            child: Text(
+              participant.name.isEmpty
+                  ? participant.identity.substring(0, 1).toUpperCase()
+                  : participant.name.substring(0, 1).toUpperCase(),
+            ),
+          ),
+          title: Text(
+            participant.name.isEmpty ? participant.identity : participant.name,
+          ),
+          trailing: role == 'teacher' && remote != null
+              ? IconButton(
+                  tooltip: 'Mute participant',
+                  onPressed: () => _muteParticipant(remote),
+                  icon: const Icon(Icons.mic_off),
+                )
+              : null,
+        );
+      },
+    );
+  }
 
-      return Center(
-
-        child: Padding(
-
-          padding:
-          const EdgeInsets.all(20),
-
+  void _openMobileDrawer() {
+    final currentRoom = room;
+    if (currentRoom == null) return;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      builder: (_) => SizedBox(
+        height: MediaQuery.of(context).size.height * .72,
+        child: DefaultTabController(
+          length: 2,
           child: Column(
-
-            mainAxisAlignment:
-            MainAxisAlignment.center,
-
             children: [
-
-              const Icon(
-                Icons.error_outline,
-                color: Colors.red,
-                size: 45,
+              const TabBar(
+                tabs: [
+                  Tab(text: 'Chat'),
+                  Tab(text: 'Participants'),
+                ],
               ),
-
-              const SizedBox(
-                height: 12,
-              ),
-
-              const Text(
-                "Unable to join live class",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight:
-                  FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(
-                height: 8,
-              ),
-
-              Text(
-                errorMessage,
-                textAlign:
-                TextAlign.center,
-
-                style:
-                const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 12,
-                ),
-              ),
-
-              const SizedBox(
-                height: 15,
-              ),
-
-              ElevatedButton(
-
-                onPressed:
-                _connectToLiveKit,
-
-                child:
-                const Text(
-                  "Retry",
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    LiveChat(room: currentRoom, role: role),
+                    _participants(currentRoom),
+                  ],
                 ),
               ),
             ],
           ),
         ),
-      );
-    }
-
-    if (!isConnected ||
-        room == null) {
-
-      return const Center(
-
-        child: Text(
-          "Live class is not connected",
-          style: TextStyle(
-            color: Colors.white,
-          ),
-        ),
-      );
-    }
-
-    // ========================================================
-    // GET REMOTE PARTICIPANTS
-    // ========================================================
-
-    final participants =
-    room!.remoteParticipants.values
-        .toList();
-
-    // ========================================================
-    // FIND REMOTE VIDEO TRACK
-    // ========================================================
-
-    for (final participant
-    in participants) {
-
-      for (final publication
-      in participant
-          .videoTrackPublications) {
-
-        final track =
-            publication.track;
-
-        if (track != null) {
-
-          return VideoTrackRenderer(
-            track,
-          );
-        }
-      }
-    }
-
-    // ========================================================
-    // TEACHER NOT PUBLISHING VIDEO
-    // ========================================================
-
-    return const Center(
-
-      child: Column(
-
-        mainAxisAlignment:
-        MainAxisAlignment.center,
-
-        children: [
-
-          Icon(
-            Icons.videocam_off,
-            color: Colors.white54,
-            size: 55,
-          ),
-
-          SizedBox(
-            height: 12,
-          ),
-
-          Text(
-            "Waiting for teacher...",
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-            ),
-          ),
-        ],
       ),
     );
   }
 
-  // ==========================================================
-  // LIVE INFORMATION
-  // ==========================================================
-
-  Widget _buildLiveInfo() {
-
-    return Container(
-
-      width:
-      double.infinity,
-
-      padding:
-      const EdgeInsets.all(16),
-
-      decoration:
-      BoxDecoration(
-
-        color:
-        Colors.white,
-
-        borderRadius:
-        BorderRadius.circular(12),
-
-        border:
-        Border.all(
-          color:
-          Colors.grey.shade200,
+  Widget _controlBar() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppColors.navy.withOpacity(.92),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: Colors.white24),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            IconButton(
+              onPressed: _toggleMicrophone,
+              tooltip: 'Microphone',
+              color: Colors.white,
+              icon: Icon(micEnabled ? Icons.mic : Icons.mic_off),
+            ),
+            IconButton(
+              onPressed: cameraEnabled ? _toggleCamera : _toggleCamera,
+              tooltip: 'Camera',
+              color: Colors.white,
+              icon: Icon(cameraEnabled ? Icons.videocam : Icons.videocam_off),
+            ),
+            if (role == 'teacher')
+              IconButton(
+                onPressed: _toggleScreenShare,
+                tooltip: 'Screen share',
+                color: screenShareEnabled ? AppColors.secondary : Colors.white,
+                icon: const Icon(Icons.screen_share),
+              ),
+          ],
         ),
       ),
+    );
+  }
+}
 
-      child: Row(
+class _ConnectionOverlay extends StatelessWidget {
+  final ConnectionState state;
+  final String errorMessage;
+  final VoidCallback onRetry;
 
+  const _ConnectionOverlay({
+    required this.state,
+    required this.errorMessage,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final reconnecting = state == ConnectionState.reconnecting;
+    final connecting = state == ConnectionState.connecting;
+    return Container(
+      color: const Color(0xFF10152A),
+      alignment: Alignment.center,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-
-          Container(
-
-            width: 10,
-            height: 10,
-
-            decoration:
-            const BoxDecoration(
-
-              color:
-              Colors.red,
-
-              shape:
-              BoxShape.circle,
-            ),
-          ),
-
-          const SizedBox(
-            width: 8,
-          ),
-
-          const Text(
-
-            'LIVE',
-
-            style:
-            TextStyle(
-
-              color:
-              Colors.red,
-
-              fontWeight:
-              FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(
-            width: 15,
-          ),
-
+          if (connecting || reconnecting)
+            const CircularProgressIndicator()
+          else
+            const Icon(Icons.wifi_off, color: Colors.white70, size: 48),
+          const SizedBox(height: 16),
           Text(
-            'Room: ${widget.roomName}',
-
-            style:
-            const TextStyle(
-              color:
-              Colors.grey,
-            ),
+            errorMessage.isNotEmpty
+                ? errorMessage
+                : reconnecting
+                ? 'Reconnecting…'
+                : connecting
+                ? 'Connecting…'
+                : 'Disconnected',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white),
           ),
+          if (errorMessage.isNotEmpty || state == ConnectionState.disconnected)
+            TextButton(onPressed: onRetry, child: const Text('Retry')),
         ],
       ),
     );

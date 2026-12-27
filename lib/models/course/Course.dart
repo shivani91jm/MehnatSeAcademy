@@ -12,6 +12,10 @@ class Course {
   final String? createdAt;
   final String? lastUpdated;
   final String? reviewStart;
+  final bool isLive;
+  final String? activeRoom;
+  final String? liveUrl;
+  final String? liveStatus;
 
   Course({
     required this.id,
@@ -27,44 +31,82 @@ class Course {
     this.createdAt,
     this.lastUpdated,
     this.reviewStart,
+    this.isLive = false,
+    this.activeRoom,
+    this.liveUrl,
+    this.liveStatus,
   });
 
   factory Course.fromJson(Map<String, dynamic> json) {
     return Course(
-      id: int.tryParse(json['id']?.toString() ?? '0') ?? 0,
-
-      category: json['category']?.toString() ?? '',
-
-      title: json['title']?.toString() ?? '',
-
-      shortDescription:
-      json['short_description']?.toString() ?? '',
-
-      fullDescription:
-      json['full_description']?.toString() ?? '',
-
-      teacherName:
-      json['teacher_name']?.toString() ?? '',
-
-      price: double.tryParse(
-        json['price']?.toString() ?? '0',
-      ) ??
-          0.0,
-
-      durationDays: int.tryParse(
-        json['duration_days']?.toString() ?? '0',
-      ) ??
+      id:
+          int.tryParse((json['id'] ?? json['course_id'] ?? '0').toString()) ??
           0,
 
-      image: json['image']?.toString() ?? '',
+      category: (json['category'] ?? json['course_category'] ?? '').toString(),
 
-      status: json['status']?.toString() ?? '',
+      title: (json['title'] ?? json['course_title'] ?? json['name'] ?? '')
+          .toString(),
 
-      createdAt: json['created_at']?.toString(),
+      shortDescription:
+          (json['short_description'] ?? json['shortDescription'] ?? '')
+              .toString(),
 
-      lastUpdated: json['last_updated']?.toString(),
+      fullDescription:
+          (json['full_description'] ?? json['fullDescription'] ?? '')
+              .toString(),
 
-      reviewStart: json['review_start']?.toString(),
+      teacherName:
+          (json['teacher_name'] ??
+                  json['instructor'] ??
+                  json['teacherName'] ??
+                  '')
+              .toString(),
+
+      price:
+          double.tryParse(
+            (json['price'] ?? json['course_price'] ?? '0').toString(),
+          ) ??
+          0.0,
+
+      durationDays:
+          int.tryParse(
+            (json['duration_days'] ?? json['durationDays'] ?? '0').toString(),
+          ) ??
+          0,
+
+      image: (json['image'] ?? json['image_url'] ?? json['course_image'] ?? '')
+          .toString(),
+
+      status: (json['status'] ?? '').toString(),
+
+      createdAt: (json['created_at'] ?? json['createdAt'])?.toString(),
+
+      lastUpdated: (json['last_updated'] ?? json['lastUpdated'])?.toString(),
+
+      reviewStart: (json['review_start'] ?? json['reviewStart'])?.toString(),
+      isLive: _parseLive(json),
+      activeRoom: (json['active_room'] ?? json['room_name'] ?? json['roomName'])
+          ?.toString(),
+      liveUrl: (json['live_url'] ?? json['liveUrl'])?.toString(),
+      liveStatus: (json['live_status'] ?? json['liveStatus'])?.toString(),
     );
+  }
+
+  static bool _parseLive(Map<String, dynamic> json) {
+    final raw =
+        json['is_live'] ??
+        json['isLive'] ??
+        json['live_status'] ??
+        json['liveStatus'] ??
+        json['active_room'];
+    if (raw is bool) return raw;
+    if (raw is num) return raw != 0;
+    final value = raw?.toString().toLowerCase();
+    return value == '1' ||
+        value == 'true' ||
+        value == 'live' ||
+        value == 'active' ||
+        (json['live_url'] != null || json['liveUrl'] != null);
   }
 }

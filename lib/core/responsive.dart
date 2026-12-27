@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 
 class Responsive {
+  static const double mobileBreakpoint = 768;
+  static const double tabletBreakpoint = 1100;
 
   static bool isMobile(BuildContext context) {
-    return MediaQuery.of(context).size.width < 768;
+    return MediaQuery.of(context).size.width < mobileBreakpoint;
   }
 
   static bool isTablet(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    return width >= 768 && width < 1100;
+    return width >= mobileBreakpoint && width < tabletBreakpoint;
   }
 
   static bool isDesktop(BuildContext context) {
-    return MediaQuery.of(context).size.width >= 1100;
+    return MediaQuery.of(context).size.width >= tabletBreakpoint;
   }
 }
