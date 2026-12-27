@@ -504,15 +504,15 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                           _navigate(item);
                         },
                       )),
-                Obx(() => ListTile(
-                      minLeadingWidth: 28,
-                      leading: const Icon(Icons.shopping_cart_outlined, color: blue),
-                      title: Obx(() => Text('Cart (${Get.find<CartController>().itemCount})')),
-                      onTap: () {
-                        Get.back();
-                        Get.toNamed(AppRoutes.checkout);
-                      },
-                    )),
+                ListTile(
+                  minLeadingWidth: 28,
+                  leading: const Icon(Icons.shopping_cart_outlined, color: blue),
+                  title: Obx(() => Text('Cart (${Get.find<CartController>().itemCount})')),
+                  onTap: () {
+                    Get.back();
+                    Get.toNamed(AppRoutes.checkout);
+                  },
+                ),
                 Obx(() => authController.isLoggedIn.value
                     ? ListTile(
                         minLeadingWidth: 28,
