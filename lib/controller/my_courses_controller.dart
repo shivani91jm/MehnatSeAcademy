@@ -98,6 +98,19 @@ class MyCoursesController extends GetxController {
       }
 
       final response = await _courses.getMyCourselist(userId: parsedUserId);
+      final sessionStillValid = await _auth.isLoggedIn();
+      final currentUserId = int.tryParse(
+        await _storage.read(key: 'user_id') ?? '',
+      );
+      if (!sessionStillValid || currentUserId != parsedUserId) {
+        isAuthenticated.value = false;
+        userId.value = 0;
+        enrolledCourses.clear();
+        purchasedCourseIds.clear();
+        await _removePurchasedFromCart();
+        return;
+      }
+
       if (response.success &&
           response.data != null &&
           response.data!.userId == parsedUserId) {
