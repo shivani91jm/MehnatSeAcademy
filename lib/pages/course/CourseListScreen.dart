@@ -49,11 +49,11 @@ class _CoursePageState extends State<CoursePage> {
       return LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
-          final columns = width < 620
+          final columns = width < 650
               ? 1
-              : width < 980
+              : width < 1050
                   ? 2
-                  : width < 1320
+                  : width < 1280
                       ? 3
                       : 4;
           final gap = width < 620 ? 16.0 : 22.0;
