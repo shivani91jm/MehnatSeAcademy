@@ -165,7 +165,14 @@ class MyCoursesController extends GetxController {
       _progressOf(course).toDouble();
 
   static int _progressOf(PurchaseCourses course) {
-    final raw = course.completionPercentage ?? 0;
-    return raw.clamp(0, 100).toInt();
+    final percentage = course.completionPercentage;
+    if (percentage != null) return percentage.clamp(0, 100).toInt();
+    final total = course.totalLectures ?? 0;
+    if (total > 0) {
+      final completed = course.completedLectures ?? 0;
+      return ((completed / total) * 100).round().clamp(0, 100).toInt();
+    }
+    final status = (course.purchaseStatus ?? '').toLowerCase();
+    return status.contains('complete') ? 100 : 0;
   }
 }
