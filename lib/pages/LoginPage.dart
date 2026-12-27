@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/controller/auth/register_controller.dart';
 import 'package:mehnatse_product/pages/RgisterPage.dart';
 import 'package:mehnatse_product/pages/widget/AnimatedBlueBackground.dart';
@@ -226,20 +227,22 @@ class _LoginPageState extends State<LoginPage>
             ),
           ),
 
-          const SizedBox(height: 13),
-          Container(
-            padding: const EdgeInsets.all(11),
-            decoration: BoxDecoration(
-              color: const Color(0xff087beA).withOpacity(.16),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xff75d6ff).withOpacity(.35)),
+          if (DemoMode.enabled) ...[
+            const SizedBox(height: 13),
+            Container(
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: const Color(0xff087beA).withOpacity(.16),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xff75d6ff).withOpacity(.35)),
+              ),
+              child: const Row(children: [
+                Icon(Icons.science_outlined, color: Color(0xff75d6ff), size: 18),
+                SizedBox(width: 8),
+                Expanded(child: Text('DEMO MODE: Use any valid email and a password of at least 6 characters. No real account is created.', style: TextStyle(color: Colors.white70, fontSize: 10.5, height: 1.4))),
+              ]),
             ),
-            child: const Row(children: [
-              Icon(Icons.science_outlined, color: Color(0xff75d6ff), size: 18),
-              SizedBox(width: 8),
-              Expanded(child: Text('DEMO MODE: Use any valid email and a password of at least 6 characters. No real account is created.', style: TextStyle(color: Colors.white70, fontSize: 10.5, height: 1.4))),
-            ]),
-          ),
+          ],
           const SizedBox(height: 17),
 
           const Text(
@@ -479,7 +482,8 @@ class _LoginPageState extends State<LoginPage>
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final mobile = constraints.maxWidth < 600;
+                final mobile = constraints.maxWidth < 650;
+                final tablet = constraints.maxWidth >= 650 && constraints.maxWidth < 1050;
 
                 final cardWidth = mobile
                     ? constraints.maxWidth - 32
