@@ -68,7 +68,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
       setState(() {
         active = false;
         checking = false;
-        status = 'Class has ended';
+        status = 'Sign in to join live classes';
       });
       return;
     }
@@ -85,7 +85,9 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
       activeTitle = course.title;
       activeRoom = room;
       checking = false;
-      status = validToken ? '' : 'Class has ended';
+      status = validToken ? '' : controller.liveKitError.value.isNotEmpty
+          ? controller.liveKitError.value
+          : 'The live session is currently unavailable';
     });
   }
 
@@ -258,6 +260,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
 
   Widget _emptyContent() {
     final noClass = status == 'No live classes available';
+    final needsLogin = status == 'Sign in to join live classes';
     return Column(
       children: [
         const _SectionHeading(
@@ -277,7 +280,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  noClass ? Icons.event_available_rounded : Icons.videocam_off_rounded,
+                  noClass ? Icons.event_available_rounded : needsLogin ? Icons.lock_outline_rounded : Icons.videocam_off_rounded,
                   size: 42,
                   color: blue,
                 ),
@@ -296,15 +299,17 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
               Text(
                 noClass
                     ? 'There are no active live sessions published by the academy right now. Please check again later.'
-                    : 'The scheduled live class is currently unavailable. Refresh to check its latest status.',
+                    : needsLogin
+                        ? 'Sign in with your student account to request access to the active classroom.'
+                        : 'Refresh to check the latest classroom status. $status',
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: slate, height: 1.5),
               ),
               const SizedBox(height: 22),
               ElevatedButton.icon(
-                onPressed: _refresh,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Refresh status'),
+                onPressed: needsLogin ? () => Get.toNamed(AppRoutes.login) : _refresh,
+                icon: Icon(needsLogin ? Icons.login_rounded : Icons.refresh_rounded),
+                label: Text(needsLogin ? 'Sign in' : 'Refresh status'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: blue,
                   foregroundColor: Colors.white,
