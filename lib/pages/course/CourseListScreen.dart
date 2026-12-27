@@ -1,13 +1,11 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
-import 'package:mehnatse_product/checkoutpage.dart';
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
+import 'package:mehnatse_product/controller/cart_controller.dart';
 import 'package:mehnatse_product/core/AppColors.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
-import 'package:mehnatse_product/pages/LoginPage.dart';
 import 'package:mehnatse_product/repositories/CourseRepository.dart';
 
 import '../../models/course/Course.dart';
@@ -276,6 +274,7 @@ class _CourseCardState extends State<CourseCard>
   @override
   Widget build(BuildContext context) {
     final course = widget.course;
+    final cart = Get.find<CartController>();
     final image = course.image.trim().isEmpty
         ? ''
         : '${ApiConfig.baseUrl}/${course.image.trim().replaceFirst(RegExp(r'^/+'), '')}';
@@ -530,32 +529,46 @@ class _CourseCardState extends State<CourseCard>
                           SizedBox(
                             height: 43,
                             width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: () => onEnrollClick(course),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.blue,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shadowColor: AppColors.blue.withOpacity(.30),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              child: const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    'Explore course',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 13,
-                                    ),
+                            child: Obx(() {
+                              final added = cart.containsCourse(course.id);
+                              return ElevatedButton(
+                                onPressed: () => onEnrollClick(course),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.blue,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shadowColor: AppColors.blue.withOpacity(.30),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
                                   ),
-                                  SizedBox(width: 8),
-                                  Icon(Icons.arrow_forward_rounded, size: 17),
-                                ],
-                              ),
-                            ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        added
+                                            ? 'Added to Cart • Go to Checkout'
+                                            : 'Enroll Now',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Icon(
+                                      added
+                                          ? Icons.shopping_cart_checkout_rounded
+                                          : Icons.arrow_forward_rounded,
+                                      size: 17,
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
                           ),
                         ],
                       ),
@@ -571,25 +584,8 @@ class _CourseCardState extends State<CourseCard>
   }
 
   Future<void> onEnrollClick(Course course) async {
-    const storage = FlutterSecureStorage();
-    final token = await storage.read(key: 'auth_token');
-
-    if (!mounted) return;
-
-    if (token == null || token.isEmpty) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const LoginPage()),
-      );
-      return;
-    }
-
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => CheckoutPage(product: course)),
-    );
-  }
-}
+    await Get.find<CartController>().addCourseAndCheckout(course);
+  }}
 
 class _CourseImageFallback extends StatelessWidget {
   const _CourseImageFallback();
