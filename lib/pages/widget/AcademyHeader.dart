@@ -15,6 +15,7 @@ class AcademyHeader extends GetView<HomeController> {
 
   @override
   Widget build(BuildContext context) {
+    controller.syncSelectedNav(Get.currentRoute);
     final profileName = ''.obs;
     const storage = FlutterSecureStorage();
     storage.read(key: 'user_name').then((value) {
