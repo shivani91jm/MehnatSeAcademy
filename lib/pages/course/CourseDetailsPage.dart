@@ -237,7 +237,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
               ),
               const SizedBox(width: 5),
               Text(
-                'Validity: ${course.expired ?? 365} Days',
+                'Validity: ${course.expired ? 'Expired' : '365 Days'}',
                 style: const TextStyle(fontSize: 13, color: Colors.grey),
               ),
             ],
