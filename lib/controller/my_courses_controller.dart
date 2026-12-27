@@ -100,8 +100,7 @@ class MyCoursesController extends GetxController {
       final response = await _courses.getMyCourselist(userId: parsedUserId);
       if (response.success &&
           response.data != null &&
-          (response.data!.userId == null ||
-              response.data!.userId == parsedUserId)) {
+          response.data!.userId == parsedUserId) {
         // This endpoint is the user's purchase/enrollment endpoint. Apply a
         // second strict allow-list check before anything reaches the UI.
         final verified = (response.data!.courses ?? <PurchaseCourses>[])
@@ -120,9 +119,11 @@ class MyCoursesController extends GetxController {
         errorMessage.value = response.data?.userId != null &&
                 response.data!.userId != parsedUserId
             ? 'The purchases response did not match the signed-in account.'
-            : response.message.isNotEmpty
-            ? response.message
-            : 'We could not load your enrolled courses.';
+            : response.data?.userId == null
+                ? 'The purchases response did not identify the signed-in account.'
+                : response.message.isNotEmpty
+                    ? response.message
+                    : 'We could not load your enrolled courses.';
       }
     } catch (error) {
       enrolledCourses.clear();
