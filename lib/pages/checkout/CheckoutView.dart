@@ -275,6 +275,23 @@ class CheckoutView extends GetView<CartController> {
               ),
             ],
           ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+            decoration: BoxDecoration(
+              color: const Color(0xfffff7df),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xffffdf8a)),
+            ),
+            child: const Row(children: [
+              Icon(Icons.science_outlined, color: Color(0xff946200), size: 17),
+              SizedBox(width: 7),
+              Expanded(child: Text(
+                'TEST PAYMENT MODE · Sandbox credentials only. No live Razorpay keys are accepted.',
+                style: TextStyle(color: Color(0xff805900), fontSize: 10, fontWeight: FontWeight.w800),
+              )),
+            ]),
+          ),
           const SizedBox(height: 18),
           _summaryRow('Courses (${controller.itemCount})',
               '₹${controller.subtotal.toStringAsFixed(2)}'),

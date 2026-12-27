@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/config/payment_config.dart';
 import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
@@ -10,6 +9,7 @@ import 'package:mehnatse_product/repositories/payment/payment_repository.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
 import 'package:mehnatse_product/services/bulk_payment_gateway.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class CartController extends GetxController {
   CartController({
@@ -18,7 +18,11 @@ class CartController extends GetxController {
   })  : _auth = authRepository ?? AuthRepository(),
         _payments = paymentRepository ?? PaymentRepository();
 
-  static const _storageKey = 'mehnatse_cart_v1';
+  static const _legacyStorageKey = 'mehnatse_cart_v1';
+  static const _cartKeyPrefix = 'mehnatse_cart_v1_user_';
+  static const _secureStorage = FlutterSecureStorage();
+  String? _activeUserId;
+  String? _storageKeyFor(String userId) => '$_cartKeyPrefix$userId';
   static const double taxRate = .05;
 
   final AuthRepository _auth;
@@ -53,8 +57,17 @@ class CartController extends GetxController {
 
   Future<void> restoreCart() async {
     try {
+      final userId = (await _secureStorage.read(key: 'user_id') ?? '').trim();
+      final token = (await _secureStorage.read(key: 'auth_token') ?? '').trim();
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_storageKey);
+      if (userId.isEmpty || token.isEmpty) {
+        items.clear();
+        await prefs.remove(_legacyStorageKey);
+        _activeUserId = null;
+        return;
+      }
+      _activeUserId = userId;
+      final raw = prefs.getString(_storageKeyFor(userId)!);
       if (raw == null || raw.isEmpty) return;
       final decoded = jsonDecode(raw);
       if (decoded is! List) return;
@@ -79,6 +92,7 @@ class CartController extends GetxController {
 
   Future<void> addCourse(Course course) async {
     await _ready();
+    await _ensureSignedIn();
     if (course.id <= 0) {
       throw ArgumentError.value(course.id, 'course.id', 'Invalid course ID');
     }
@@ -91,6 +105,11 @@ class CartController extends GetxController {
 
   Future<void> addCourseAndCheckout(Course course) async {
     try {
+      if (!await _auth.isLoggedIn()) {
+        await Get.toNamed(AppRoutes.login, arguments: const {'returnToPrevious': true});
+        if (!await _auth.isLoggedIn()) return;
+        await restoreCart();
+      }
       await addCourse(course);
       Get.toNamed(AppRoutes.checkout);
     } catch (error) {
@@ -151,7 +170,7 @@ class CartController extends GetxController {
     await _ready();
     if (items.isEmpty || isCheckingOut.value) return;
 
-    if (DemoMode.enabled || !PaymentConfig.enabled) {
+    if (!PaymentConfig.enabled) {
       _showMessage(
         'Online payments are disabled in this demo build. Your cart is saved; no payment has been attempted.',
       );
@@ -163,10 +182,9 @@ class CartController extends GetxController {
     serverDiscountPaise.value = 0;
     try {
       if (!await _auth.isLoggedIn()) {
-        await Get.toNamed(
-          AppRoutes.login,
-          arguments: const {'returnToPrevious': true},
-        );
+        await Get.toNamed(AppRoutes.login, arguments: const {'returnToPrevious': true});
+        if (!await _auth.isLoggedIn()) throw const PaymentAuthenticationException();
+        await restoreCart();
       }
 
       final user = await _payments.loadSignedInUser();
@@ -247,7 +265,51 @@ class CartController extends GetxController {
     }
   }
 
+  Future<void> clearForLogout() async {
+    items.clear();
+    couponCode.value = '';
+    serverDiscountPaise.value = 0;
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in prefs.getKeys()) {
+      if (key == _legacyStorageKey || key.startsWith(_cartKeyPrefix)) {
+        await prefs.remove(key);
+      }
+    }
+    _activeUserId = null;
+    isReady.value = true;
+  }
+
+  Future<void> _ensureSignedIn() async {
+    final userId = (await _secureStorage.read(key: 'user_id') ?? '').trim();
+    final token = (await _secureStorage.read(key: 'auth_token') ?? '').trim();
+    if (userId.isEmpty || token.isEmpty) {
+      await clearForLogout();
+      throw const PaymentAuthenticationException();
+    }
+    if (_activeUserId != userId) {
+      items.clear();
+      _activeUserId = userId;
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_storageKeyFor(userId)!);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          items.assignAll(decoded.whereType<Map>()
+              .map((e) => Course.fromJson(Map<String, dynamic>.from(e)))
+              .where((c) => c.id > 0));
+        }
+      }
+    }
+  }
+
   Future<void> _persist() async {
+    final userId = (await _secureStorage.read(key: 'user_id') ?? '').trim();
+    final token = (await _secureStorage.read(key: 'auth_token') ?? '').trim();
+    if (userId.isEmpty || token.isEmpty) {
+      items.clear();
+      return;
+    }
+    _activeUserId = userId;
     final prefs = await SharedPreferences.getInstance();
     final payload = items.map((course) => {
       'id': course.id,
@@ -268,7 +330,7 @@ class CartController extends GetxController {
       'live_url': course.liveUrl,
       'live_status': course.liveStatus,
     }).toList();
-    await prefs.setString(_storageKey, jsonEncode(payload));
+    await prefs.setString(_storageKeyFor(userId)!, jsonEncode(payload));
   }
 
   void _showMessage(String message) {

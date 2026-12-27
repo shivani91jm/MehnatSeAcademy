@@ -5,6 +5,7 @@ import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/pages/course/CoursePageShell.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
 import 'package:mehnatse_product/controller/my_courses_controller.dart';
+import 'package:mehnatse_product/controller/cart_controller.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -48,6 +49,9 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _logout() async {
+    if (Get.isRegistered<CartController>()) {
+      await Get.find<CartController>().clearForLogout();
+    }
     await AuthRepository().clearSession();
     if (Get.isRegistered<MyCoursesController>()) {
       Get.find<MyCoursesController>().clearPurchasedState();

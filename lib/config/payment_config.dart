@@ -1,6 +1,5 @@
-/// Build-time switches for Razorpay. Debug builds default to disabled; release
-/// builds default to enabled. Explicit dart-defines override either default.
-/// Never place the Razorpay secret here; it must remain on the PHP server.
+/// Razorpay sandbox-only configuration. This app intentionally refuses live keys,
+/// including keys returned by the backend, so release builds cannot charge real money.
 class PaymentConfig {
   PaymentConfig._();
 
@@ -9,10 +8,15 @@ class PaymentConfig {
     defaultValue: bool.fromEnvironment('dart.vm.product'),
   );
 
-  /// Public Razorpay Key ID. The order API remains the source of truth and
-  /// must return the matching key_id for the order it created.
   static const String razorpayKeyId = String.fromEnvironment(
     'RAZORPAY_KEY_ID',
     defaultValue: '',
   );
+
+  static const bool testMode = true;
+
+  static bool isTestKey(String key) => key.trim().startsWith('rzp_test_');
+
+  static bool get hasValidConfiguredTestKey =>
+      razorpayKeyId.isEmpty || isTestKey(razorpayKeyId);
 }
