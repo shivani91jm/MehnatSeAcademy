@@ -173,6 +173,9 @@ class PurchaseCourses {
       'refunded',
       'created',
       'initiated',
+      'not_purchased',
+      'not_enrolled',
+      'inactive',
     };
     if (isPurchased == false ||
         rejectedStatuses.contains(payment) ||
