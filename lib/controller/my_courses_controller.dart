@@ -166,6 +166,6 @@ class MyCoursesController extends GetxController {
 
   static int _progressOf(PurchaseCourses course) {
     final raw = course.completionPercentage ?? 0;
-    return raw.clamp(0, 100);
+    return raw.clamp(0, 100).toInt();
   }
 }
