@@ -550,6 +550,7 @@ class HomeView extends GetView<HomeController> {
   // Responsive Footer
   // ---------------------------------------------------------------------------
 
+  // ignore: unused_element
   Widget _footer(bool mobile, bool tablet) {
     final horizontalPad = mobile
         ? 18.0

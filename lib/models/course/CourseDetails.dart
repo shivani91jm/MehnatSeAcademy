@@ -82,7 +82,7 @@ class Lecture {
   int? recordingId;
   String? egressId;
   String? roomName;
-  Null? recordingUrl;
+  String? recordingUrl;
   String? hlsLiveUrl;
   String? hlsArchiveUrl;
   String? recordingStatus;

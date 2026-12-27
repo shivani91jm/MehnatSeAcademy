@@ -3,12 +3,8 @@ import 'package:get/get.dart';
 import 'package:mehnatse_product/pages/HomePage.dart';
 import 'package:mehnatse_product/pages/AboutPage.dart';
 import 'package:mehnatse_product/pages/BlogPage.dart';
-import 'package:mehnatse_product/pages/ContactPage.dart';
-import 'package:mehnatse_product/pages/ProfilePage.dart';
 import 'package:mehnatse_product/pages/ServicesPage.dart';
-import 'package:mehnatse_product/pages/course/CourseDetailsPage.dart';
 import 'package:mehnatse_product/pages/course/CourseListPage.dart';
-import 'package:mehnatse_product/pages/course/CourseListScreen.dart';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 

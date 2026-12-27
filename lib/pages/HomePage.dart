@@ -6,7 +6,6 @@ import 'package:mehnatse_product/core/DrawerMenu.dart';
 import 'package:mehnatse_product/core/MobileNavbar.dart';
 import 'package:mehnatse_product/core/responsive.dart';
 import 'package:mehnatse_product/core/widget/ExamCategoriesSection.dart';
-import 'package:mehnatse_product/core/widget/SliderExample.dart';
 import 'package:mehnatse_product/pages/WebsiteFooter.dart';
 import 'package:mehnatse_product/pages/course/CourseListScreen.dart';
 import 'package:mehnatse_product/pages/course/FilterCourses.dart';
@@ -43,7 +42,6 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final mobile = Responsive.isMobile(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       drawer: mobile ? const DrawerMenu() : null,

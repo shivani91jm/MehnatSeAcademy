@@ -154,7 +154,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
             ),
             const SizedBox(width: 7),
             Text(
-              'Validity: ${course.expired ?? 365} Days',
+              'Validity: ${course.expired ? 'Expired' : '365 Days'}',
               style: const TextStyle(color: Colors.grey),
             ),
           ],
@@ -206,7 +206,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                 course.thumbnail != null &&
                     course.thumbnail.toString().isNotEmpty
                 ? Image.network(
-                    course!.thumbnail!,
+                    course.thumbnail!,
                     width: double.infinity,
                     height: 165,
                     fit: BoxFit.cover,
@@ -237,7 +237,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
               ),
               const SizedBox(width: 5),
               Text(
-                'Validity: ${course.expired ?? 365} Days',
+                'Validity: ${course.expired ? 'Expired' : '365 Days'}',
                 style: const TextStyle(fontSize: 13, color: Colors.grey),
               ),
             ],

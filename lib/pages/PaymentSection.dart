@@ -132,10 +132,10 @@ class _PaymentSectionState extends State<PaymentSection> {
 
         print("Course activated");
 
-        if (!context!.mounted) return;
+        if (!context.mounted) return;
 
         Navigator.pushAndRemoveUntil(
-          context!,
+          context,
           MaterialPageRoute(
             builder: (context) => CourseDetailsPage(
               courseId: widget.product.id,
@@ -198,7 +198,7 @@ class _PaymentSectionState extends State<PaymentSection> {
 
   @override
   Widget build(BuildContext context) {
-    final double price = widget.product.price ?? 0;
+    final double price = widget.product.price;
 
     final double gst = price * 0.05;
 

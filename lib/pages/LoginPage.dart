@@ -31,7 +31,6 @@ class _LoginPageState extends State<LoginPage>
 
   static const navy = Color(0xFF071A35);
   static const blue = Color(0xFF087BEA);
-  static const royalBlue = Color(0xFF1557B0);
   static const yellow = Color(0xFFFFC928);
 
   @override
