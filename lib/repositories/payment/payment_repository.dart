@@ -53,7 +53,6 @@ class PaymentRepository {
             'user_id': userId,
             'course_id': courseId,
             'amount': amountPaise,
-            if (couponCode.trim().isNotEmpty) 'coupon_code': couponCode.trim(),
           }),
         )
         .timeout(_timeout);
@@ -117,6 +116,7 @@ class PaymentRepository {
             'user_id': userId,
             'course_ids': courseIds,
             'amount': amountPaise,
+            if (couponCode.trim().isNotEmpty) 'coupon_code': couponCode.trim(),
           }),
         )
         .timeout(_timeout);
