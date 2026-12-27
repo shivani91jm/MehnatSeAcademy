@@ -1,93 +1,70 @@
 import 'package:flutter/material.dart';
+
 class BottomBar extends StatelessWidget {
-  const BottomBar();
+  const BottomBar({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 48,
-      child: Stack(
-        children: [
-          // Purple background
-          Container(
-            color: const Color(0xff5149df),
-          ),
-
-          // Yellow left section
-          ClipPath(
-            clipper: _DiagonalClipper(),
-            child: Container(
-              width: MediaQuery.of(context).size.width * 0.47,
-              color: const Color(0xffffc629),
-            ),
-          ),
-
-          // Copyright
-          Positioned(
-            left: 80,
-            top: 14,
-            child: Text(
-              "Copyright © 2026 Mehnatse Academy All Rights Reserved",
-              style: const TextStyle(
-                fontSize: 14,
-                color: Colors.black,
-              ),
-            ),
-          ),
-
-          // Right links
-          Positioned(
-            right: 80,
-            top: 13,
-            child: Row(
+    final mobile = MediaQuery.sizeOf(context).width < 650;
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: mobile ? 18 : 54,
+        vertical: 17,
+      ),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [Color(0xffe7f2ff), Color(0xffd9ebff), Color(0xffe7f2ff)],
+        ),
+        border: Border(top: BorderSide(color: Color(0xffc5e3ff))),
+      ),
+      child: mobile
+          ? const Column(
               children: [
-                const Text(
-                  "Terms of service",
+                Text(
+                  '© 2026 MehnatSe Academy. All rights reserved.',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
+                    color: Color(0xff496481),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(width: 25),
-                const Text(
-                  "–",
-                  style: TextStyle(color: Colors.white),
-                ),
-                const SizedBox(width: 25),
-                const Text(
-                  "Privacy policy",
+                SizedBox(height: 6),
+                Text(
+                  'Made with ❤️ for Students',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
+                    color: Color(0xff092b70),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            )
+          : const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '© 2026 MehnatSe Academy. All rights reserved.',
+                  style: TextStyle(
+                    color: Color(0xff496481),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  'Made with ❤️ for Students',
+                  style: TextStyle(
+                    color: Color(0xff092b70),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
             ),
-          ),
-        ],
-      ),
     );
-  }
-}
-class _DiagonalClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    final path = Path();
-
-    path.moveTo(0, 0);
-    path.lineTo(size.width, 0);
-
-    // Diagonal edge
-    path.lineTo(size.width - 30, size.height);
-    path.lineTo(0, size.height);
-
-    path.close();
-
-    return path;
-  }
-
-  @override
-  bool shouldReclip(CustomClipper<Path> oldClipper) {
-    return false;
   }
 }
