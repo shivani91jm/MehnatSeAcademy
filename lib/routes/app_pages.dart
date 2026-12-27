@@ -7,7 +7,6 @@ import 'package:mehnatse_product/pages/ProfilePage.dart';
 import 'package:mehnatse_product/pages/ProfileSettingsPage.dart';
 import 'package:mehnatse_product/pages/RgisterPage.dart';
 import 'package:mehnatse_product/pages/course/CourseDetailsPage.dart';
-import 'package:mehnatse_product/pages/course/CourseListScreen.dart';
 import 'package:mehnatse_product/pages/course/CourseListPage.dart';
 import 'package:mehnatse_product/pages/course/LiveClassPage.dart';
 import 'package:mehnatse_product/pages/live/LiveLobbyPage.dart';
