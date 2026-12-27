@@ -15,7 +15,8 @@ Request:
 {
   "user_id": "123",
   "course_ids": [11, 12, 13],
-  "amount": 157185
+  "amount": 157185,
+  "coupon_code": "STUDENT10"
 }
 ```
 
@@ -23,15 +24,17 @@ The `amount` is a client-side consistency hint in paise only. The server MUST:
 1. Authenticate the user from the bearer token and confirm the submitted user ID.
 2. Load every course price from MySQL; reject unavailable, inactive, already-enrolled or duplicate course IDs as appropriate.
 3. Calculate GST, discounts and the authoritative total on the server. Never trust the client amount or coupon field.
-4. Create one Razorpay order using the server-side Razorpay Key Secret.
-5. Persist a pending bulk-order record associating the Razorpay order ID, user ID, exact course ID set, amount and currency.
-6. Return:
+4. Validate the optional coupon code, calculate any discount, then calculate GST on the discounted subtotal (5% is the current Flutter display assumption; the server is authoritative).
+5. Create one Razorpay order using the server-side Razorpay Key Secret.
+6. Persist a pending bulk-order record associating the Razorpay order ID, user ID, exact course ID set, amount and currency.
+7. Return:
 ```json
 {
   "success": true,
   "key_id": "rzp_test_xxx",
   "order_id": "order_xxx",
   "amount": 157185,
+  "discount_amount": 10000,
   "currency": "INR"
 }
 ```
@@ -75,6 +78,6 @@ Never unlock courses based only on the browser/native Razorpay success callback.
 
 - Cart items are persisted locally using SharedPreferences and survive checkout back-navigation/reload.
 - The cart uses the existing 5% GST calculation currently shown in the legacy single-course checkout. Confirm the applicable tax rule with the backend before production.
-- Coupon text is collected in the UI, but no discount is applied client-side. The bulk-order endpoint must validate coupon codes and return the authoritative amount/discount if coupons are enabled.
+- Coupon text is sent to the bulk-order endpoint. The endpoint must validate it and return `discount_amount` in paise. The client then checks the returned final amount against the server-validated discount and the current 5% GST display calculation.
 - The PHP API project is separate from this Flutter repository. These two endpoints must be implemented and deployed before enabling live bulk checkout.
 - Demo mode remains enabled by default; no demo payment is ever marked successful.
