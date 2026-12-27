@@ -77,6 +77,51 @@
       });
       checkout.open();
     }
+
+    function openRazorpayBulkCheckout(payloadJson) {
+      var payload = JSON.parse(payloadJson);
+      if (typeof Razorpay === 'undefined') {
+        throw new Error('Razorpay Checkout.js did not load.');
+      }
+      var options = {
+        key: payload.key,
+        amount: Number(payload.amount),
+        currency: 'INR',
+        name: 'Mehnat Se Academy',
+        description: 'Bulk course enrollment',
+        order_id: payload.orderId,
+        prefill: {
+          name: payload.name || '',
+          email: payload.email || '',
+          contact: payload.mobile || ''
+        },
+        theme: { color: '#0875ee' },
+        handler: function (response) {
+          window.dispatchEvent(new CustomEvent('razorpay_bulk_success', {
+            detail: {
+              payment_id: response.razorpay_payment_id || '',
+              order_id: response.razorpay_order_id || '',
+              signature: response.razorpay_signature || ''
+            }
+          }));
+        },
+        modal: {
+          ondismiss: function () {
+            window.dispatchEvent(new CustomEvent('razorpay_bulk_failed', {
+              detail: { description: 'Payment window was closed. Your cart is saved.' }
+            }));
+          }
+        }
+      };
+      var checkout = new Razorpay(options);
+      checkout.on('payment.failed', function (response) {
+        var error = response && response.error ? response.error : {};
+        window.dispatchEvent(new CustomEvent('razorpay_bulk_failed', {
+          detail: { description: error.description || 'Payment failed. Your cart is saved.' }
+        }));
+      });
+      checkout.open();
+    }
   </script>
 </head>
 <body>

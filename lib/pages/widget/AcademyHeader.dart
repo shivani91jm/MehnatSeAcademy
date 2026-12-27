@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mehnatse_product/controller/home_controller.dart';
+import 'package:mehnatse_product/controller/cart_controller.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
 
@@ -96,6 +97,8 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                     _navigation(tablet),
                     SizedBox(width: tablet ? 7 : 14),
                   ],
+                  _cartAction(mobile ? 34 : 39),
+                  SizedBox(width: mobile ? 4 : 8),
                   _actionButton(
                     icon: Icons.search_rounded,
                     tooltip: 'Search',
@@ -232,6 +235,58 @@ class _AcademyHeaderState extends State<AcademyHeader> {
         }).toList(),
       ),
     );
+  }
+
+  Widget _cartAction(double size) {
+    final cart = Get.find<CartController>();
+    return Obx(() {
+      final count = cart.items.length;
+      return Tooltip(
+        message: 'Shopping cart',
+        child: Material(
+          color: Colors.white,
+          shape: const CircleBorder(),
+          child: InkWell(
+            onTap: () => Get.toNamed(AppRoutes.checkout),
+            customBorder: const CircleBorder(),
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  Icon(Icons.shopping_cart_outlined,
+                      color: navy, size: size <= 34 ? 19 : 21),
+                  if (count > 0)
+                    Positioned(
+                      right: -5,
+                      top: -5,
+                      child: Container(
+                        constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                        decoration: const BoxDecoration(
+                          color: Color(0xfff4b400),
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          count > 99 ? '99+' : '$count',
+                          style: const TextStyle(
+                            color: navy,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    });
   }
 
   Widget _actionButton({
