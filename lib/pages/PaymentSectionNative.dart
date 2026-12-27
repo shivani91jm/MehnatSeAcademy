@@ -6,7 +6,7 @@ import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/config/payment_config.dart';
 import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/pages/userpurchase_dashborad/my_brached.dart';
-import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
+import 'package:mehnatse_product/controller/auth/register_controller.dart';
 import 'package:mehnatse_product/repositories/payment/payment_repository.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
 
@@ -22,7 +22,6 @@ class PaymentSection extends StatefulWidget {
 class _PaymentSectionState extends State<PaymentSection> {
   late final Razorpay _razorpay;
   final PaymentRepository _payments = PaymentRepository();
-  final AuthRepository _auth = AuthRepository();
 
   bool acceptedTerms = false;
   bool loading = false;
@@ -55,7 +54,7 @@ class _PaymentSectionState extends State<PaymentSection> {
       );
     }
 
-    if (!await _auth.isLoggedIn()) {
+    if (!await Get.find<RegisterController>().repository.isLoggedIn()) {
       await Get.toNamed(
         AppRoutes.login,
         arguments: const {'returnToPrevious': true},
