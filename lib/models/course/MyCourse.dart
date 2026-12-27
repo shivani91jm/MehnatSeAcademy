@@ -180,17 +180,45 @@ class PurchaseCourses {
   /// True only when the purchases API explicitly confirms payment or an
   /// active enrollment. Cart/catalog rows do not satisfy this allow-list.
   bool get isVerifiedPurchase {
+    final payment = _normalizedStatus(paymentStatus);
+    final enrollment = _normalizedStatus(enrollmentStatus);
+    final purchase = _normalizedStatus(purchaseStatus);
+    const rejectedStatuses = {
+      'pending',
+      'failed',
+      'unpaid',
+      'in_cart',
+      'cancelled',
+      'canceled',
+      'refunded',
+      'created',
+      'initiated',
+    };
+    if (isPurchased == false ||
+        rejectedStatuses.contains(payment) ||
+        rejectedStatuses.contains(enrollment) ||
+        rejectedStatuses.contains(purchase)) {
+      return false;
+    }
     if (isPurchased == true) return true;
-    const paidStatuses = {'paid', 'completed', 'active', 'success'};
+
+    const paidStatuses = {
+      'paid',
+      'completed',
+      'active',
+      'success',
+      'captured',
+    };
     const enrollmentStatuses = {
       'active',
       'enrolled',
       'completed',
       'verified',
       'purchased',
+      'expired',
     };
-    return paidStatuses.contains(_normalizedStatus(paymentStatus)) ||
-        enrollmentStatuses.contains(_normalizedStatus(enrollmentStatus)) ||
-        enrollmentStatuses.contains(_normalizedStatus(purchaseStatus));
+    return paidStatuses.contains(payment) ||
+        enrollmentStatuses.contains(enrollment) ||
+        enrollmentStatuses.contains(purchase);
   }
 }
