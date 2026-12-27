@@ -28,7 +28,7 @@ class AboutSection extends StatelessWidget {
         ElevatedButton(
           onPressed: () {},
           style: ElevatedButton.styleFrom(
-            backgroundColor: Color(0xff5149df),
+            backgroundColor: Color(0xff086fe8),
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(
               horizontal: 28,
