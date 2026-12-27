@@ -585,7 +585,8 @@ class _CourseCardState extends State<CourseCard>
 
   Future<void> onEnrollClick(Course course) async {
     await Get.find<CartController>().addCourseAndCheckout(course);
-  }}
+  }
+}
 
 class _CourseImageFallback extends StatelessWidget {
   const _CourseImageFallback();
