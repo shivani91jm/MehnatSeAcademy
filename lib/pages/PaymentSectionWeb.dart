@@ -7,7 +7,7 @@ import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/config/payment_config.dart';
 import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/pages/userpurchase_dashborad/my_brached.dart';
-import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
+import 'package:mehnatse_product/controller/auth/register_controller.dart';
 import 'package:mehnatse_product/repositories/payment/payment_repository.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
 import 'package:mehnatse_product/services/RazorpayService.dart';
@@ -24,7 +24,6 @@ class PaymentSection extends StatefulWidget {
 
 class _PaymentSectionState extends State<PaymentSection> {
   final PaymentRepository _payments = PaymentRepository();
-  final AuthRepository _auth = AuthRepository();
 
   bool acceptedTerms = false;
   bool loading = false;
@@ -73,7 +72,7 @@ class _PaymentSectionState extends State<PaymentSection> {
         'Online payments are disabled in demo builds. Build with DEMO_MODE=false and ENABLE_RAZORPAY=true to enable Razorpay.',
       );
     }
-    if (!await _auth.isLoggedIn()) {
+    if (!await Get.find<RegisterController>().repository.isLoggedIn()) {
       await Get.toNamed(
         AppRoutes.login,
         arguments: const {'returnToPrevious': true},
