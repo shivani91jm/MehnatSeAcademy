@@ -18,5 +18,5 @@ class PaymentConfig {
   static bool isTestKey(String key) => key.trim().startsWith('rzp_test_');
 
   static bool get hasValidConfiguredTestKey =>
-      razorpayKeyId.isEmpty || isTestKey(razorpayKeyId);
+      razorpayKeyId.isNotEmpty && isTestKey(razorpayKeyId);
 }
