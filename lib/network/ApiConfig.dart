@@ -3,7 +3,7 @@ enum AppEnvironment { dev, prod }
 class ApiConfig {
   static const _environmentName = String.fromEnvironment(
     'APP_ENV',
-    defaultValue: 'dev',
+    defaultValue: bool.fromEnvironment('dart.vm.product') ? 'prod' : 'dev',
   );
   static const _apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
