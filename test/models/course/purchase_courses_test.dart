@@ -37,7 +37,7 @@ void main() {
       expect(course.isVerifiedPurchase, isTrue);
     });
 
-    for (final status in ['pending', 'failed', 'unpaid', 'in_cart', 'refunded']) {
+    for (final status in ['pending', 'failed', 'unpaid', 'in_cart', 'refunded', 'not_purchased', 'not_enrolled', 'inactive']) {
       test('rejects $status purchase status', () {
         final course = PurchaseCourses.fromJson({
           'id': 6,
