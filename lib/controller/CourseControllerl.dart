@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:mehnatse_product/config/demo_mode.dart';
 
 import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/models/course/CourseDetails.dart';
@@ -98,6 +99,15 @@ class CourseController extends GetxController {
   final RxList<PurchaseCourses> myCourses = <PurchaseCourses>[].obs;
 
   Future<void> getMyCourses() async {
+    if (DemoMode.enabled) {
+      myCourses.assignAll([
+        PurchaseCourses(id: 101, title: 'Complete Flutter & Dart Development', description: 'Cross-platform app development', image: DemoMode.courses[0].image, price: 499, purchaseStatus: 'demo_enrolled', enrolled: true, expired: false, remainingDays: 320),
+        PurchaseCourses(id: 102, title: 'Physics Foundation & Problem Solving', description: 'Concepts and numericals', image: DemoMode.courses[1].image, price: 399, purchaseStatus: 'demo_enrolled', enrolled: true, expired: false, remainingDays: 275),
+      ]);
+      errorMessage.value = '';
+      isLoading.value = false;
+      return;
+    }
     try {
       const storage = FlutterSecureStorage();
       final userid = await storage.read(key: 'user_id');
@@ -155,6 +165,20 @@ class CourseController extends GetxController {
     required int courseId,
     required int userId,
   }) async {
+    if (DemoMode.enabled) {
+      final course = DemoMode.courses.firstWhere((c) => c.id == courseId, orElse: () => DemoMode.courses.first);
+      courseDetails.value = CourseDetailsResponse(success: true, course: CourseDetails(
+        id: course.id, title: course.title, description: course.fullDescription,
+        thumbnail: course.image, price: course.price, enrolled: true, expired: false,
+        sections: [
+          CourseSection(id: 1, title: 'Getting Started', lectures: [Lecture(id: 1, title: 'Welcome to the course', duration: 480, completed: true, videoUrl: ''), Lecture(id: 2, title: 'Core concepts and roadmap', duration: 900, completed: false, videoUrl: '')]),
+          CourseSection(id: 2, title: 'Practice and Revision', lectures: [Lecture(id: 3, title: 'Guided practice session', duration: 1200, completed: false, videoUrl: '')]),
+        ],
+      ));
+      isLoadingDetials.value = false;
+      errordetailMessage.value = '';
+      return;
+    }
     try {
       isLoadingDetials.value = true;
 
