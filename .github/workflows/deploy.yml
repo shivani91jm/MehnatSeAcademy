@@ -49,11 +49,11 @@ jobs:
           API_BASE_URL: ${{ secrets.API_BASE_URL }}
           RAZORPAY_TEST_KEY_ID: ${{ secrets.RAZORPAY_TEST_KEY_ID }}
         run: |
-          flutter build web --release --base-href "/" \\
-            --dart-define=DEMO_MODE=false \\
-            --dart-define=APP_ENV=prod \\
-            --dart-define=API_BASE_URL="$API_BASE_URL" \\
-            --dart-define=ENABLE_RAZORPAY=true \\
+          flutter build web --release --base-href "/" \
+            --dart-define=DEMO_MODE=false \
+            --dart-define=APP_ENV=prod \
+            --dart-define=API_BASE_URL="$API_BASE_URL" \
+            --dart-define=ENABLE_RAZORPAY=true \
             --dart-define=RAZORPAY_KEY_ID="$RAZORPAY_TEST_KEY_ID"
 
       - name: Preserve custom domain and SPA fallback
