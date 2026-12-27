@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import 'package:mehnatse_product/binding/HomeBinding.dart';
+import 'package:mehnatse_product/binding/MyCoursesBinding.dart';
 import 'package:mehnatse_product/pages/AboutPage.dart';
 import 'package:mehnatse_product/pages/HomeView.dart';
 import 'package:mehnatse_product/pages/LoginPage.dart';
@@ -13,6 +14,7 @@ import 'package:mehnatse_product/pages/course/CourseListPage.dart';
 import 'package:mehnatse_product/pages/course/LiveClassPage.dart';
 import 'package:mehnatse_product/pages/live/LiveLobbyPage.dart';
 import 'package:mehnatse_product/pages/tests/TestsPage.dart';
+import 'package:mehnatse_product/pages/userpurchase_dashborad/MyCoursesView.dart';
 import 'package:mehnatse_product/routes/auth_middleware.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
 
@@ -36,6 +38,11 @@ abstract final class AppPages {
     GetPage(name: AppRoutes.login, page: () => const LoginPage()),
     GetPage(name: AppRoutes.register, page: () => const RegistrationPage()),
     GetPage(name: AppRoutes.courses, page: () => const Courselistpage()),
+    GetPage(
+      name: AppRoutes.myCourses,
+      page: () => const MyCoursesView(),
+      binding: MyCoursesBinding(),
+    ),
     GetPage(
       name: AppRoutes.courseDetails,
       page: () {
