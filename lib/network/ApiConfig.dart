@@ -20,11 +20,8 @@ class ApiConfig {
     if (configured.isNotEmpty) {
       return configured.replaceFirst(RegExp(r'/+$'), '');
     }
-    if (environment == AppEnvironment.dev) {
-      return 'http://192.168.1.11/mhnatse/api';
-    }
     throw StateError(
-      'Set API_BASE_URL when building with APP_ENV=prod.',
+      'API_BASE_URL is required. Configure the real HTTPS backend URL; no local or demo API fallback is allowed.',
     );
   }
 
