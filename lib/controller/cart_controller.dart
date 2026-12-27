@@ -56,12 +56,14 @@ class CartController extends GetxController {
   }
 
   Future<void> restoreCart() async {
+    // Never retain another session's in-memory cart while resolving storage.
+    items.clear();
+    _activeUserId = null;
     try {
       final userId = (await _secureStorage.read(key: 'user_id') ?? '').trim();
       final token = (await _secureStorage.read(key: 'auth_token') ?? '').trim();
       final prefs = await SharedPreferences.getInstance();
       if (userId.isEmpty || token.isEmpty) {
-        items.clear();
         await prefs.remove(_legacyStorageKey);
         _activeUserId = null;
         return;
