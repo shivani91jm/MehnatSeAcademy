@@ -69,10 +69,13 @@ class PaymentRepository {
 
     final serverKey = data['key_id']?.toString() ?? '';
     final configuredKey = PaymentConfig.razorpayKeyId;
-    if (serverKey.isEmpty) {
+    if (serverKey.isEmpty || !PaymentConfig.isTestKey(serverKey)) {
       throw const PaymentException(
-        'The payment server did not return its Razorpay Key ID.',
+        'Sandbox payments require a Razorpay Test Key (rzp_test_...). Live keys are blocked.',
       );
+    }
+    if (!PaymentConfig.hasValidConfiguredTestKey) {
+      throw const PaymentException('RAZORPAY_KEY_ID must be a sandbox rzp_test_ key.');
     }
     if (configuredKey.isNotEmpty && configuredKey != serverKey) {
       throw const PaymentException(
@@ -133,7 +136,10 @@ class PaymentRepository {
 
     final serverKey = data['key_id']?.toString() ?? '';
     final configuredKey = PaymentConfig.razorpayKeyId;
-    if (serverKey.isEmpty ||
+    if (serverKey.isEmpty || !PaymentConfig.isTestKey(serverKey)) {
+      throw const PaymentException('Sandbox payments require a Razorpay Test Key (rzp_test_...). Live keys are blocked.');
+    }
+    if (!PaymentConfig.hasValidConfiguredTestKey ||
         (configuredKey.isNotEmpty && configuredKey != serverKey)) {
       throw const PaymentException(
         'The payment server returned an invalid Razorpay Key ID.',
