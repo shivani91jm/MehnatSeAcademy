@@ -170,7 +170,14 @@ class MyCoursesView extends GetView<MyCoursesController> {
     final isExpired = course.expired == true;
     final instructor = (course.teacherName ?? '').trim();
     final batch = (course.batchName ?? '').trim();
-    final status = isCompleted ? 'COMPLETED' : 'ENROLLED';
+    final apiStatus = (course.purchaseStatus ?? '').trim().toUpperCase();
+    final status = isExpired
+        ? 'EXPIRED'
+        : isCompleted
+            ? 'COMPLETED'
+            : apiStatus.isEmpty
+                ? 'ENROLLED'
+                : apiStatus;
 
     return Container(
       decoration: BoxDecoration(
@@ -201,7 +208,11 @@ class MyCoursesView extends GetView<MyCoursesController> {
                   left: 12,
                   child: _statusPill(
                     isExpired ? 'EXPIRED' : status,
-                    isExpired ? const Color(0xffb42318) : const Color(0xff087443),
+                    isExpired
+                        ? const Color(0xffb42318)
+                        : isCompleted
+                            ? const Color(0xff087443)
+                            : const Color(0xff087443),
                   ),
                 ),
               ],
