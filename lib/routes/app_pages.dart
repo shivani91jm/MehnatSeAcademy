@@ -5,6 +5,8 @@ import 'package:mehnatse_product/pages/HomeView.dart';
 import 'package:mehnatse_product/pages/LoginPage.dart';
 import 'package:mehnatse_product/pages/ProfilePage.dart';
 import 'package:mehnatse_product/pages/ProfileSettingsPage.dart';
+import 'package:mehnatse_product/checkoutpage.dart';
+import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/pages/RgisterPage.dart';
 import 'package:mehnatse_product/pages/course/CourseDetailsPage.dart';
 import 'package:mehnatse_product/pages/course/CourseListPage.dart';
@@ -68,8 +70,17 @@ abstract final class AppPages {
     GetPage(name: AppRoutes.about, page: () => const AboutPage()),
     GetPage(name: AppRoutes.profileSettings, page: () => const ProfileSettingsPage()),
     GetPage(
+      name: AppRoutes.payment,
+      page: () {
+        final product = Get.arguments;
+        if (product is! Course) {
+          return const HomeView();
+        }
+        return CheckoutPage(product: product);
+      },
+    ),
+    GetPage(
       name: AppRoutes.profile,
-      middlewares: [AuthMiddleware()],
       page: () => const ProfilePage(),
     ),
   ];
