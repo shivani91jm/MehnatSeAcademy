@@ -68,7 +68,7 @@ bool? _asBool(dynamic value) {
 }
 
 String _normalizedStatus(String? value) =>
-    (value ?? '').trim().toLowerCase().replaceAll(RegExp(r'[\\s-]+'), '_');
+    (value ?? '').trim().toLowerCase().replaceAll(RegExp(r'[\s-]+'), '_');
 
 class PurchaseCourses {
   int? id;
@@ -133,8 +133,8 @@ class PurchaseCourses {
     expiresAt = json['expires_at'];
     enrolled = _asBool(json['enrolled'] ?? json['is_enrolled']);
     expired = _asBool(json['expired']);
-    remainingDays = json['remaining_days'];
-    remainingSeconds = json['remaining_seconds'];
+    remainingDays = _asInt(json['remaining_days']);
+    remainingSeconds = _asInt(json['remaining_seconds']);
     final rawProgress = json['completion_percentage'] ??
         json['progress_percentage'] ??
         json['progress'];
@@ -175,5 +175,22 @@ class PurchaseCourses {
     data['total_lectures'] = this.totalLectures;
 
     return data;
+  }
+
+  /// True only when the purchases API explicitly confirms payment or an
+  /// active enrollment. Cart/catalog rows do not satisfy this allow-list.
+  bool get isVerifiedPurchase {
+    if (isPurchased == true) return true;
+    const paidStatuses = {'paid', 'completed', 'active', 'success'};
+    const enrollmentStatuses = {
+      'active',
+      'enrolled',
+      'completed',
+      'verified',
+      'purchased',
+    };
+    return paidStatuses.contains(_normalizedStatus(paymentStatus)) ||
+        enrollmentStatuses.contains(_normalizedStatus(enrollmentStatus)) ||
+        enrollmentStatuses.contains(_normalizedStatus(purchaseStatus));
   }
 }
