@@ -111,7 +111,8 @@ class ApiClient {
           message: 'Invalid server response.',
         );
       }
-      final success = decoded['success'] == true;
+      final success = response.statusCode >= 200 &&
+          response.statusCode < 300 && decoded['success'] == true;
       final message = decoded['message']?.toString().trim().isNotEmpty == true
           ? decoded['message'].toString()
           : success
