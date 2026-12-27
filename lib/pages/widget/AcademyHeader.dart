@@ -25,6 +25,9 @@ class HeaderAuthController extends GetxController {
   }
 
   Future<void> logout() async {
+    if (Get.isRegistered<CartController>()) {
+      await Get.find<CartController>().clearForLogout();
+    }
     await _authRepository.clearSession();
     isLoggedIn.value = false;
     profileName.value = '';
@@ -264,8 +267,8 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                       color: navy, size: size <= 34 ? 19 : 21),
                   if (count > 0)
                     Positioned(
-                      right: -5,
-                      top: -5,
+                      right: 0,
+                      top: 0,
                       child: Container(
                         constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
                         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
@@ -501,6 +504,15 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                           _navigate(item);
                         },
                       )),
+                Obx(() => ListTile(
+                      minLeadingWidth: 28,
+                      leading: const Icon(Icons.shopping_cart_outlined, color: blue),
+                      title: Obx(() => Text('Cart (${Get.find<CartController>().itemCount})')),
+                      onTap: () {
+                        Get.back();
+                        Get.toNamed(AppRoutes.checkout);
+                      },
+                    )),
                 Obx(() => authController.isLoggedIn.value
                     ? ListTile(
                         minLeadingWidth: 28,
