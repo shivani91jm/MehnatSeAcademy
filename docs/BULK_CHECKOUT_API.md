@@ -80,4 +80,6 @@ Never unlock courses based only on the browser/native Razorpay success callback.
 - The cart uses the existing 5% GST calculation currently shown in the legacy single-course checkout. Confirm the applicable tax rule with the backend before production.
 - Coupon text is sent to the bulk-order endpoint. The endpoint must validate it and return `discount_amount` in paise. The client then checks the returned final amount against the server-validated discount and the current 5% GST display calculation.
 - The PHP API project is separate from this Flutter repository. These two endpoints must be implemented and deployed before enabling live bulk checkout.
-- Demo mode remains enabled by default; no demo payment is ever marked successful.
+- Debug/profile builds default to demo mode. Release builds default to `DEMO_MODE=false` and `ENABLE_RAZORPAY=true`; explicit dart-defines override either default.
+- Bulk checkout will attempt the configured bulk-order endpoint in an enabled release build, but this Flutter repository does not contain the PHP `create_bulk_order.php` or `bulk_payment_status.php` implementations. Bulk payments will return the API error until both endpoints are deployed with server-side order/signature verification. Single-course checkout uses the separate existing single-course endpoint contract.
+- No demo payment is ever marked successful.
