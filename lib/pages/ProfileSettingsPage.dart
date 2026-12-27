@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/pages/course/CoursePageShell.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
+import 'package:mehnatse_product/controller/app_theme_controller.dart';
 
 class ProfileSettingsPage extends StatefulWidget {
   const ProfileSettingsPage({super.key});
@@ -21,6 +22,7 @@ class _ProfileSettingsPageState extends State<ProfileSettingsPage> {
   @override
   void initState() {
     super.initState();
+    darkMode = Get.find<AppThemeController>().isDarkMode;
     AuthRepository().sessionProfile().then((p) {
       if (!mounted) return;
       name.text = p['name'] ?? '';
@@ -75,7 +77,17 @@ class _ProfileSettingsPageState extends State<ProfileSettingsPage> {
             _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('Preferences', style: TextStyle(color: Color(0xff092b70), fontSize: 20, fontWeight: FontWeight.w900)),
               SwitchListTile(contentPadding: EdgeInsets.zero, value: notifications, activeColor: const Color(0xff0875ee), onChanged: (v) => setState(() => notifications = v), title: const Text('Learning notifications'), subtitle: const Text('Class reminders and course updates')),
-              SwitchListTile(contentPadding: EdgeInsets.zero, value: darkMode, activeColor: const Color(0xff0875ee), onChanged: (v) => setState(() => darkMode = v), title: const Text('Dark appearance preview'), subtitle: const Text('Preference preview for future theme settings')),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: darkMode,
+                activeColor: const Color(0xff0875ee),
+                onChanged: (value) async {
+                  setState(() => darkMode = value);
+                  await Get.find<AppThemeController>().setDarkMode(value);
+                },
+                title: const Text('Dark mode'),
+                subtitle: const Text('Use your preferred appearance across the app'),
+              ),
             ])),
             const SizedBox(height: 18),
             _panel(child: const Row(children: [
