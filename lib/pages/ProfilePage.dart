@@ -25,12 +25,21 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _load() async {
-    final loggedIn = await AuthRepository().isLoggedIn();
-    final profile = loggedIn ? await AuthRepository().sessionProfile() : <String, String?>{};
+    var loggedIn = false;
+    Map<String, String?> profile = {};
+    try {
+      loggedIn = await AuthRepository().isLoggedIn();
+      if (loggedIn) profile = await AuthRepository().sessionProfile();
+    } catch (_) {
+      // A storage read failure must never leave the profile in a blank state.
+      loggedIn = false;
+    }
     if (!mounted) return;
     setState(() {
       authenticated = loggedIn;
-      name = (profile['name']?.trim().isNotEmpty == true) ? profile['name']! : 'Mehnat Se Student';
+      name = (profile['name']?.trim().isNotEmpty == true)
+          ? profile['name']!
+          : 'Mehnat Se Student';
       email = profile['email'] ?? 'student@mehnatse.com';
       mobile = profile['mobile'] ?? 'Not added';
       userType = profile['userType'] ?? 'Student';
@@ -50,6 +59,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final mobileLayout = width < 680;
     return CoursePageShell(
       title: 'My Profile',
+      glassContent: false,
       content: loading
           ? const SizedBox(height: 280, child: Center(child: CircularProgressIndicator(color: Color(0xff0875ee))))
           : !authenticated
