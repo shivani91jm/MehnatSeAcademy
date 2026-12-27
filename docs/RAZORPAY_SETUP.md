@@ -36,11 +36,12 @@ Request JSON:
 ```json
 {
   "user_id": "123",
-  "course_id": 45
+  "course_id": 45,
+  "amount": 52400
 }
 ```
 
-The server must load the course price from MySQL (never trust a client-provided amount), calculate the payable amount in paise including the checkout's 5% GST, create a Razorpay order using its server-side Key Secret, and return:
+The server must load the course price from MySQL, independently calculate the payable amount in paise including the checkout's 5% GST, and reject the request if the supplied expected amount differs. It must never trust the client amount as authoritative. Create the Razorpay order using its server-side Key Secret and return:
 
 ```json
 {
