@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' hide ConnectionState;
 import 'package:get/get.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
+import 'package:mehnatse_product/controller/home_controller.dart';
 import 'package:mehnatse_product/core/AppColors.dart';
 import 'package:mehnatse_product/core/responsive.dart';
 import 'package:mehnatse_product/pages/course/LiveChat.dart';
@@ -235,6 +236,9 @@ class _LiveClassPageState extends State<LiveClassPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (Get.isRegistered<HomeController>()) {
+      Get.find<HomeController>().syncSelectedNav('/live-class');
+    }
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < Responsive.mobileBreakpoint;
     final isTablet =
