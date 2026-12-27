@@ -14,6 +14,7 @@ import 'package:mehnatse_product/core/widget/app_logo.dart';
 import 'package:mehnatse_product/pages/RgisterPage.dart';
 
 import 'package:mehnatse_product/controller/my_courses_controller.dart';
+import 'package:mehnatse_product/controller/cart_controller.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
 
 class ResponsiveNavbar extends StatefulWidget {
@@ -47,6 +48,9 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
   }
 
   Future<void> _logout() async {
+    if (Get.isRegistered<CartController>()) {
+      await Get.find<CartController>().clearForLogout();
+    }
     const storage = FlutterSecureStorage();
     await storage.deleteAll();
 
@@ -103,7 +107,7 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
           _navItem('My Course'),
 
           _navItem('Blog'),
-
+          _cartButton(),
           const SizedBox(width: 15),
 
           // Register / Profile
@@ -128,6 +132,9 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
               child: AppLogo(width: 125),
             ),
           ),
+
+          // Cart remains visible on narrow layouts.
+          _cartButton(),
 
           // Profile
           if (isLoggedIn) _mobileProfileButton(context),
@@ -389,6 +396,22 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
       ),
     );
   }
+
+  Widget _cartButton() => Obx(() {
+        final count = Get.find<CartController>().itemCount;
+        return IconButton(
+          tooltip: 'Cart ($count)',
+          onPressed: () => Get.toNamed(AppRoutes.checkout),
+          icon: Stack(clipBehavior: Clip.none, children: [
+            const Icon(Icons.shopping_cart_outlined, color: AppColors.dark),
+            if (count > 0) Positioned(right: -7, top: -7, child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+              decoration: const BoxDecoration(color: Color(0xfff4b400), shape: BoxShape.circle),
+              child: Text(count > 99 ? '99+' : '$count', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.black)),
+            )),
+          ]),
+        );
+      });
 
   Widget _contactButton(BuildContext context) {
     return ElevatedButton(
