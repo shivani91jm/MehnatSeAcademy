@@ -10,46 +10,55 @@ class WebsiteFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
+    final width = MediaQuery.sizeOf(context).width;
+    final mobile = width <= 800;
+    final horizontal = width > 1200 ? 72.0 : width > 800 ? 36.0 : 22.0;
 
     return Container(
-      color: Colors.white,
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xfff4f9ff), Color(0xffe7f2ff)],
+        ),
+        border: Border(top: BorderSide(color: Color(0xffc5e3ff), width: 1.2)),
+      ),
       child: Column(
         children: [
-          // Main Footer
           Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: width > 1000 ? 80 : 30,
-              vertical: 70,
+            padding: EdgeInsets.fromLTRB(horizontal, mobile ? 38 : 54, horizontal, 34),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1320),
+                child: mobile
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const AboutSection(),
+                          const SizedBox(height: 34),
+                          const CoursesFooterSection(),
+                          const SizedBox(height: 34),
+                          const ContactSection(),
+                        ],
+                      )
+                    : const Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(flex: 4, child: AboutSection()),
+                          SizedBox(width: 32),
+                          Expanded(flex: 3, child: CoursesFooterSection()),
+                          SizedBox(width: 32),
+                          Expanded(flex: 3, child: ContactSection()),
+                        ],
+                      ),
+              ),
             ),
-            child: width > 800
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: AboutSection()),
-                      const Expanded(child: CoursesFooterSection()),
-
-                      Expanded(child: ContactSection()),
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const AboutSection(),
-                      const SizedBox(height: 40),
-                      CoursesFooterSection(),
-                      const SizedBox(height: 40),
-                      ContactSection(),
-                    ],
-                  ),
           ),
-
           const Padding(
             padding: EdgeInsets.only(bottom: 24),
             child: _SocialLinks(),
           ),
-
-          // Bottom Bar
           const BottomBar(),
         ],
       ),
@@ -60,28 +69,35 @@ class WebsiteFooter extends StatelessWidget {
 class _SocialLinks extends StatelessWidget {
   const _SocialLinks();
 
-  static final Uri instagramUrl = Uri.parse(
-    'https://www.instagram.com/mehnatse36/',
-  );
-  static final Uri facebookUrl = Uri.parse(
-    'https://www.facebook.com/profile.php?id=61591003143933',
-  );
+  static final Uri instagramUrl = Uri.parse('https://www.instagram.com/mehnatse36/');
+  static final Uri facebookUrl = Uri.parse('https://www.facebook.com/profile.php?id=61591003143933');
 
   @override
   Widget build(BuildContext context) {
     return Wrap(
       alignment: WrapAlignment.center,
       spacing: 12,
+      runSpacing: 10,
       children: [
         OutlinedButton.icon(
           onPressed: () => openExternalUrl(instagramUrl),
           icon: const Icon(Icons.camera_alt_outlined),
           label: const Text('Instagram'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xff092b70),
+            side: const BorderSide(color: Color(0xffc5e3ff)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
         ),
         OutlinedButton.icon(
           onPressed: () => openExternalUrl(facebookUrl),
           icon: const Icon(Icons.facebook_rounded),
           label: const Text('Facebook'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xff092b70),
+            side: const BorderSide(color: Color(0xffc5e3ff)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
         ),
       ],
     );
