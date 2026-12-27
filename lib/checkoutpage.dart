@@ -23,8 +23,8 @@ class CheckoutPage extends StatelessWidget {
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final mobile = constraints.maxWidth < 760;
-                final horizontal = mobile ? 16.0 : 54.0;
+                final mobile = constraints.maxWidth < 650;
+                final horizontal = mobile ? 16.0 : constraints.maxWidth < 1050 ? 24.0 : 48.0;
                 return SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -44,7 +44,7 @@ class CheckoutPage extends StatelessWidget {
                             const SizedBox(height: 22),
                             Center(
                               child: ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 1180),
+                                constraints: const BoxConstraints(maxWidth: 1280),
                                 child: mobile
                                   ? Column(
                                       crossAxisAlignment: CrossAxisAlignment.stretch,
