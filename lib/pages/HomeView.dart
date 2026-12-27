@@ -7,6 +7,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
 import 'package:mehnatse_product/controller/home_controller.dart';
+import 'package:mehnatse_product/controller/cart_controller.dart';
+import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/core/url_launcher_helper.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
 import 'package:mehnatse_product/pages/widget/AcademyHeader.dart';
@@ -1123,24 +1125,45 @@ class _DynamicCourseCardState extends State<_DynamicCourseCard> {
                       const SizedBox(height: 10),
                       SizedBox(
                         width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: () {},
-                          icon: const Icon(Icons.bolt_rounded, size: 18),
-                          label: const Text('Enroll Now'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: HomeView.blue,
-                            foregroundColor: Colors.white,
-                            elevation: _hovered ? 4 : 1,
-                            padding: const EdgeInsets.symmetric(vertical: 11),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                        child: Obx(() {
+                          final cart = Get.find<CartController>();
+                          final added = cart.containsCourse(c.id as int);
+                          return ElevatedButton.icon(
+                            onPressed: () {
+                              if (c is Course) {
+                                cart.addCourseAndCheckout(c);
+                              } else {
+                                Get.snackbar('Course unavailable',
+                                    'This course could not be added to your cart.');
+                              }
+                            },
+                            icon: Icon(
+                              added ? Icons.shopping_cart_checkout_rounded : Icons.bolt_rounded,
+                              size: 18,
                             ),
-                            textStyle: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13.5,
+                            label: Text(
+                              added
+                                  ? 'Added to Cart • Go to Checkout'
+                                  : 'Enroll Now',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12.5),
                             ),
-                          ),
-                        ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: HomeView.blue,
+                              foregroundColor: Colors.white,
+                              elevation: _hovered ? 4 : 1,
+                              padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              textStyle: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          );
+                        }),
                       ),
                     ],
                   ),
