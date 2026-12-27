@@ -216,6 +216,8 @@ class PurchaseCourses {
       'verified',
       'purchased',
       'expired',
+      'success',
+      'captured',
     };
     return paidStatuses.contains(payment) ||
         enrollmentStatuses.contains(enrollment) ||
