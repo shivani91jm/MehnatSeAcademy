@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:mehnatse_product/models/course/Course.dart';
+import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
 import 'package:mehnatse_product/pages/course/CourseDetailsPage.dart';
 import 'package:mehnatse_product/services/RazorpayService.dart';
@@ -303,7 +304,7 @@ class _PaymentSectionState extends State<PaymentSection> {
                   width: double.infinity,
                   height: 52,
                   child: ElevatedButton.icon(
-                    onPressed: acceptedTerms && !loading ? startPayment : null,
+                    onPressed: acceptedTerms && !loading ? (DemoMode.enabled ? _showDemoPaymentNotice : startPayment) : null,
                     icon: loading
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                       : const Icon(Icons.arrow_forward_rounded, size: 18),
@@ -319,7 +320,7 @@ class _PaymentSectionState extends State<PaymentSection> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Center(child: Text('Powered by Razorpay • One-time payment',
+                Center(child: Text(DemoMode.enabled ? 'DEMO CHECKOUT • No real payment will be taken' : 'Powered by Razorpay • One-time payment',
                   style: TextStyle(color: Color(0xff71869d), fontSize: 10, fontWeight: FontWeight.w600))),
               ],
             ),
@@ -329,7 +330,15 @@ class _PaymentSectionState extends State<PaymentSection> {
     );
   }
 
+  void _showDemoPaymentNotice() {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Demo checkout only. No payment was initiated and no course purchase was created.')));
+  }
+
   Future<void> startPayment() async {
+    if (DemoMode.enabled) {
+      _showDemoPaymentNotice();
+      return;
+    }
     if (!acceptedTerms) {
       return;
     }
