@@ -1,7 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mehnatse_product/models/ApiResponse.dart';
 import 'package:mehnatse_product/models/auth/LoginResponse.dart';
-import 'package:mehnatse_product/models/auth/RegisterUser.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
 import 'package:mehnatse_product/network/api_client.dart';
 
