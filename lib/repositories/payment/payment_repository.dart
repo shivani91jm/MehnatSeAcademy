@@ -39,9 +39,10 @@ class PaymentRepository {
     required int courseId,
     required String userId,
     required String token,
+    required int amountPaise,
   }) async {
-    // The PHP endpoint must load the course price from the database. Never
-    // trust a client-supplied amount as the payable amount.
+    // The PHP endpoint must independently load and calculate the payable
+    // amount from the database; this client amount is only a consistency hint.
     final response = await _client
         .post(
           Uri.parse(ApiConfig.createOrderUrl),
@@ -49,6 +50,7 @@ class PaymentRepository {
           body: jsonEncode({
             'user_id': userId,
             'course_id': courseId,
+            'amount': amountPaise,
           }),
         )
         .timeout(_timeout);
