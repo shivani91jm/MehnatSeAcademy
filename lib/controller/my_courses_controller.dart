@@ -1,6 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
 import 'package:mehnatse_product/config/demo_mode.dart';
+import 'package:mehnatse_product/controller/cart_controller.dart';
 import 'package:mehnatse_product/models/course/MyCourse.dart';
 import 'package:mehnatse_product/repositories/CourseRepository.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
@@ -21,6 +22,7 @@ class MyCoursesController extends GetxController {
   final isAuthenticated = false.obs;
   final userId = 0.obs;
   final enrolledCourses = <PurchaseCourses>[].obs;
+  final purchasedCourseIds = <int>{}.obs;
   final errorMessage = ''.obs;
   final searchQuery = ''.obs;
   final selectedFilter = 'All'.obs;
@@ -68,7 +70,9 @@ class MyCoursesController extends GetxController {
       isAuthenticated.value = loggedIn;
       if (!loggedIn) {
         enrolledCourses.clear();
+        purchasedCourseIds.clear();
         userId.value = 0;
+        await _removePurchasedFromCart();
         return;
       }
 
@@ -77,56 +81,47 @@ class MyCoursesController extends GetxController {
       if (parsedUserId == null || parsedUserId <= 0) {
         isAuthenticated.value = false;
         enrolledCourses.clear();
+        purchasedCourseIds.clear();
+        await _removePurchasedFromCart();
         errorMessage.value = 'Your session could not be verified. Please sign in again.';
         return;
       }
       userId.value = parsedUserId;
 
+      // Demo catalog data is never evidence of a purchase. Keep My Courses
+      // empty in demo mode until a real verified enrollment API is available.
       if (DemoMode.enabled) {
-        enrolledCourses.assignAll([
-          PurchaseCourses(
-            id: 101,
-            title: 'Complete Flutter & Dart Development',
-            description: 'Build cross-platform applications with guided lessons.',
-            image: DemoMode.courses[0].image,
-            price: 499,
-            purchaseStatus: 'demo_enrolled',
-            enrolled: true,
-            expired: false,
-            remainingDays: 320,
-            teacherName: DemoMode.courses[0].teacherName,
-            batchName: 'Development Batch',
-            completionPercentage: 35,
-          ),
-          PurchaseCourses(
-            id: 102,
-            title: 'Physics Foundation & Problem Solving',
-            description: 'Concepts, numericals and exam-focused practice.',
-            image: DemoMode.courses[1].image,
-            price: 399,
-            purchaseStatus: 'demo_enrolled',
-            enrolled: true,
-            expired: false,
-            remainingDays: 275,
-            teacherName: DemoMode.courses[1].teacherName,
-            batchName: 'Foundation Batch',
-            completionPercentage: 100,
-          ),
-        ]);
+        enrolledCourses.clear();
+        purchasedCourseIds.clear();
+        await _removePurchasedFromCart();
         return;
       }
 
       final response = await _courses.getMyCourselist(userId: parsedUserId);
       if (response.success && response.data != null) {
-        enrolledCourses.assignAll(response.data!.courses ?? <PurchaseCourses>[]);
+        // This endpoint is the user's purchase/enrollment endpoint. Apply a
+        // second strict allow-list check before anything reaches the UI.
+        final verified = (response.data!.courses ?? <PurchaseCourses>[])
+            .where((course) =>
+                course.id != null &&
+                course.id! > 0 &&
+                course.isVerifiedPurchase)
+            .toList(growable: false);
+        enrolledCourses.assignAll(verified);
+        purchasedCourseIds.assignAll(verified.map((course) => course.id!));
+        await _removePurchasedFromCart();
       } else {
         enrolledCourses.clear();
+        purchasedCourseIds.clear();
+        await _removePurchasedFromCart();
         errorMessage.value = response.message.isNotEmpty
             ? response.message
             : 'We could not load your enrolled courses.';
       }
     } catch (error) {
       enrolledCourses.clear();
+      purchasedCourseIds.clear();
+      await _removePurchasedFromCart();
       errorMessage.value = 'Unable to load courses. Please try again.';
     } finally {
       isLoading.value = false;
@@ -134,6 +129,12 @@ class MyCoursesController extends GetxController {
   }
 
   Future<void> refreshCourses() => loadCourses();
+
+  Future<void> _removePurchasedFromCart() async {
+    if (!Get.isRegistered<CartController>()) return;
+    await Get.find<CartController>()
+        .removePurchasedCourses(purchasedCourseIds.toSet());
+  }
 
   void setSearchQuery(String value) => searchQuery.value = value;
 
