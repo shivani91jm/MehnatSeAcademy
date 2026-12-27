@@ -8,20 +8,44 @@ The Flutter app has platform-specific checkout adapters:
 
 ## Build-time configuration
 
-Demo mode remains the default for development. To enable the real payment path, build with all of the following:
+**Release builds now default to the real API/payment path**:
+- Debug/profile builds default to `DEMO_MODE=true` and `ENABLE_RAZORPAY=false`.
+- Release builds default to `DEMO_MODE=false` and `ENABLE_RAZORPAY=true`.
+- Explicit `--dart-define` values override these defaults in every build mode.
+
+No `kReleaseMode` check blocks checkout. The app still requires a registered, non-demo student session, a valid API response, a matching Razorpay Key ID when configured, and successful server-side payment verification.
+
+### Web release with Razorpay test credentials
+
+Build a release bundle that uses the **test** gateway. The deployed PHP API must also use the matching Razorpay test Key ID and Key Secret:
 
 ```bash
 flutter build web --release \
-  --dart-define=DEMO_MODE=false \
-  --dart-define=ENABLE_RAZORPAY=true \
   --dart-define=APP_ENV=prod \
   --dart-define=API_BASE_URL=https://YOUR-DOMAIN/api \
-  --dart-define=RAZORPAY_KEY_ID=rzp_live_YOUR_PUBLIC_KEY_ID
+  --dart-define=DEMO_MODE=false \
+  --dart-define=ENABLE_RAZORPAY=true \
+  --dart-define=RAZORPAY_KEY_ID=rzp_test_YOUR_PUBLIC_KEY_ID
 ```
 
-For Android/iOS, use the same defines with `flutter build apk`, `flutter build appbundle`, or `flutter build ipa`.
+For a release APK / App Bundle / iOS build, use the same defines with `flutter build apk --release`, `flutter build appbundle --release`, or `flutter build ipa --release`.
 
-For Razorpay test mode, use the matching `rzp_test_...` public Key ID and a backend configured with the corresponding Razorpay test secret. Switch both backend credentials and the client public Key ID together. **Never put the Razorpay Key Secret in Flutter, Dart defines, or this repository.**
+For local debug testing, explicitly opt in:
+
+```bash
+flutter run -d chrome \
+  --dart-define=DEMO_MODE=false \
+  --dart-define=ENABLE_RAZORPAY=true \
+  --dart-define=APP_ENV=dev \
+  --dart-define=API_BASE_URL=http://YOUR-LAN-IP/mhnatse/api \
+  --dart-define=RAZORPAY_KEY_ID=rzp_test_YOUR_PUBLIC_KEY_ID
+```
+
+### Switching from test to live
+
+Only switch to `rzp_live_...` after the backend is configured with the matching **live** Key ID and server-only Key Secret and the server verification endpoint has been audited. Never put the Razorpay Key Secret in Flutter, Dart defines, CI build arguments, or this repository. The public Key ID may be compiled into the client; the PHP server's Key Secret must remain private.
+
+`RAZORPAY_KEY_ID` is optional at runtime because the order API returns its own public `key_id`; when a build-time key is supplied, the client requires an exact match with the server response. This prevents accidentally opening a test order with a live client key (or vice versa).
 
 ## Existing PHP API contract used by the Flutter app
 
@@ -88,4 +112,4 @@ The app only navigates to My Courses after the verification endpoint reports suc
 
 ## Important deployment note
 
-The repository contains the Flutter clients and API URL references, but does not contain `create_order.php`, `course/payment_status.php`, the database connection, or Razorpay server credentials. The server-side signature verification and enrollment transaction therefore must be audited in the PHP API project before production payments are enabled.
+The repository contains the Flutter clients and API URL references, but does not contain `create_order.php`, `course/payment_status.php`, the database connection, or Razorpay server credentials. The server-side signature verification and enrollment transaction therefore must be audited in the PHP API project before production payments are enabled. Use the test-key release command above for an end-to-end test before switching the backend to live credentials.

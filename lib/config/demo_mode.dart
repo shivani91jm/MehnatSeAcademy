@@ -1,12 +1,13 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mehnatse_product/models/course/Course.dart';
 
-/// Development-only sample data. Set enabled=false when switching to production APIs.
+/// Development sample data. Debug builds default to demo mode; release builds
+/// default to the real API/payment path. Override explicitly with DEMO_MODE.
 class DemoMode {
   DemoMode._();
   static const bool enabled = bool.fromEnvironment(
     'DEMO_MODE',
-    defaultValue: true,
+    defaultValue: !bool.fromEnvironment('dart.vm.product'),
   );
   static const storage = FlutterSecureStorage();
 
