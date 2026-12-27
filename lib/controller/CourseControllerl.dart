@@ -71,7 +71,7 @@ class CourseController extends GetxController {
   Future<void> getCourses() async {
     isLoading.value = true;
     try {
-      errorMessage.value = response.message.isNotEmpty ? response.message : "No courses are currently available.";
+      errorMessage.value = "";
 
       final response = await repository.getCourses();
 
@@ -83,7 +83,7 @@ class CourseController extends GetxController {
       }
     } catch (e) {
       courses.clear();
-      errorMessage.value = "Unable to load courses. Please try again.";
+      errorMessage.value = "Unable to load courses: $e";
     } finally {
       isLoading.value = false;
     }
