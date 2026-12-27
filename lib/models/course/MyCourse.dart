@@ -120,17 +120,17 @@ class PurchaseCourses {
 
   PurchaseCourses.fromJson(Map<String, dynamic> json) {
     id = _asInt(json['id'] ?? json['course_id']);
-    title = json['title'];
-    description = json['description'];
-    image = json['image'];
-    price = json['price'];
-    purchaseStatus = (json['purchase_status'] ?? json['status'])?.toString();
+    title = json['title']?.toString();
+    description = json['description']?.toString();
+    image = json['image']?.toString();
+    price = _asInt(json['price']);
+    purchaseStatus = (json['purchase_status'] ?? json['purchaseStatus'])?.toString();
     paymentStatus = (json['payment_status'] ?? json['paymentStatus'])?.toString();
     enrollmentStatus = (json['enrollment_status'] ?? json['enrollmentStatus'])?.toString();
     isPurchased = _asBool(json['is_purchased'] ?? json['isPurchased']);
     purchasedAt = (json['purchased_at'] ?? json['purchase_date'])?.toString();
-    startAt = json['start_at'];
-    expiresAt = json['expires_at'];
+    startAt = (json['start_at'] ?? json['startAt'])?.toString();
+    expiresAt = (json['expires_at'] ?? json['expiresAt'])?.toString();
     enrolled = _asBool(json['enrolled'] ?? json['is_enrolled']);
     expired = _asBool(json['expired']);
     remainingDays = _asInt(json['remaining_days']);
