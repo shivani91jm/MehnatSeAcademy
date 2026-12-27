@@ -375,6 +375,30 @@ class AcademyHeader extends GetView<HomeController> {
               ),
             ),
             const SizedBox(height: 18),
+            FutureBuilder<bool>(
+              future: AuthRepository().isLoggedIn(),
+              builder: (context, snapshot) {
+                final loggedIn = snapshot.data == true;
+                return Column(children: [
+                  ListTile(
+                    leading: const Icon(Icons.account_circle_outlined, color: blue),
+                    title: Text(loggedIn ? 'My Profile' : 'Login'),
+                    onTap: () { Get.back(); Get.toNamed(loggedIn ? AppRoutes.profile : AppRoutes.login); },
+                  ),
+                  ListTile(
+                    leading: Icon(loggedIn ? Icons.settings_outlined : Icons.person_add_alt_1, color: blue),
+                    title: Text(loggedIn ? 'Profile Settings' : 'Register'),
+                    onTap: () { Get.back(); Get.toNamed(loggedIn ? AppRoutes.profileSettings : AppRoutes.register); },
+                  ),
+                  if (loggedIn) ListTile(
+                    leading: const Icon(Icons.logout, color: Colors.redAccent),
+                    title: const Text('Logout'),
+                    onTap: () async { await AuthRepository().clearSession(); Get.back(); Get.offAllNamed(AppRoutes.home); },
+                  ),
+                  const Divider(),
+                ]);
+              },
+            ),
             for (final item in [
               'Home',
               'Courses',
