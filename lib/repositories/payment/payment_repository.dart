@@ -1,0 +1,183 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+import 'package:mehnatse_product/config/payment_config.dart';
+import 'package:mehnatse_product/network/ApiConfig.dart';
+
+class PaymentOrder {
+  const PaymentOrder({
+    required this.keyId,
+    required this.orderId,
+    required this.amount,
+    required this.currency,
+  });
+
+  final String keyId;
+  final String orderId;
+  final int amount;
+  final String currency;
+}
+
+class PaymentRepository {
+  PaymentRepository({http.Client? client})
+      : _client = client ?? http.Client();
+
+  static const _storage = FlutterSecureStorage();
+  static const _timeout = Duration(seconds: 30);
+
+  final http.Client _client;
+
+  Future<Map<String, String>> _headers(String token) async => {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+      };
+
+  Future<PaymentOrder> createOrder({
+    required int courseId,
+    required String userId,
+    required String token,
+    required int amountPaise,
+  }) async {
+    // The PHP endpoint must independently load and calculate the payable
+    // amount from the database; this client amount is only a consistency hint.
+    final response = await _client
+        .post(
+          Uri.parse(ApiConfig.createOrderUrl),
+          headers: await _headers(token),
+          body: jsonEncode({
+            'user_id': userId,
+            'course_id': courseId,
+            'amount': amountPaise,
+          }),
+        )
+        .timeout(_timeout);
+
+    final data = _decode(response);
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        data['success'] != true) {
+      throw PaymentException(
+        data['message']?.toString() ??
+            'The payment order could not be created.',
+      );
+    }
+
+    final serverKey = data['key_id']?.toString() ?? '';
+    final configuredKey = PaymentConfig.razorpayKeyId;
+    if (serverKey.isEmpty) {
+      throw const PaymentException(
+        'The payment server did not return its Razorpay Key ID.',
+      );
+    }
+    if (configuredKey.isNotEmpty && configuredKey != serverKey) {
+      throw const PaymentException(
+        'The configured Razorpay key does not match the payment server.',
+      );
+    }
+    final keyId = serverKey;
+    final orderId = data['order_id']?.toString() ?? '';
+    final amount = int.tryParse(data['amount']?.toString() ?? '') ?? 0;
+    final currency = data['currency']?.toString() ?? 'INR';
+
+    if (keyId.isEmpty || orderId.isEmpty || amount <= 0) {
+      throw const PaymentException(
+        'The payment server returned incomplete order details.',
+      );
+    }
+
+    return PaymentOrder(
+      keyId: keyId,
+      orderId: orderId,
+      amount: amount,
+      currency: currency,
+    );
+  }
+
+  Future<void> verifyPayment({
+    required int courseId,
+    required String userId,
+    required String token,
+    required String orderId,
+    required String paymentId,
+    required String signature,
+  }) async {
+    if (paymentId.isEmpty || signature.isEmpty || orderId.isEmpty) {
+      throw const PaymentException(
+        'Payment verification details are incomplete.',
+      );
+    }
+
+    final response = await _client
+        .post(
+          Uri.parse('${ApiConfig.baseUrl}${ApiConfig.paymentStatus}'),
+          headers: await _headers(token),
+          body: jsonEncode({
+            'user_id': userId,
+            'course_id': courseId,
+            'order_id': orderId,
+            'payment_id': paymentId,
+            'signature': signature,
+            'status': 'success',
+          }),
+        )
+        .timeout(_timeout);
+
+    final data = _decode(response);
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        data['success'] != true ||
+        (data.containsKey('verified') && data['verified'] != true)) {
+      throw PaymentException(
+        data['message']?.toString() ??
+            'The payment could not be verified. Course access has not been granted.',
+      );
+    }
+  }
+
+  Future<Map<String, String>> loadSignedInUser() async {
+    final token = await _storage.read(key: 'auth_token') ?? '';
+    final userId = await _storage.read(key: 'user_id') ?? '';
+    final demoSession = await _storage.read(key: 'demo_session') == 'true';
+    if (token.trim().isEmpty || userId.trim().isEmpty || demoSession) {
+      throw const PaymentAuthenticationException();
+    }
+
+    return {
+      'token': token,
+      'userId': userId,
+      'name': await _storage.read(key: 'user_name') ?? '',
+      'email': await _storage.read(key: 'user_email') ?? '',
+      'mobile': await _storage.read(key: 'user_mobile') ?? '',
+    };
+  }
+
+  Map<String, dynamic> _decode(http.Response response) {
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) return decoded;
+    } on FormatException {
+      // Convert invalid JSON into a consistent payment error below.
+    }
+    throw const PaymentException(
+      'The payment server returned an invalid response.',
+    );
+  }
+
+  void close() => _client.close();
+}
+
+class PaymentException implements Exception {
+  const PaymentException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+class PaymentAuthenticationException extends PaymentException {
+  const PaymentAuthenticationException()
+      : super('Please sign in with your registered student account to pay.');
+}

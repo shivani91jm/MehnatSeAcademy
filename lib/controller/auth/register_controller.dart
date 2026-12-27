@@ -39,7 +39,14 @@ class RegisterController extends GetxController {
     final response = await repository.login(login: email, password: password);
     islogin.value = false;
     if (response.isSuccess) {
-      Get.offAllNamed(AppRoutes.main);
+      final arguments = Get.arguments;
+      final returnToPrevious = arguments is Map &&
+          arguments['returnToPrevious'] == true;
+      if (returnToPrevious && Get.key.currentState?.canPop() == true) {
+        Get.back(result: true);
+      } else {
+        Get.offAllNamed(AppRoutes.main);
+      }
     } else {
       errorMessage.value = response.message;
       Get.snackbar('Error', response.message);

@@ -53,6 +53,7 @@ class AuthRepository {
   Future<void> _persist(ApiResponse<LoginResponse> response) async {
     final data = response.data;
     if (!response.isSuccess || data == null) return;
+    await _storage.delete(key: 'demo_session');
     await _storage.write(key: 'auth_token', value: data.token);
     await _storage.write(key: 'user_id', value: data.user.id.toString());
     await _storage.write(key: 'user_name', value: data.user.name);

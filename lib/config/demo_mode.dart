@@ -4,7 +4,10 @@ import 'package:mehnatse_product/models/course/Course.dart';
 /// Development-only sample data. Set enabled=false when switching to production APIs.
 class DemoMode {
   DemoMode._();
-  static const bool enabled = true;
+  static const bool enabled = bool.fromEnvironment(
+    'DEMO_MODE',
+    defaultValue: true,
+  );
   static const storage = FlutterSecureStorage();
 
   static const demoUser = {

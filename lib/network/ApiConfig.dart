@@ -12,15 +12,20 @@ class ApiConfig {
 
   static AppEnvironment get environment =>
       _environmentName.toLowerCase() == 'dev'
-      ? AppEnvironment.dev
-      : AppEnvironment.prod;
+          ? AppEnvironment.dev
+          : AppEnvironment.prod;
 
   static String get baseUrl {
-    if (_apiBaseUrl.isNotEmpty) return _apiBaseUrl;
-    // XAMPP/LAN development API used by the running app unless overridden.
-    return environment == AppEnvironment.dev
-        ? 'http://192.168.1.11/mhnatse/api'
-        : 'http://192.168.1.11/mhnatse/api';
+    final configured = _apiBaseUrl.trim();
+    if (configured.isNotEmpty) {
+      return configured.replaceFirst(RegExp(r'/+$'), '');
+    }
+    if (environment == AppEnvironment.dev) {
+      return 'http://192.168.1.11/mhnatse/api';
+    }
+    throw StateError(
+      'Set API_BASE_URL when building with APP_ENV=prod.',
+    );
   }
 
   static const register = '/auth/register.php';
@@ -32,8 +37,11 @@ class ApiConfig {
   static const livekitUrl = '/livekit/token.php';
   static const startEgressUrl = '/livekit/start_egress.php';
   static const stopEgressUrl = '/livekit/stop_egress.php';
+
   static String get createOrderUrl => '$baseUrl/create_order.php';
-  static const paymnt_status = '/course/payment_status.php';
-  static const coursedetailsUrl = '/course/course_details.php';
-  static const mycourselistUrl = '/course/my_courselist.php';
+  static String get paymentStatusUrl => '$baseUrl$paymentStatus';
+
+  static const paymnt_status = paymentStatus;
+  static const coursedetailsUrl = courseDetailsUrl;
+  static const mycourselistUrl = myCoursesUrl;
 }

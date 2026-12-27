@@ -1,17 +1,16 @@
-import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-
-import 'package:mehnatse_product/models/course/Course.dart';
+import 'package:get/get.dart';
 import 'package:mehnatse_product/config/demo_mode.dart';
-import 'package:mehnatse_product/network/ApiConfig.dart';
-import 'package:mehnatse_product/pages/course/CourseDetailsPage.dart';
+import 'package:mehnatse_product/config/payment_config.dart';
+import 'package:mehnatse_product/models/course/Course.dart';
+import 'package:mehnatse_product/pages/userpurchase_dashborad/my_brached.dart';
+import 'package:mehnatse_product/controller/auth/register_controller.dart';
+import 'package:mehnatse_product/repositories/payment/payment_repository.dart';
+import 'package:mehnatse_product/routes/app_routes.dart';
 import 'package:mehnatse_product/services/RazorpayService.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:web/web.dart' as web;
 
 class PaymentSection extends StatefulWidget {
@@ -24,186 +23,178 @@ class PaymentSection extends StatefulWidget {
 }
 
 class _PaymentSectionState extends State<PaymentSection> {
+  final PaymentRepository _payments = PaymentRepository();
+
   bool acceptedTerms = false;
   bool loading = false;
-
-  // GLOBAL / CLASS LEVEL
   String? orderId;
 
   late final JSFunction _successListener;
   late final JSFunction _failedListener;
+  late final JSFunction _cancelListener;
+
+  double get _gst => widget.product.price * .05;
+  double get _total => widget.product.price + _gst;
+  bool get _demoCheckout => DemoMode.enabled || !PaymentConfig.enabled;
+
   @override
   void initState() {
     super.initState();
-
-    // SUCCESS LISTENER
     _successListener = ((web.Event event) {
-      final customEvent = event as web.CustomEvent;
-
-      final detail = customEvent.detail;
-
-      print("RAZORPAY SUCCESS EVENT");
-      print(detail);
-
-      // Yahan API call karenge
+      final detail = (event as web.CustomEvent).detail;
       _handlePaymentSuccess(detail);
+    }).toJS;
+    _failedListener = ((web.Event event) {
+      final detail = (event as web.CustomEvent).detail;
+      _handlePaymentFailed(detail);
+    }).toJS;
+    _cancelListener = ((web.Event event) {
+      _handlePaymentCancelled();
     }).toJS;
 
     web.window.addEventListener('razorpay_success', _successListener);
-
-    // FAILED LISTENER
-    _failedListener = ((web.Event event) {
-      final customEvent = event as web.CustomEvent;
-
-      final detail = customEvent.detail;
-
-      print("RAZORPAY FAILED EVENT");
-      print(detail);
-
-      _handlePaymentFailed(detail);
-    }).toJS;
-
     web.window.addEventListener('razorpay_failed', _failedListener);
+    web.window.addEventListener('razorpay_cancel', _cancelListener);
   }
 
   @override
   void dispose() {
     web.window.removeEventListener('razorpay_success', _successListener);
-
     web.window.removeEventListener('razorpay_failed', _failedListener);
-
+    web.window.removeEventListener('razorpay_cancel', _cancelListener);
+    _payments.close();
     super.dispose();
   }
 
-  Future<void> _handlePaymentSuccess(JSAny? detail) async {
-    if (DemoMode.enabled) return;
-    print("PAYMENT SUCCESS");
+  Future<Map<String, String>> _requireUser() async {
+    if (_demoCheckout) {
+      throw const PaymentException(
+        'Online payments are disabled in demo builds. Build with DEMO_MODE=false and ENABLE_RAZORPAY=true to enable Razorpay.',
+      );
+    }
+    if (!await Get.find<RegisterController>().repository.isLoggedIn()) {
+      await Get.toNamed(
+        AppRoutes.login,
+        arguments: const {'returnToPrevious': true},
+      );
+    }
+    return _payments.loadSignedInUser();
+  }
 
-    print(detail);
+  Future<void> startPayment() async {
+    if (!acceptedTerms || loading) return;
+    setState(() => loading = true);
+    try {
+      final user = await _requireUser();
+      final expectedAmount = (_total * 100).round();
+      final order = await _payments.createOrder(
+        courseId: widget.product.id,
+        userId: user['userId']!,
+        token: user['token']!,
+        amountPaise: expectedAmount,
+      );
 
-    // detail se payment/order/signature nikalna
-    final jsDetail = detail as JSObject;
-
-    final paymentId = jsDetail
-        .getProperty('payment_id'.toJS)
-        .dartify()
-        ?.toString();
-
-    final signature = jsDetail
-        .getProperty('signature'.toJS)
-        .dartify()
-        ?.toString();
-
-    print("Payment ID: $paymentId");
-    print("Order ID: $orderId");
-    print("Signature: $signature");
-
-    const storage = FlutterSecureStorage();
-    final userid = await storage.read(key: 'user_id');
-
-    final response = await http.post(
-      Uri.parse(ApiConfig.baseUrl + "/course/payment_status.php"),
-
-      headers: {"Content-Type": "application/json"},
-
-      body: jsonEncode({
-        "user_id": userid,
-
-        "course_id": widget.product.id,
-
-        "order_id": orderId,
-
-        "payment_id": paymentId,
-
-        "signature": signature,
-
-        "status": "success",
-      }),
-    );
-
-    print("SERVER RESPONSE");
-    print(response.body);
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-
-      if (data["success"] == true) {
-        print("Payment verified successfully");
-
-        print("Course activated");
-
-        if (!context.mounted) return;
-
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(
-            builder: (context) => CourseDetailsPage(
-              courseId: widget.product.id,
-              userId: int.parse(userid!),
-            ),
-          ),
-          (Route<dynamic> route) => false, // Clears the entire stack
+      if (order.amount != expectedAmount) {
+        throw PaymentException(
+          'The server amount does not match the checkout total. '
+          'Expected ₹${_total.toStringAsFixed(2)}; received '
+          '₹${(order.amount / 100).toStringAsFixed(2)}. Please contact support.',
         );
-      } else {
-        print("Payment verification failed");
       }
+
+      orderId = order.orderId;
+      RazorpayWebService.openCheckout(
+        key: order.keyId,
+        orderId: order.orderId,
+        amount: order.amount,
+        name: user['name']!.isEmpty ? 'Mehnat Se Student' : user['name']!,
+        email: user['email']!,
+        mobile: user['mobile']!,
+      );
+    } catch (error) {
+      _showMessage(error.toString());
+    } finally {
+      if (mounted) setState(() => loading = false);
     }
   }
 
-  Future<void> _handlePaymentFailed(JSAny? detail) async {
-    if (DemoMode.enabled) return;
-    print("PAYMENT FAILED");
+  String _value(JSAny? detail, String key) {
+    if (detail == null) return '';
+    try {
+      return (detail as JSObject)
+              .getProperty(key.toJS)
+              .dartify()
+              ?.toString() ??
+          '';
+    } catch (_) {
+      return '';
+    }
+  }
 
-    final jsDetail = detail as JSObject;
+  Future<void> _handlePaymentSuccess(JSAny? detail) async {
+    if (!mounted || loading) return;
+    setState(() => loading = true);
+    try {
+      final paymentId = _value(detail, 'payment_id');
+      final callbackOrderId = _value(detail, 'order_id');
+      final signature = _value(detail, 'signature');
 
-    final code = jsDetail.getProperty('code'.toJS).dartify()?.toString();
+      if (orderId == null || callbackOrderId != orderId) {
+        throw const PaymentException(
+          'The payment order could not be matched. Course access was not changed.',
+        );
+      }
 
-    final description = jsDetail
-        .getProperty('description'.toJS)
-        .dartify()
-        ?.toString();
+      final user = await _payments.loadSignedInUser();
+      await _payments.verifyPayment(
+        courseId: widget.product.id,
+        userId: user['userId']!,
+        token: user['token']!,
+        orderId: callbackOrderId,
+        paymentId: paymentId,
+        signature: signature,
+      );
 
-    print("Code: $code");
-    print("Description: $description");
+      if (!mounted) return;
+      Get.snackbar(
+        'Payment verified',
+        'Your course enrollment is confirmed.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xffe8f7ee),
+        colorText: const Color(0xff14532d),
+      );
+      Get.offAll(() => const MyCoursesPage());
+    } catch (error) {
+      _showMessage(
+        'Payment was received, but verification is not complete. '
+        'Course access remains locked. ${error.toString()}',
+      );
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
 
-    const storage = FlutterSecureStorage();
-    final userid = await storage.read(key: 'user_id');
-    final response = await http.post(
-      Uri.parse(ApiConfig.baseUrl + "/course/payment_status.php"),
+  void _handlePaymentFailed(JSAny? detail) {
+    final description = _value(detail, 'description');
+    _showMessage(description.isEmpty
+        ? 'Payment failed or was not completed. Please try again.'
+        : 'Payment failed: $description');
+  }
 
-      headers: {"Content-Type": "application/json"},
+  void _handlePaymentCancelled() {
+    _showMessage('Payment was cancelled. No course enrollment was created.');
+  }
 
-      body: jsonEncode({
-        "user_id": userid,
-
-        "course_id": widget.product.id,
-
-        "order_id": orderId,
-
-        "payment_id": "",
-
-        "signature": "",
-
-        "status": "failed",
-
-        "error_code": code,
-
-        "error_description": description,
-      }),
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
     );
-
-    print("FAILED SERVER RESPONSE");
-    print(response.body);
   }
 
   @override
   Widget build(BuildContext context) {
-    final double price = widget.product.price;
-
-    final double gst = price * 0.05;
-
-    final double total = price + gst;
-
+    final price = widget.product.price;
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -218,279 +209,202 @@ class _PaymentSectionState extends State<PaymentSection> {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(26),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-          child: Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withOpacity(.94),
-                  const Color(0xffe7f2ff).withOpacity(.88),
-                ],
-              ),
-              border: Border.all(color: const Color(0xffc5e3ff), width: 1.4),
-              borderRadius: BorderRadius.circular(26),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: const Color(0xffe0efff),
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.lock_rounded, color: Color(0xff086fe8), size: 14),
-                      SizedBox(width: 6),
-                      Text('SECURE CHECKOUT', style: TextStyle(
-                        color: Color(0xff086fe8), fontSize: 10,
-                        fontWeight: FontWeight.w900, letterSpacing: 1,
-                      )),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const Text('Payment summary', style: TextStyle(
-                  color: Color(0xff092b70), fontSize: 21, fontWeight: FontWeight.w900,
-                )),
-                const SizedBox(height: 5),
-                const Text('Review your order before continuing.',
-                  style: TextStyle(color: Color(0xff496481), fontSize: 12)),
-                const SizedBox(height: 20),
-                _summaryRow('Course price', '₹${price.toStringAsFixed(2)}'),
-                _summaryRow('GST (5%)', '₹${gst.toStringAsFixed(2)}'),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 14),
-                  child: Divider(color: Color(0xffc5e3ff)),
-                ),
-                _summaryRow('Total payable', '₹${total.toStringAsFixed(2)}', strong: true),
-                const SizedBox(height: 18),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(.72),
-                    borderRadius: BorderRadius.circular(15),
-                    border: Border.all(color: const Color(0xffd5e8fb)),
-                  ),
-                  child: const Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.verified_user_rounded, color: Color(0xff0875ee), size: 19),
-                      SizedBox(width: 9),
-                      Expanded(child: Text(
-                        'Your payment is processed securely. Course access is activated after server-side payment verification.',
-                        style: TextStyle(color: Color(0xff496481), fontSize: 11, height: 1.45),
-                      )),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  activeColor: const Color(0xff086fe8),
-                  value: acceptedTerms,
-                  onChanged: loading ? null : (value) => setState(() => acceptedTerms = value ?? false),
-                  title: const Text('I agree to the Terms & Conditions',
-                    style: TextStyle(color: Color(0xff092b70), fontSize: 12, fontWeight: FontWeight.w600)),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: ElevatedButton.icon(
-                    onPressed: acceptedTerms && !loading ? (DemoMode.enabled ? _showDemoPaymentNotice : startPayment) : null,
-                    icon: loading
-                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.arrow_forward_rounded, size: 18),
-                    label: Text(DemoMode.enabled ? 'Preview checkout • No charge' : (loading ? 'Preparing secure payment...' : 'Pay ₹${total.toStringAsFixed(2)}')),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xff086fe8),
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: const Color(0xffb8cce3),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-                      textStyle: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Center(child: Text(DemoMode.enabled ? 'DEMO CHECKOUT • No real payment will be taken' : 'Powered by Razorpay • One-time payment',
-                  style: TextStyle(color: Color(0xff71869d), fontSize: 10, fontWeight: FontWeight.w600))),
+        child: Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withOpacity(.94),
+                const Color(0xffe7f2ff).withOpacity(.88),
               ],
             ),
+            border: Border.all(color: const Color(0xffc5e3ff), width: 1.4),
+            borderRadius: BorderRadius.circular(26),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: const Color(0xffe0efff),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.lock_rounded, color: Color(0xff086fe8), size: 14),
+                    SizedBox(width: 6),
+                    Text(
+                      'SECURE CHECKOUT',
+                      style: TextStyle(
+                        color: Color(0xff086fe8),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Payment summary',
+                style: TextStyle(
+                  color: Color(0xff092b70),
+                  fontSize: 21,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 5),
+              const Text(
+                'Review your order before continuing.',
+                style: TextStyle(color: Color(0xff496481), fontSize: 12),
+              ),
+              const SizedBox(height: 20),
+              _summaryRow('Course price', '₹${price.toStringAsFixed(2)}'),
+              _summaryRow('GST (5%)', '₹${_gst.toStringAsFixed(2)}'),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 14),
+                child: Divider(color: Color(0xffc5e3ff)),
+              ),
+              _summaryRow(
+                'Total payable',
+                '₹${_total.toStringAsFixed(2)}',
+                strong: true,
+              ),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(.72),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: const Color(0xffd5e8fb)),
+                ),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.verified_user_rounded,
+                      color: Color(0xff0875ee),
+                      size: 19,
+                    ),
+                    SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        'Course access is activated only after the server verifies the Razorpay payment signature.',
+                        style: TextStyle(
+                          color: Color(0xff496481),
+                          fontSize: 11,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                controlAffinity: ListTileControlAffinity.leading,
+                activeColor: const Color(0xff086fe8),
+                value: acceptedTerms,
+                onChanged: loading
+                    ? null
+                    : (value) => setState(() => acceptedTerms = value ?? false),
+                title: const Text(
+                  'I agree to the Terms & Conditions',
+                  style: TextStyle(
+                    color: Color(0xff092b70),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton.icon(
+                  onPressed: acceptedTerms && !loading ? startPayment : null,
+                  icon: loading
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.arrow_forward_rounded, size: 18),
+                  label: Text(
+                    _demoCheckout
+                        ? 'Payments disabled in demo'
+                        : loading
+                            ? 'Preparing secure payment...'
+                            : 'Pay ₹${_total.toStringAsFixed(2)}',
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xff086fe8),
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: const Color(0xffb8cce3),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    textStyle: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Center(
+                child: Text(
+                  _demoCheckout
+                      ? 'Enable Razorpay with build-time configuration for real checkout.'
+                      : 'Powered by Razorpay • One-time payment',
+                  style: const TextStyle(
+                    color: Color(0xff71869d),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  void _showDemoPaymentNotice() {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Demo checkout only. No payment was initiated and no course purchase was created.')));
-  }
-
-  Future<void> startPayment() async {
-    if (DemoMode.enabled) {
-      _showDemoPaymentNotice();
-      return;
-    }
-    if (!acceptedTerms) {
-      return;
-    }
-
-    setState(() {
-      loading = true;
-    });
-
-    try {
-      // ==========================================
-      // USER + COURSE
-      // ==========================================
-
-      const storage = FlutterSecureStorage();
-      final userId = await storage.read(key: 'user_id');
-      if (userId == null || userId.trim().isEmpty) {
-        throw Exception('Please sign in again before making a payment.');
-      }
-      final int courseId = widget.product.id;
-
-      // ==========================================
-      // CREATE ORDER REQUEST
-      // ==========================================
-
-      final response = await http.post(
-        Uri.parse(ApiConfig.createOrderUrl),
-
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json",
-        },
-
-        body: jsonEncode({"user_id": userId, "course_id": courseId}),
-      );
-
-      debugPrint("Create Order Status: ${response.statusCode}");
-
-      debugPrint("Create Order Response: ${response.body}");
-
-      // ==========================================
-      // SERVER ERROR
-      // ==========================================
-
-      if (response.statusCode != 200) {
-        throw Exception("Server error: ${response.statusCode}");
-      }
-
-      // ==========================================
-      // DECODE RESPONSE
-      // ==========================================
-
-      final Map<String, dynamic> data = jsonDecode(response.body);
-
-      // ==========================================
-      // CHECK SUCCESS
-      // ==========================================
-
-      if (data["success"] != true) {
-        throw Exception(data["message"] ?? "Unable to create Razorpay order");
-      }
-
-      // ==========================================
-      // GET RAZORPAY DATA
-      // ==========================================
-
-      final String key = data["key_id"].toString();
-
-      orderId = data["order_id"].toString();
-
-      final int amount = int.tryParse(data["amount"].toString()) ?? 0;
-
-      // ==========================================
-      // VALIDATE
-      // ==========================================
-
-      if (key.isEmpty) {
-        throw Exception("Razorpay key missing");
-      }
-
-      if (orderId!.isEmpty) {
-        throw Exception("Razorpay order ID missing");
-      }
-
-      if (amount <= 0) {
-        throw Exception("Invalid Razorpay amount");
-      }
-
-      // ==========================================
-      // DEBUG
-      // ==========================================
-
-      debugPrint("Razorpay Key: $key");
-
-      debugPrint("Razorpay Order ID: $orderId");
-
-      debugPrint("Razorpay Amount: $amount");
-
-      // ==========================================
-      // OPEN RAZORPAY
-      // ==========================================
-
-      RazorpayWebService.openCheckout(
-        key: key,
-
-        orderId: orderId!,
-
-        amount: amount,
-
-        name: "MehnatSe User",
-
-        email: "user@example.com",
-
-        mobile: "9999999999",
-      );
-    } catch (e) {
-      debugPrint("Payment Error: $e");
-
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.toString())));
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          loading = false;
-        });
-      }
-    }
-  }
-
-  // ==========================================
-  // PAYMENT ROW
-  // ==========================================
-
   Widget _summaryRow(String title, String value, {bool strong = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
         children: [
-          Expanded(child: Text(title, style: TextStyle(
-            color: strong ? const Color(0xff092b70) : const Color(0xff496481),
-            fontSize: strong ? 14 : 12,
-            fontWeight: strong ? FontWeight.w900 : FontWeight.w600,
-          ))),
-          Text(value, style: TextStyle(
-            color: const Color(0xff092b70),
-            fontSize: strong ? 19 : 13,
-            fontWeight: strong ? FontWeight.w900 : FontWeight.w700,
-          )),
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                color: strong
+                    ? const Color(0xff092b70)
+                    : const Color(0xff496481),
+                fontSize: strong ? 14 : 12,
+                fontWeight: strong ? FontWeight.w900 : FontWeight.w600,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              color: const Color(0xff092b70),
+              fontSize: strong ? 19 : 13,
+              fontWeight: strong ? FontWeight.w900 : FontWeight.w700,
+            ),
+          ),
         ],
       ),
     );
