@@ -11,8 +11,8 @@ class WebsiteFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final mobile = width <= 800;
-    final horizontal = width > 1200 ? 72.0 : width > 800 ? 36.0 : 22.0;
+    final mobile = width < 650;
+    final horizontal = width < 650 ? 16.0 : width < 1050 ? 24.0 : 48.0;
 
     return Container(
       width: double.infinity,
@@ -30,7 +30,7 @@ class WebsiteFooter extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(horizontal, mobile ? 38 : 54, horizontal, 34),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1320),
+                constraints: const BoxConstraints(maxWidth: 1280),
                 child: mobile
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
