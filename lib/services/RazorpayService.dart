@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
@@ -17,14 +18,14 @@ class RazorpayWebService {
       throw StateError('Razorpay Checkout JavaScript function was not loaded.');
     }
 
-    (jsFunction as JSFunction).callAsFunction(
-      null,
-      key.toJS,
-      orderId.toJS,
-      amount.toJS,
-      name.toJS,
-      email.toJS,
-      mobile.toJS,
-    );
+    final payload = jsonEncode({
+      'key': key,
+      'orderId': orderId,
+      'amount': amount,
+      'name': name,
+      'email': email,
+      'mobile': mobile,
+    });
+    (jsFunction as JSFunction).callAsFunction(null, payload.toJS);
   }
 }
