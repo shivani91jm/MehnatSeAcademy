@@ -96,6 +96,104 @@ class PaymentRepository {
     );
   }
 
+  Future<PaymentOrder> createBulkOrder({
+    required List<int> courseIds,
+    required String userId,
+    required String token,
+    required int amountPaise,
+  }) async {
+    if (courseIds.isEmpty || courseIds.any((id) => id <= 0)) {
+      throw const PaymentException('Select at least one valid course.');
+    }
+    final response = await _client
+        .post(
+          Uri.parse(ApiConfig.bulkCreateOrderUrl),
+          headers: await _headers(token),
+          body: jsonEncode({
+            'user_id': userId,
+            'course_ids': courseIds,
+            'amount': amountPaise,
+          }),
+        )
+        .timeout(_timeout);
+
+    final data = _decode(response);
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        data['success'] != true) {
+      throw PaymentException(
+        data['message']?.toString() ??
+            'The bulk payment order could not be created.',
+      );
+    }
+
+    final serverKey = data['key_id']?.toString() ?? '';
+    final configuredKey = PaymentConfig.razorpayKeyId;
+    if (serverKey.isEmpty ||
+        (configuredKey.isNotEmpty && configuredKey != serverKey)) {
+      throw const PaymentException(
+        'The payment server returned an invalid Razorpay Key ID.',
+      );
+    }
+    final orderId = data['order_id']?.toString() ?? '';
+    final amount = int.tryParse(data['amount']?.toString() ?? '') ?? 0;
+    final currency = data['currency']?.toString() ?? 'INR';
+    if (orderId.isEmpty || amount <= 0) {
+      throw const PaymentException(
+        'The bulk payment server returned incomplete order details.',
+      );
+    }
+    return PaymentOrder(
+      keyId: serverKey,
+      orderId: orderId,
+      amount: amount,
+      currency: currency,
+    );
+  }
+
+  Future<void> verifyBulkPayment({
+    required List<int> courseIds,
+    required String userId,
+    required String token,
+    required String orderId,
+    required String paymentId,
+    required String signature,
+  }) async {
+    if (courseIds.isEmpty ||
+        paymentId.isEmpty ||
+        signature.isEmpty ||
+        orderId.isEmpty) {
+      throw const PaymentException(
+        'Bulk payment verification details are incomplete.',
+      );
+    }
+    final response = await _client
+        .post(
+          Uri.parse(ApiConfig.bulkPaymentStatusUrl),
+          headers: await _headers(token),
+          body: jsonEncode({
+            'user_id': userId,
+            'course_ids': courseIds,
+            'order_id': orderId,
+            'payment_id': paymentId,
+            'signature': signature,
+            'status': 'success',
+          }),
+        )
+        .timeout(_timeout);
+
+    final data = _decode(response);
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        data['success'] != true ||
+        (data.containsKey('verified') && data['verified'] != true)) {
+      throw PaymentException(
+        data['message']?.toString() ??
+            'Bulk payment could not be verified. Course access has not been granted.',
+      );
+    }
+  }
+
   Future<void> verifyPayment({
     required int courseId,
     required String userId,
