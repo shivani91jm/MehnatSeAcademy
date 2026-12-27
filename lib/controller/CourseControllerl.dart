@@ -227,34 +227,12 @@ class CourseController extends GetxController {
         liveKitCanPublishData.value = response.data!.canPublishData;
         liveKitCanSubscribe.value = response.data!.canSubscribe;
 
-        print("====================================");
-
-        print("LIVEKIT TOKEN GENERATED");
-
-        print(
-          "Room: "
-          "${response.data!.roomName}",
-        );
-
-        print(
-          "LiveKit URL: "
-          "${response.data!.livekitUrl}",
-        );
-
-        print(
-          "User: "
-          "${response.data!.user?.name}",
-        );
-
-        print("====================================");
       } else {
         liveKitError.value = response.message.isNotEmpty
             ? response.message
             : "Unable to generate LiveKit token";
       }
     } catch (e) {
-      print("generateLiveKitToken Error: $e");
-
       liveKitError.value = "Something went wrong";
     } finally {
       isLiveKitLoading.value = false;
@@ -303,16 +281,6 @@ class CourseController extends GetxController {
       // START EGRESS API
       // ========================================================
 
-      print("====================================");
-
-      print("STARTING RECORDING");
-
-      print("User ID: $userId");
-
-      print("Room Name: $roomName");
-
-      print("====================================");
-
       final response = await repository.startEgress(
         userId: userId,
         roomName: roomName,
@@ -333,29 +301,6 @@ class CourseController extends GetxController {
 
         isRecording.value = true;
 
-        print("====================================");
-
-        print("RECORDING STARTED");
-
-        print("Egress ID: $egressId");
-
-        print(
-          "Room: "
-          "${response.data!.roomName}",
-        );
-
-        print(
-          "Status: "
-          "${response.data!.status}",
-        );
-
-        print(
-          "Recording Path: "
-          "${response.data!.recordingPath}",
-        );
-
-        print("====================================");
-
         return true;
       }
 
@@ -367,15 +312,8 @@ class CourseController extends GetxController {
           ? response.message
           : "Unable to start recording";
 
-      print(
-        "START RECORDING ERROR: "
-        "${egressError.value}",
-      );
-
       return false;
     } catch (e) {
-      print("startRecording Error: $e");
-
       egressError.value = e.toString();
 
       return false;
@@ -416,18 +354,9 @@ class CourseController extends GetxController {
 
       egressError.value = "";
 
-      print("====================================");
-      print("STOPPING RECORDING");
-      print("Egress ID: $egressId");
-      print("====================================");
-
       final response = await repository.stopEgress(egressId: egressId!);
 
       if (response.success) {
-        print("====================================");
-        print("RECORDING STOP REQUEST SUCCESS");
-        print("====================================");
-
         isRecording.value = false;
 
         egressId = null;
@@ -440,14 +369,10 @@ class CourseController extends GetxController {
             ? response.message
             : "Unable to stop recording";
 
-        print("STOP RECORDING ERROR: ${egressError.value}");
-
         return false;
       }
     } catch (e) {
       egressError.value = e.toString();
-
-      print("STOP EGRESS ERROR: $e");
 
       return false;
     } finally {
