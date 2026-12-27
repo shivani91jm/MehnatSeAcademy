@@ -27,6 +27,7 @@ class CartController extends GetxController {
   final RxBool isReady = false.obs;
   final RxBool isCheckingOut = false.obs;
   final RxString couponCode = ''.obs;
+  final RxInt serverDiscountPaise = 0.obs;
   final RxString checkoutMessage = ''.obs;
 
   BulkPaymentGateway? _gateway;
@@ -36,8 +37,8 @@ class CartController extends GetxController {
   int get itemCount => items.length;
   double get subtotal =>
       items.fold<double>(0, (sum, course) => sum + course.price);
-  double get discount => 0;
-  double get taxableAmount => (subtotal - discount).clamp(0, double.infinity);
+  double get discount => serverDiscountPaise.value / 100;
+  double get taxableAmount => (subtotal - discount).clamp(0, double.infinity).toDouble();
   double get taxAmount => taxableAmount * taxRate;
   double get total => taxableAmount + taxAmount;
   int get totalPaise => (total * 100).round();
@@ -109,6 +110,7 @@ class CartController extends GetxController {
   Future<void> clearCart() async {
     items.clear();
     couponCode.value = '';
+    serverDiscountPaise.value = 0;
     await _persist();
   }
 
@@ -118,7 +120,10 @@ class CartController extends GetxController {
     await _persist();
   }
 
-  void setCouponCode(String value) => couponCode.value = value.trim();
+  void setCouponCode(String value) {
+    couponCode.value = value.trim();
+    serverDiscountPaise.value = 0;
+  }
 
   Future<void> browseCourses() async {
     await Get.toNamed(AppRoutes.courses);
@@ -153,9 +158,12 @@ class CartController extends GetxController {
         userId: user['userId']!,
         token: user['token']!,
         amountPaise: expectedAmount,
+        couponCode: couponCode.value,
       );
+      serverDiscountPaise.value = order.discountAmount;
+      final validatedAmount = totalPaise;
 
-      if (order.amount != expectedAmount) {
+      if (order.amount != validatedAmount) {
         throw PaymentException(
           'The server total does not match this cart. Expected ₹${(expectedAmount / 100).toStringAsFixed(2)}, received ₹${(order.amount / 100).toStringAsFixed(2)}. Please refresh the cart or contact support.',
         );
@@ -207,6 +215,7 @@ class CartController extends GetxController {
         signature: signature,
       );
       await _removePurchased(courseIds);
+      isCheckingOut.value = false;
       _showMessage('Payment verified. Your courses are now available in My Courses.');
       Get.offAllNamed(AppRoutes.myCourses);
     } catch (error) {
