@@ -6,7 +6,6 @@ import 'package:mehnatse_product/controller/home_controller.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
-import 'package:mehnatse_product/config/demo_mode.dart';
 
 class AcademyHeader extends GetView<HomeController> {
   const AcademyHeader({super.key});
