@@ -16,6 +16,7 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   String name = '', email = '', mobile = '', userType = 'Student';
   bool loading = true;
+  bool authenticated = false;
 
   @override
   void initState() {
@@ -24,9 +25,11 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _load() async {
-    final profile = await AuthRepository().sessionProfile();
+    final loggedIn = await AuthRepository().isLoggedIn();
+    final profile = loggedIn ? await AuthRepository().sessionProfile() : <String, String?>{};
     if (!mounted) return;
     setState(() {
+      authenticated = loggedIn;
       name = (profile['name']?.trim().isNotEmpty == true) ? profile['name']! : 'Mehnat Se Student';
       email = profile['email'] ?? 'student@mehnatse.com';
       mobile = profile['mobile'] ?? 'Not added';
@@ -49,7 +52,9 @@ class _ProfilePageState extends State<ProfilePage> {
       title: 'My Profile',
       content: loading
           ? const SizedBox(height: 280, child: Center(child: CircularProgressIndicator(color: Color(0xff0875ee))))
-          : Center(
+          : !authenticated
+              ? _guestProfile()
+              : Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1040),
                 child: Column(
@@ -98,6 +103,70 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
     );
   }
+
+  Widget _guestProfile() => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 620),
+      child: _glass(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 86,
+              height: 86,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(colors: [Color(0xff0875ee), Color(0xff54c5ff)]),
+              ),
+              child: const Icon(Icons.person_outline_rounded, color: Colors.white, size: 42),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Welcome to Mehnat Se Academy',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Color(0xff092b70), fontSize: 23, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Sign in or create your free account to access your profile, courses and learning progress.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Color(0xff496481), height: 1.5),
+            ),
+            const SizedBox(height: 22),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () => Get.toNamed(AppRoutes.login),
+                icon: const Icon(Icons.login_rounded),
+                label: const Text('Login'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xff0875ee),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => Get.toNamed(AppRoutes.register),
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+                label: const Text('Create account / Register'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xff0875ee),
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _identity({required bool center}) => Row(
     mainAxisAlignment: center ? MainAxisAlignment.center : MainAxisAlignment.start,
