@@ -1,5 +1,4 @@
 import 'package:get/get.dart';
-import 'package:mehnatse_product/config/demo_mode.dart';
 
 import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/models/course/CourseDetails.dart';
@@ -72,21 +71,19 @@ class CourseController extends GetxController {
   Future<void> getCourses() async {
     isLoading.value = true;
     try {
-      errorMessage.value = "";
+      errorMessage.value = response.message.isNotEmpty ? response.message : "No courses are currently available.";
 
       final response = await repository.getCourses();
-
-      print("rrrrtrtr ${response.data}");
 
       if (response.success && (response.data?.isNotEmpty ?? false)) {
         courses.value = response.data!;
       } else {
         courses.clear();
-        errorMessage.value = "";
+        errorMessage.value = response.message.isNotEmpty ? response.message : "No courses are currently available.";
       }
     } catch (e) {
       courses.clear();
-      errorMessage.value = "";
+      errorMessage.value = "Unable to load courses. Please try again.";
     } finally {
       isLoading.value = false;
     }
@@ -99,14 +96,6 @@ class CourseController extends GetxController {
   final RxList<PurchaseCourses> myCourses = <PurchaseCourses>[].obs;
 
   Future<void> getMyCourses() async {
-    if (DemoMode.enabled) {
-      // Demo catalog examples must never be represented as paid enrollments.
-      myCourses.clear();
-      errorMessage.value = '';
-      isLoading.value = false;
-      return;
-    }
-
     try {
       const storage = FlutterSecureStorage();
       final userid = await storage.read(key: 'user_id');
