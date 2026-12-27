@@ -4,15 +4,28 @@ import 'package:media_kit/media_kit.dart';
 import 'package:mehnatse_product/binding/AuthBinding.dart';
 import 'package:mehnatse_product/controller/auth/LoginController.dart';
 import 'package:mehnatse_product/controller/home_controller.dart';
+import 'package:mehnatse_product/controller/app_theme_controller.dart';
 import 'package:mehnatse_product/core/AppTheme.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
 import 'package:mehnatse_product/routes/app_pages.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
   Get.put(LoginController(repository: AuthRepository()), permanent: true);
+  final preferences = await SharedPreferences.getInstance();
+  final savedAppearance = preferences.getString('appearance_mode');
+  final initialMode = savedAppearance == 'dark'
+      ? ThemeMode.dark
+      : savedAppearance == 'light'
+          ? ThemeMode.light
+          : ThemeMode.system;
+  Get.put(
+    AppThemeController(preferences, initialMode: initialMode),
+    permanent: true,
+  );
   runApp(const MyApp());
 }
 
@@ -21,7 +34,7 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
+    return Obx(() => GetMaterialApp(
       debugShowCheckedModeBanner: false,
       initialBinding: AuthBinding(),
       initialRoute: AppRoutes.root,
@@ -34,7 +47,7 @@ class MyApp extends StatelessWidget {
       title: 'Mehnat Se Academy',
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
-    );
+      themeMode: Get.find<AppThemeController>().themeMode.value,
+    ));
   }
 }
