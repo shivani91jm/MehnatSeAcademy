@@ -95,7 +95,7 @@ class _ProfileSettingsPageState extends State<ProfileSettingsPage> {
 
   Widget _field(String label, TextEditingController controller, IconData icon) => TextField(
     controller: controller,
-    decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon, color: const Color(0xff0875ee)), filled: true, fillColor: Colors.white.withOpacity(.8), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xffc5e3ff))),
+    decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon, color: const Color(0xff0875ee)), filled: true, fillColor: Colors.white.withOpacity(.8), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xffc5e3ff)))),
   );
 
   Widget _panel({required Widget child}) => ClipRRect(
