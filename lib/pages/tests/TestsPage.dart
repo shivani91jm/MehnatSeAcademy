@@ -97,6 +97,22 @@ class _TestsPageState extends State<TestsPage> {
                   ),
                 ],
               ),
+              const SizedBox(height: 30),
+              _SectionHeading(
+                eyebrow: 'YOUR PREPARATION TOOLKIT',
+                title: 'A smarter way to prepare',
+                subtitle: 'Practice consistently, understand your progress and build exam-day confidence.',
+              ),
+              const SizedBox(height: 16),
+              const Wrap(
+                spacing: 14,
+                runSpacing: 14,
+                children: [
+                  _PrepInfoCard(icon: Icons.menu_book_rounded, title: 'Concept clarity', detail: 'Strengthen fundamentals with focused question sets.'),
+                  _PrepInfoCard(icon: Icons.speed_rounded, title: 'Time management', detail: 'Build accuracy while practising against the clock.'),
+                  _PrepInfoCard(icon: Icons.analytics_rounded, title: 'Review & improve', detail: 'Learn from every attempt and revisit weak topics.'),
+                ],
+              ),
               const SizedBox(height: 34),
               _SectionHeading(
                 eyebrow: 'TRY IT NOW',
@@ -301,6 +317,39 @@ class _MiniFeature extends StatelessWidget {
         const SizedBox(width: 6),
         Text(label, style: const TextStyle(color: Color(0xff092b70), fontSize: 11, fontWeight: FontWeight.w700)),
       ]),
+    );
+  }
+}
+
+class _PrepInfoCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String detail;
+  const _PrepInfoCard({required this.icon, required this.title, required this.detail});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 290,
+      child: _HomeGlassSurface(
+        padding: const EdgeInsets.all(18),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            width: 42, height: 42,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xff092b70), Color(0xff086fe8)]),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(icon, color: Colors.white, size: 21),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xff092b70), fontSize: 14, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 5),
+            Text(detail, style: const TextStyle(color: Color(0xff496481), fontSize: 11, height: 1.45)),
+          ])),
+        ]),
+      ),
     );
   }
 }
