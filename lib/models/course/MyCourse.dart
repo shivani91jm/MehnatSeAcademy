@@ -28,9 +28,47 @@ class MyCourse {
     }
     return data;
   }
+
+  /// A course is shown in My Courses only when the purchases API explicitly
+  /// confirms payment or an active enrollment. A generic catalog row or cart
+  /// snapshot cannot satisfy this check.
+  bool get isVerifiedPurchase {
+    if (isPurchased == true) return true;
+    const paidStatuses = {'paid', 'completed', 'success'};
+    const activeEnrollmentStatuses = {
+      'active',
+      'enrolled',
+      'completed',
+      'verified',
+      'purchased',
+    };
+    final payment = _normalizedStatus(paymentStatus);
+    final enrollment = _normalizedStatus(enrollmentStatus);
+    final purchase = _normalizedStatus(purchaseStatus);
+    return paidStatuses.contains(payment) ||
+        activeEnrollmentStatuses.contains(enrollment) ||
+        activeEnrollmentStatuses.contains(purchase);
+  }
 }
 
-int? _asInt(dynamic value) => value is num ? value.toInt() : int.tryParse(value?.toString() ?? '');
+int? _asInt(dynamic value) =>
+    value is num ? value.toInt() : int.tryParse(value?.toString() ?? '');
+
+bool? _asBool(dynamic value) {
+  if (value is bool) return value;
+  if (value is num) return value == 1;
+  final normalized = value?.toString().trim().toLowerCase();
+  if (normalized == '1' || normalized == 'true' || normalized == 'yes') {
+    return true;
+  }
+  if (normalized == '0' || normalized == 'false' || normalized == 'no') {
+    return false;
+  }
+  return null;
+}
+
+String _normalizedStatus(String? value) =>
+    (value ?? '').trim().toLowerCase().replaceAll(RegExp(r'[\\s-]+'), '_');
 
 class PurchaseCourses {
   int? id;
@@ -39,6 +77,9 @@ class PurchaseCourses {
   String? image;
   int? price;
   String? purchaseStatus;
+  String? paymentStatus;
+  String? enrollmentStatus;
+  bool? isPurchased;
   String? purchasedAt;
   String? startAt;
   String? expiresAt;
@@ -60,6 +101,9 @@ class PurchaseCourses {
         this.image,
         this.price,
         this.purchaseStatus,
+        this.paymentStatus,
+        this.enrollmentStatus,
+        this.isPurchased,
         this.purchasedAt,
         this.startAt,
         this.expiresAt,
@@ -75,17 +119,20 @@ class PurchaseCourses {
       });
 
   PurchaseCourses.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
+    id = _asInt(json['id'] ?? json['course_id']);
     title = json['title'];
     description = json['description'];
     image = json['image'];
     price = json['price'];
-    purchaseStatus = json['purchase_status'];
-    purchasedAt = json['purchased_at'];
+    purchaseStatus = (json['purchase_status'] ?? json['status'])?.toString();
+    paymentStatus = (json['payment_status'] ?? json['paymentStatus'])?.toString();
+    enrollmentStatus = (json['enrollment_status'] ?? json['enrollmentStatus'])?.toString();
+    isPurchased = _asBool(json['is_purchased'] ?? json['isPurchased']);
+    purchasedAt = (json['purchased_at'] ?? json['purchase_date'])?.toString();
     startAt = json['start_at'];
     expiresAt = json['expires_at'];
-    enrolled = json['enrolled'];
-    expired = json['expired'];
+    enrolled = _asBool(json['enrolled'] ?? json['is_enrolled']);
+    expired = _asBool(json['expired']);
     remainingDays = json['remaining_days'];
     remainingSeconds = json['remaining_seconds'];
     final rawProgress = json['completion_percentage'] ??
@@ -111,6 +158,9 @@ class PurchaseCourses {
     data['image'] = this.image;
     data['price'] = this.price;
     data['purchase_status'] = this.purchaseStatus;
+    data['payment_status'] = this.paymentStatus;
+    data['enrollment_status'] = this.enrollmentStatus;
+    data['is_purchased'] = this.isPurchased;
     data['purchased_at'] = this.purchasedAt;
     data['start_at'] = this.startAt;
     data['expires_at'] = this.expiresAt;
