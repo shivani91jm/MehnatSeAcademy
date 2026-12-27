@@ -70,13 +70,14 @@ class _PaymentSectionState extends State<PaymentSection> {
 
     try {
       final user = await _requireUser();
+      final expectedAmount = (_total * 100).round();
       final order = await _payments.createOrder(
         courseId: widget.product.id,
         userId: user['userId']!,
         token: user['token']!,
+        amountPaise: expectedAmount,
       );
 
-      final expectedAmount = (_total * 100).round();
       if (order.amount != expectedAmount) {
         throw PaymentException(
           'The server amount does not match the checkout total. '
