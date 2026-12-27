@@ -8,6 +8,8 @@ import 'package:get/get.dart';
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
 import 'package:mehnatse_product/controller/home_controller.dart';
 import 'package:mehnatse_product/controller/cart_controller.dart';
+import 'package:mehnatse_product/controller/my_courses_controller.dart';
+import 'package:mehnatse_product/routes/app_routes.dart';
 import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/core/url_launcher_helper.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
@@ -1127,10 +1129,17 @@ class _DynamicCourseCardState extends State<_DynamicCourseCard> {
                         width: double.infinity,
                         child: Obx(() {
                           final cart = Get.find<CartController>();
-                          final added = cart.containsCourse(c.id as int);
+                          final purchases = Get.find<MyCoursesController>();
+                          final courseId = int.tryParse('${c.id ?? 0}') ?? 0;
+                          final purchased = purchases.purchasedCourseIds.contains(courseId);
+                          final added = cart.containsCourse(courseId);
                           return ElevatedButton.icon(
                             onPressed: () {
-                              if (c is Course) {
+                              if (purchased) {
+                                Get.toNamed(AppRoutes.myCourses);
+                              } else if (added) {
+                                Get.toNamed(AppRoutes.checkout);
+                              } else if (c is Course) {
                                 cart.addCourseAndCheckout(c);
                               } else {
                                 Get.snackbar('Course unavailable',
@@ -1138,13 +1147,19 @@ class _DynamicCourseCardState extends State<_DynamicCourseCard> {
                               }
                             },
                             icon: Icon(
-                              added ? Icons.shopping_cart_checkout_rounded : Icons.bolt_rounded,
+                              purchased
+                                  ? Icons.verified_rounded
+                                  : added
+                                      ? Icons.shopping_cart_checkout_rounded
+                                      : Icons.bolt_rounded,
                               size: 18,
                             ),
                             label: Text(
-                              added
-                                  ? 'Added to Cart • Go to Checkout'
-                                  : 'Enroll Now',
+                              purchased
+                                  ? 'Go to Course'
+                                  : added
+                                      ? 'Added to Cart • Go to Checkout'
+                                      : 'Enroll Now',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 12.5),

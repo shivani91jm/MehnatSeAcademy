@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/pages/course/CoursePageShell.dart';
-import 'package:mehnatse_product/pages/userpurchase_dashborad/my_brached.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
+import 'package:mehnatse_product/controller/my_courses_controller.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -49,6 +49,9 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _logout() async {
     await AuthRepository().clearSession();
+    if (Get.isRegistered<MyCoursesController>()) {
+      Get.find<MyCoursesController>().clearPurchasedState();
+    }
     if (!mounted) return;
     Get.offAllNamed(AppRoutes.home);
   }
@@ -241,7 +244,7 @@ class _ProfilePageState extends State<ProfilePage> {
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _sectionTitle(Icons.auto_stories_outlined, 'Learning space', 'Continue your preparation'),
       const SizedBox(height: 17),
-      _actionTile(Icons.menu_book_rounded, 'My courses', 'View your enrolled courses', () => Get.to(() => const MyCoursesPage())),
+      _actionTile(Icons.menu_book_rounded, 'My courses', 'View your enrolled courses', () => Get.toNamed(AppRoutes.myCourses)),
       const Divider(height: 20, color: Color(0xffe3effc)),
       _actionTile(Icons.tune_rounded, 'Profile settings', 'Update your personal details', () => Get.toNamed(AppRoutes.profileSettings)),
     ]),

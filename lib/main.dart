@@ -6,6 +6,7 @@ import 'package:mehnatse_product/controller/auth/LoginController.dart';
 import 'package:mehnatse_product/controller/home_controller.dart';
 import 'package:mehnatse_product/controller/app_theme_controller.dart';
 import 'package:mehnatse_product/controller/cart_controller.dart';
+import 'package:mehnatse_product/controller/my_courses_controller.dart';
 import 'package:mehnatse_product/core/AppTheme.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
 import 'package:mehnatse_product/routes/app_pages.dart';
@@ -17,6 +18,7 @@ Future<void> main() async {
   MediaKit.ensureInitialized();
   Get.put(LoginController(repository: AuthRepository()), permanent: true);
   Get.put(CartController(), permanent: true);
+  Get.put(MyCoursesController(), permanent: true);
   final preferences = await SharedPreferences.getInstance();
   final savedAppearance = preferences.getString('appearance_mode');
   final initialMode = savedAppearance == 'dark'

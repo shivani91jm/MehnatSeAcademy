@@ -170,14 +170,13 @@ class MyCoursesView extends GetView<MyCoursesController> {
     final isExpired = course.expired == true;
     final instructor = (course.teacherName ?? '').trim();
     final batch = (course.batchName ?? '').trim();
-    final apiStatus = (course.purchaseStatus ?? '').trim().toUpperCase();
-    final status = isExpired
-        ? 'EXPIRED'
-        : isCompleted
-            ? 'COMPLETED'
-            : apiStatus.isEmpty
-                ? 'ENROLLED'
-                : apiStatus;
+    final purchasedAt = (course.purchasedAt ?? '').trim();
+    final expiresAt = (course.expiresAt ?? '').trim();
+    final validity = expiresAt.isNotEmpty
+        ? 'Valid until $expiresAt'
+        : course.remainingDays != null
+            ? '${course.remainingDays} days remaining'
+            : '';
 
     return Container(
       decoration: BoxDecoration(
@@ -207,12 +206,8 @@ class MyCoursesView extends GetView<MyCoursesController> {
                   top: 12,
                   left: 12,
                   child: _statusPill(
-                    isExpired ? 'EXPIRED' : status,
-                    isExpired
-                        ? const Color(0xffb42318)
-                        : isCompleted
-                            ? const Color(0xff087443)
-                            : const Color(0xff087443),
+                    'PURCHASED',
+                    const Color(0xff087443),
                   ),
                 ),
               ],
@@ -234,6 +229,20 @@ class MyCoursesView extends GetView<MyCoursesController> {
                         fontWeight: FontWeight.w900,
                       ),
                     ),
+                    const SizedBox(height: 7),
+                    if (purchasedAt.isNotEmpty || validity.isNotEmpty) ...[
+                      const SizedBox(height: 7),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: [
+                          if (purchasedAt.isNotEmpty)
+                            _courseMeta(Icons.verified_outlined, 'Purchased $purchasedAt'),
+                          if (validity.isNotEmpty)
+                            _courseMeta(Icons.schedule_rounded, validity),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 7),
                     Row(
                       children: [
@@ -342,6 +351,27 @@ class MyCoursesView extends GetView<MyCoursesController> {
     );
   }
 
+  Widget _courseMeta(IconData icon, String value) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: _muted),
+          const SizedBox(width: 4),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 190),
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: _muted,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      );
+
   Widget _courseImage(String? image) {
     final source = (image ?? '').trim();
     if (source.isEmpty) return _imageFallback();
@@ -440,7 +470,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
 
   Widget _emptyState(BuildContext context) => _statePanel(
         icon: Icons.menu_book_outlined,
-        title: "You haven't enrolled in any courses yet",
+        title: "You haven't purchased any courses yet",
         message: 'Explore the course library and choose a learning path to get started.',
         actionText: 'Explore Courses',
         onPressed: () => Get.toNamed(AppRoutes.courses),
