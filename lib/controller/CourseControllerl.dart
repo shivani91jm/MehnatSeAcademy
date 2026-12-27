@@ -156,20 +156,6 @@ class CourseController extends GetxController {
     required int courseId,
     required int userId,
   }) async {
-    if (DemoMode.enabled) {
-      final course = DemoMode.courses.firstWhere((c) => c.id == courseId, orElse: () => DemoMode.courses.first);
-      courseDetails.value = CourseDetailsResponse(success: true, course: CourseDetails(
-        id: course.id, title: course.title, description: course.fullDescription,
-        thumbnail: course.image, price: course.price, enrolled: true, expired: false,
-        sections: [
-          CourseSection(id: 1, title: 'Getting Started', lectures: [Lecture(id: 1, title: 'Welcome to the course', duration: 480, completed: true, videoUrl: ''), Lecture(id: 2, title: 'Core concepts and roadmap', duration: 900, completed: false, videoUrl: '')]),
-          CourseSection(id: 2, title: 'Practice and Revision', lectures: [Lecture(id: 3, title: 'Guided practice session', duration: 1200, completed: false, videoUrl: '')]),
-        ],
-      ));
-      isLoadingDetials.value = false;
-      errordetailMessage.value = '';
-      return;
-    }
     try {
       isLoadingDetials.value = true;
 
