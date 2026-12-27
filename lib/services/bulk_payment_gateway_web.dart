@@ -28,6 +28,7 @@ class BulkPaymentGateway {
       final paymentId = _value(detail, 'payment_id');
       final orderId = _value(detail, 'order_id');
       final signature = _value(detail, 'signature');
+      _detachListeners();
       if (orderId != _expectedOrderId) {
         _onFailure('Payment order mismatch. Your cart remains saved.');
         return;
@@ -37,6 +38,7 @@ class BulkPaymentGateway {
     _failureListener = ((web.Event event) {
       final detail = (event as web.CustomEvent).detail;
       final message = _value(detail, 'description');
+      _detachListeners();
       _onFailure(message.isEmpty
           ? 'Payment failed or was cancelled. Your cart remains saved.'
           : 'Payment failed: $message');
@@ -69,8 +71,10 @@ class BulkPaymentGateway {
     }
   }
 
-  void dispose() {
+  void _detachListeners() {
     web.window.removeEventListener('razorpay_bulk_success', _successListener);
     web.window.removeEventListener('razorpay_bulk_failed', _failureListener);
   }
+
+  void dispose() => _detachListeners();
 }
