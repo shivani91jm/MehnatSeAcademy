@@ -13,7 +13,8 @@ import 'package:mehnatse_product/core/ContantStrngs.dart';
 import 'package:mehnatse_product/core/widget/app_logo.dart';
 import 'package:mehnatse_product/pages/RgisterPage.dart';
 
-import '../pages/userpurchase_dashborad/my_brached.dart' show MyCoursesPage;
+import 'package:mehnatse_product/controller/my_courses_controller.dart';
+import 'package:mehnatse_product/routes/app_routes.dart';
 
 class ResponsiveNavbar extends StatefulWidget {
   const ResponsiveNavbar({super.key});
@@ -51,6 +52,9 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
 
     if (!mounted) return;
 
+    if (Get.isRegistered<MyCoursesController>()) {
+      Get.find<MyCoursesController>().clearPurchasedState();
+    }
     setState(() {
       token = null;
       userName = '';
@@ -423,17 +427,7 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
     );
   }
 
-  void _openMyCourse() async {
-    const storage = FlutterSecureStorage();
-    final userid = await storage.read(key: "user_id");
-
-    if (userid != null && userid.isNotEmpty) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => MyCoursesPage()),
-      );
-    } else {
-      Get.snackbar("Login or Register", "Please login or registration");
-    }
+  void _openMyCourse() {
+    Get.toNamed(AppRoutes.myCourses);
   }
 }
