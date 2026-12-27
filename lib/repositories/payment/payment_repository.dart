@@ -65,14 +65,17 @@ class PaymentRepository {
 
     final serverKey = data['key_id']?.toString() ?? '';
     final configuredKey = PaymentConfig.razorpayKeyId;
-    if (configuredKey.isNotEmpty &&
-        serverKey.isNotEmpty &&
-        configuredKey != serverKey) {
+    if (serverKey.isEmpty) {
+      throw const PaymentException(
+        'The payment server did not return its Razorpay Key ID.',
+      );
+    }
+    if (configuredKey.isNotEmpty && configuredKey != serverKey) {
       throw const PaymentException(
         'The configured Razorpay key does not match the payment server.',
       );
     }
-    final keyId = configuredKey.isNotEmpty ? configuredKey : serverKey;
+    final keyId = serverKey;
     final orderId = data['order_id']?.toString() ?? '';
     final amount = int.tryParse(data['amount']?.toString() ?? '') ?? 0;
     final currency = data['currency']?.toString() ?? 'INR';
