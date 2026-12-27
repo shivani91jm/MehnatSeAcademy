@@ -39,8 +39,9 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
       status = '';
     });
 
-    await Get.find<CourseController>().getCourses();
-    final courses = Get.find<CourseController>().courses;
+    final courseController = Get.find<CourseController>();
+    await courseController.getCourses();
+    final courses = courseController.courses;
     final liveCourses = courses
         .where((course) =>
             course.isLive && (course.activeRoom?.trim().isNotEmpty ?? false))
@@ -51,7 +52,9 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
       setState(() {
         active = false;
         checking = false;
-        status = 'No live classes available';
+        status = courseController.errorMessage.value.isNotEmpty
+            ? courseController.errorMessage.value
+            : 'No live classes available';
       });
       return;
     }
