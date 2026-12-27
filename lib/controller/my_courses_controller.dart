@@ -137,6 +137,13 @@ class MyCoursesController extends GetxController {
 
   Future<void> refreshCourses() => loadCourses();
 
+  void clearPurchasedState() {
+    enrolledCourses.clear();
+    purchasedCourseIds.clear();
+    userId.value = 0;
+    isAuthenticated.value = false;
+  }
+
   Future<void> _removePurchasedFromCart() async {
     if (!Get.isRegistered<CartController>()) return;
     await Get.find<CartController>()
