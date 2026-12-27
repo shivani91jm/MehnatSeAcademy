@@ -8,7 +8,7 @@ class MyCourse {
 
   MyCourse.fromJson(Map<String, dynamic> json) {
     success = json['success'];
-    userId = json['user_id'];
+    userId = _asInt(json['user_id']);
     totalCourses = json['total_courses'];
     if (json['courses'] != null) {
       courses = <PurchaseCourses>[];
