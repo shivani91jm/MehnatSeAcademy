@@ -114,11 +114,7 @@ class CourseController extends GetxController {
         userId: int.parse(userid),
       );
 
-      if (response.success && response.data != null) {
-        print(
-          "My Course Response: "
-          "${response.data}",
-        );
+      if (response.success && response.data != null && response.data!.userId == int.parse(userid)) {
 
         myCourses.clear();
 
@@ -134,11 +130,9 @@ class CourseController extends GetxController {
             : "No purchased courses found";
       }
     } catch (e) {
-      print("getMyCourses Error: $e");
-
       myCourses.clear();
 
-      errorMessage.value = "Something went wrong";
+      errorMessage.value = "Unable to load purchased courses: $e";
     } finally {
       isLoading.value = false;
     }
