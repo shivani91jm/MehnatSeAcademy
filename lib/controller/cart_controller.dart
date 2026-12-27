@@ -111,7 +111,6 @@ class CartController extends GetxController {
     items.clear();
     couponCode.value = '';
     serverDiscountPaise.value = 0;
-    serverDiscountPaise.value = 0;
     await _persist();
   }
 
