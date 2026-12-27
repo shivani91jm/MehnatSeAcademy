@@ -30,6 +30,8 @@ class MyCourse {
   }
 }
 
+int? _asInt(dynamic value) => value is num ? value.toInt() : int.tryParse(value?.toString() ?? '');
+
 class PurchaseCourses {
   int? id;
   String? title;
@@ -47,6 +49,8 @@ class PurchaseCourses {
   int? completionPercentage;
   String? teacherName;
   String? batchName;
+  int? completedLectures;
+  int? totalLectures;
 
 
   PurchaseCourses(
@@ -66,6 +70,8 @@ class PurchaseCourses {
         this.completionPercentage,
         this.teacherName,
         this.batchName,
+        this.completedLectures,
+        this.totalLectures,
       });
 
   PurchaseCourses.fromJson(Map<String, dynamic> json) {
@@ -93,6 +99,8 @@ class PurchaseCourses {
             json['teacher'])
         ?.toString();
     batchName = (json['batch_name'] ?? json['batch'])?.toString();
+    completedLectures = _asInt(json['completed_lectures']);
+    totalLectures = _asInt(json['total_lectures']);
   }
 
   Map<String, dynamic> toJson() {
@@ -113,6 +121,8 @@ class PurchaseCourses {
     data['completion_percentage'] = this.completionPercentage;
     data['teacher_name'] = this.teacherName;
     data['batch_name'] = this.batchName;
+    data['completed_lectures'] = this.completedLectures;
+    data['total_lectures'] = this.totalLectures;
 
     return data;
   }
