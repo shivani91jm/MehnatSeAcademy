@@ -122,6 +122,11 @@
       });
       checkout.open();
     }
+
+    // Keep the checkout entry points explicitly attached to window. Flutter
+    // Web resolves these by their stable JS property names in release builds.
+    window.openRazorpayCheckout = openRazorpayCheckout;
+    window.openRazorpayBulkCheckout = openRazorpayBulkCheckout;
   </script>
 </head>
 <body>
