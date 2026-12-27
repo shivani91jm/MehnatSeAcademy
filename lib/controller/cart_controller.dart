@@ -270,8 +270,11 @@ class CartController extends GetxController {
     couponCode.value = '';
     serverDiscountPaise.value = 0;
     final prefs = await SharedPreferences.getInstance();
-    if (_activeUserId != null) await prefs.remove(_storageKeyFor(_activeUserId!)!);
-    await prefs.remove(_legacyStorageKey);
+    for (final key in prefs.getKeys()) {
+      if (key == _legacyStorageKey || key.startsWith(_cartKeyPrefix)) {
+        await prefs.remove(key);
+      }
+    }
     _activeUserId = null;
     isReady.value = true;
   }
