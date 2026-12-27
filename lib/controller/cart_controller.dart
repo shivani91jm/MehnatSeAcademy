@@ -1,0 +1,263 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:mehnatse_product/config/demo_mode.dart';
+import 'package:mehnatse_product/config/payment_config.dart';
+import 'package:mehnatse_product/models/course/Course.dart';
+import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
+import 'package:mehnatse_product/repositories/payment/payment_repository.dart';
+import 'package:mehnatse_product/routes/app_routes.dart';
+import 'package:mehnatse_product/services/bulk_payment_gateway.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class CartController extends GetxController {
+  CartController({
+    AuthRepository? authRepository,
+    PaymentRepository? paymentRepository,
+  })  : _auth = authRepository ?? AuthRepository(),
+        _payments = paymentRepository ?? PaymentRepository();
+
+  static const _storageKey = 'mehnatse_cart_v1';
+  static const double taxRate = .05;
+
+  final AuthRepository _auth;
+  final PaymentRepository _payments;
+  final RxList<Course> items = <Course>[].obs;
+  final RxBool isReady = false.obs;
+  final RxBool isCheckingOut = false.obs;
+  final RxString couponCode = ''.obs;
+  final RxString checkoutMessage = ''.obs;
+
+  BulkPaymentGateway? _gateway;
+  bool _verificationInProgress = false;
+  Future<void>? _restoreFuture;
+
+  int get itemCount => items.length;
+  double get subtotal =>
+      items.fold<double>(0, (sum, course) => sum + course.price);
+  double get discount => 0;
+  double get taxableAmount => (subtotal - discount).clamp(0, double.infinity);
+  double get taxAmount => taxableAmount * taxRate;
+  double get total => taxableAmount + taxAmount;
+  int get totalPaise => (total * 100).round();
+  bool containsCourse(int courseId) =>
+      items.any((course) => course.id == courseId);
+
+  @override
+  void onInit() {
+    super.onInit();
+    _restoreFuture = restoreCart();
+  }
+
+  Future<void> restoreCart() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_storageKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return;
+      final restored = decoded
+          .whereType<Map>()
+          .map((entry) => Course.fromJson(Map<String, dynamic>.from(entry)))
+          .where((course) => course.id > 0)
+          .toList();
+      items.assignAll(restored);
+    } catch (_) {
+      checkoutMessage.value = 'Your saved cart could not be restored.';
+    } finally {
+      isReady.value = true;
+    }
+  }
+
+  Future<void> _ready() async {
+    if (!isReady.value) {
+      await (_restoreFuture ??= restoreCart());
+    }
+  }
+
+  Future<void> addCourse(Course course) async {
+    await _ready();
+    if (course.id <= 0) {
+      throw ArgumentError.value(course.id, 'course.id', 'Invalid course ID');
+    }
+    if (!containsCourse(course.id)) {
+      items.add(course);
+      await _persist();
+    }
+  }
+
+  Future<void> addCourseAndCheckout(Course course) async {
+    try {
+      await addCourse(course);
+      Get.toNamed(AppRoutes.checkout);
+    } catch (error) {
+      Get.snackbar(
+        'Could not add course',
+        error.toString(),
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    }
+  }
+
+  Future<void> removeCourse(int courseId) async {
+    await _ready();
+    items.removeWhere((course) => course.id == courseId);
+    await _persist();
+  }
+
+  Future<void> clearCart() async {
+    items.clear();
+    couponCode.value = '';
+    await _persist();
+  }
+
+  Future<void> _removePurchased(Iterable<int> courseIds) async {
+    final purchased = courseIds.toSet();
+    items.removeWhere((course) => purchased.contains(course.id));
+    await _persist();
+  }
+
+  void setCouponCode(String value) => couponCode.value = value.trim();
+
+  Future<void> browseCourses() async {
+    await Get.toNamed(AppRoutes.courses);
+  }
+
+  Future<void> startBulkCheckout() async {
+    await _ready();
+    if (items.isEmpty || isCheckingOut.value) return;
+
+    if (DemoMode.enabled || !PaymentConfig.enabled) {
+      _showMessage(
+        'Online payments are disabled in this demo build. Your cart is saved; no payment has been attempted.',
+      );
+      return;
+    }
+
+    isCheckingOut.value = true;
+    checkoutMessage.value = '';
+    try {
+      if (!await _auth.isLoggedIn()) {
+        await Get.toNamed(
+          AppRoutes.login,
+          arguments: const {'returnToPrevious': true},
+        );
+      }
+
+      final user = await _payments.loadSignedInUser();
+      final courseIds = items.map((course) => course.id).toList(growable: false);
+      final expectedAmount = totalPaise;
+      final order = await _payments.createBulkOrder(
+        courseIds: courseIds,
+        userId: user['userId']!,
+        token: user['token']!,
+        amountPaise: expectedAmount,
+      );
+
+      if (order.amount != expectedAmount) {
+        throw PaymentException(
+          'The server total does not match this cart. Expected ₹${(expectedAmount / 100).toStringAsFixed(2)}, received ₹${(order.amount / 100).toStringAsFixed(2)}. Please refresh the cart or contact support.',
+        );
+      }
+
+      _gateway?.dispose();
+      _gateway = BulkPaymentGateway();
+      _gateway!.open(
+        order: order,
+        name: user['name']!.isEmpty ? 'Mehnat Se Student' : user['name']!,
+        email: user['email']!,
+        mobile: user['mobile']!,
+        onSuccess: (paymentId, orderId, signature) {
+          _verifyBulkPayment(
+            courseIds: courseIds,
+            user: user,
+            paymentId: paymentId,
+            orderId: orderId,
+            signature: signature,
+          );
+        },
+        onFailure: (message) {
+          isCheckingOut.value = false;
+          _showMessage(message);
+        },
+      );
+    } catch (error) {
+      isCheckingOut.value = false;
+      _showMessage(error.toString());
+    }
+  }
+
+  Future<void> _verifyBulkPayment({
+    required List<int> courseIds,
+    required Map<String, String> user,
+    required String paymentId,
+    required String orderId,
+    required String signature,
+  }) async {
+    if (_verificationInProgress) return;
+    _verificationInProgress = true;
+    try {
+      await _payments.verifyBulkPayment(
+        courseIds: courseIds,
+        userId: user['userId']!,
+        token: user['token']!,
+        orderId: orderId,
+        paymentId: paymentId,
+        signature: signature,
+      );
+      await _removePurchased(courseIds);
+      _showMessage('Payment verified. Your courses are now available in My Courses.');
+      Get.offAllNamed(AppRoutes.myCourses);
+    } catch (error) {
+      isCheckingOut.value = false;
+      _showMessage(
+        'Payment was received, but verification is not complete. Course access remains locked and your cart is saved. ${error.toString()}',
+      );
+    } finally {
+      _verificationInProgress = false;
+    }
+  }
+
+  Future<void> _persist() async {
+    final prefs = await SharedPreferences.getInstance();
+    final payload = items.map((course) => {
+      'id': course.id,
+      'category': course.category,
+      'title': course.title,
+      'short_description': course.shortDescription,
+      'full_description': course.fullDescription,
+      'teacher_name': course.teacherName,
+      'price': course.price,
+      'duration_days': course.durationDays,
+      'image': course.image,
+      'status': course.status,
+      'created_at': course.createdAt,
+      'last_updated': course.lastUpdated,
+      'review_start': course.reviewStart,
+      'is_live': course.isLive,
+      'active_room': course.activeRoom,
+      'live_url': course.liveUrl,
+      'live_status': course.liveStatus,
+    }).toList();
+    await prefs.setString(_storageKey, jsonEncode(payload));
+  }
+
+  void _showMessage(String message) {
+    Get.snackbar(
+      'Checkout',
+      message,
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: const Color(0xffedf6ff),
+      colorText: const Color(0xff092b70),
+      duration: const Duration(seconds: 5),
+    );
+  }
+
+  @override
+  void onClose() {
+    _gateway?.dispose();
+    _payments.close();
+    super.onClose();
+  }
+}
