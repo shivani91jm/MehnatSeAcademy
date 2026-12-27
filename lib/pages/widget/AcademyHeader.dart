@@ -149,7 +149,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
         Flexible(
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: mobile ? 130 : tablet ? 145 : 245,
+              maxWidth: mobile ? 130 : tablet ? 120 : 245,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -281,11 +281,11 @@ class _AcademyHeaderState extends State<AcademyHeader> {
             backgroundColor: blue,
             foregroundColor: Colors.white,
             elevation: 0,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14, vertical: 12),
             shape: const StadiumBorder(),
           ),
-          child: const Text(
-            'Login / Sign Up',
+          child: Text(
+            compact ? 'Login' : 'Login / Sign Up',
             maxLines: 1,
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
           ),
