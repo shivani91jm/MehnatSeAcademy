@@ -63,7 +63,6 @@ abstract final class AppPages {
     ),
     GetPage(
       name: AppRoutes.liveLobby,
-      middlewares: [AuthMiddleware()],
       page: () => const LiveLobbyPage(),
     ),
     GetPage(name: AppRoutes.tests, page: () => const TestsPage()),
