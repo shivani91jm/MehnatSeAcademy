@@ -6,7 +6,6 @@ import 'package:get/get.dart';
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
 import 'package:mehnatse_product/pages/course/CoursePageShell.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
-import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/controller/home_controller.dart';
 
 class LiveLobbyPage extends StatefulWidget {
@@ -43,12 +42,8 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
     await Get.find<CourseController>().getCourses();
     final courses = Get.find<CourseController>().courses;
     final liveCourses = courses
-        .where(
-          (course) =>
-              course.isLive ||
-              (course.activeRoom?.isNotEmpty ?? false) ||
-              (course.liveUrl?.isNotEmpty ?? false),
-        )
+        .where((course) =>
+            course.isLive && (course.activeRoom?.trim().isNotEmpty ?? false))
         .toList();
 
     if (!mounted) return;
@@ -56,25 +51,13 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
       setState(() {
         active = false;
         checking = false;
-        status = 'No classes today';
+        status = 'No live classes available';
       });
       return;
     }
 
     final course = liveCourses.first;
-    final room = course.activeRoom?.isNotEmpty == true
-        ? course.activeRoom!
-        : 'course-${course.id}';
-    if (DemoMode.enabled) {
-      setState(() {
-        active = true;
-        activeTitle = course.title;
-        activeRoom = room;
-        checking = false;
-        status = 'DEMO PREVIEW';
-      });
-      return;
-    }
+    final room = course.activeRoom!.trim();
     const storage = FlutterSecureStorage();
     final userId = await storage.read(key: 'user_id');
 
@@ -210,7 +193,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
               final joinButton = SizedBox(
                 width: compact ? double.infinity : null,
                 child: ElevatedButton.icon(
-                  onPressed: DemoMode.enabled ? null : () => Get.toNamed(
+                  onPressed: () => Get.toNamed(
                     AppRoutes.liveClass,
                     arguments: {
                       'title': activeTitle,
@@ -219,7 +202,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
                     },
                   ),
                   icon: const Icon(Icons.play_arrow_rounded),
-                  label: Text(DemoMode.enabled ? 'Demo preview only' : 'Join live class'),
+                  label: const Text('Join live class'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: blue,
                     foregroundColor: Colors.white,
@@ -272,7 +255,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
   }
 
   Widget _emptyContent() {
-    final noClass = status == 'No classes today';
+    final noClass = status == 'No live classes available';
     return Column(
       children: [
         const _SectionHeading(
@@ -310,7 +293,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
               const SizedBox(height: 8),
               Text(
                 noClass
-                    ? 'There are no live class sessions available right now. Please check again later.'
+                    ? 'There are no active live sessions published by the academy right now. Please check again later.'
                     : 'The scheduled live class is currently unavailable. Refresh to check its latest status.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: slate, height: 1.5),
