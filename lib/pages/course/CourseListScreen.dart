@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
 import 'package:mehnatse_product/controller/cart_controller.dart';
+import 'package:mehnatse_product/controller/my_courses_controller.dart';
 import 'package:mehnatse_product/core/AppColors.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
 import 'package:mehnatse_product/repositories/CourseRepository.dart';
+import 'package:mehnatse_product/routes/app_routes.dart';
 
 import '../../models/course/Course.dart';
 
@@ -530,9 +532,19 @@ class _CourseCardState extends State<CourseCard>
                             height: 43,
                             width: double.infinity,
                             child: Obx(() {
+                              final purchases = Get.find<MyCoursesController>();
+                              final purchased = purchases.purchasedCourseIds.contains(course.id);
                               final added = cart.containsCourse(course.id);
                               return ElevatedButton(
-                                onPressed: () => onEnrollClick(course),
+                                onPressed: () {
+                                  if (purchased) {
+                                    Get.toNamed(AppRoutes.myCourses);
+                                  } else if (added) {
+                                    Get.toNamed(AppRoutes.checkout);
+                                  } else {
+                                    onEnrollClick(course);
+                                  }
+                                },
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.blue,
                                   foregroundColor: Colors.white,
@@ -547,9 +559,11 @@ class _CourseCardState extends State<CourseCard>
                                   children: [
                                     Flexible(
                                       child: Text(
-                                        added
-                                            ? 'Added to Cart • Go to Checkout'
-                                            : 'Enroll Now',
+                                        purchased
+                                            ? 'Go to Course'
+                                            : added
+                                                ? 'Added to Cart • Go to Checkout'
+                                                : 'Enroll Now',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
@@ -560,9 +574,11 @@ class _CourseCardState extends State<CourseCard>
                                     ),
                                     const SizedBox(width: 7),
                                     Icon(
-                                      added
-                                          ? Icons.shopping_cart_checkout_rounded
-                                          : Icons.arrow_forward_rounded,
+                                      purchased
+                                          ? Icons.verified_rounded
+                                          : added
+                                              ? Icons.shopping_cart_checkout_rounded
+                                              : Icons.arrow_forward_rounded,
                                       size: 17,
                                     ),
                                   ],
@@ -584,6 +600,11 @@ class _CourseCardState extends State<CourseCard>
   }
 
   Future<void> onEnrollClick(Course course) async {
+    final purchases = Get.find<MyCoursesController>();
+    if (purchases.purchasedCourseIds.contains(course.id)) {
+      Get.toNamed(AppRoutes.myCourses);
+      return;
+    }
     await Get.find<CartController>().addCourseAndCheckout(course);
   }
 }
