@@ -158,6 +158,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
     }
   }
 
+  // ignore: unused_element
   Future<void> _switchStream({required bool live}) async {
     if (isSwitchingStream) return;
 
