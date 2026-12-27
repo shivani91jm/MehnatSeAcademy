@@ -49,6 +49,7 @@ class _TestsPageState extends State<TestsPage> {
     return CoursePageShell(
       title: 'Mock Tests & Practice Quizzes',
       glassContent: false,
+      showHero: false,
       content: LayoutBuilder(
         builder: (context, constraints) {
           final mobile = constraints.maxWidth < 650;
@@ -239,11 +240,23 @@ class _TestsIntro extends StatelessWidget {
       ),
     );
 
-    return _HomeGlassSurface(
-      padding: EdgeInsets.all(mobile ? 20 : 30),
+    // Keep the same open, left-aligned hero composition as HomeView.
+    // The shared page shell already supplies the background and navigation.
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: mobile ? 10 : 18),
       child: mobile
-          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [copy, const SizedBox(height: 22), visual])
-          : Row(children: [Expanded(child: copy), const SizedBox(width: 30), visual]),
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [copy, const SizedBox(height: 22), visual],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(flex: 6, child: copy),
+                const SizedBox(width: 28),
+                Expanded(flex: 5, child: visual),
+              ],
+            ),
     );
   }
 }

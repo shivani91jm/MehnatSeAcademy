@@ -7,12 +7,14 @@ class CoursePageShell extends StatelessWidget {
   final String title;
   final Widget content;
   final bool glassContent;
+  final bool showHero;
 
   const CoursePageShell({
     super.key,
     required this.title,
     required this.content,
     this.glassContent = true,
+    this.showHero = true,
   });
 
   @override
@@ -29,6 +31,7 @@ class CoursePageShell extends StatelessWidget {
       subtitle: subtitle,
       content: content,
       glassContent: glassContent,
+      showHero: showHero,
     );
   }
 }
