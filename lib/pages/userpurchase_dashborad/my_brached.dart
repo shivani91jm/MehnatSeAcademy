@@ -7,9 +7,7 @@ import 'package:mehnatse_product/network/ApiConfig.dart';
 import 'package:mehnatse_product/pages/course/CourseDetailsPage.dart';
 
 import 'package:mehnatse_product/repositories/CourseRepository.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class MyCoursesPage extends StatefulWidget {
   const MyCoursesPage({super.key});
@@ -19,25 +17,16 @@ class MyCoursesPage extends StatefulWidget {
 }
 
 class _MyCoursesPageState extends State<MyCoursesPage> {
-
-
-
   late CourseController controller;
 
   @override
   void initState() {
-
     super.initState();
 
-    controller = Get.put(
-      CourseController(
-        repository: CourseRepository(),
-      ),
-    );
+    controller = Get.put(CourseController(repository: CourseRepository()));
 
     controller.getMyCourses();
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -46,21 +35,16 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
 
       body: LayoutBuilder(
         builder: (context, constraints) {
-
-          final bool isMobile =
-              constraints.maxWidth < 700;
+          final bool isMobile = constraints.maxWidth < 700;
 
           final bool isTablet =
-              constraints.maxWidth >= 700 &&
-                  constraints.maxWidth < 1100;
+              constraints.maxWidth >= 700 && constraints.maxWidth < 1100;
 
           return Row(
             children: [
-
               // =====================================
               // SIDEBAR
               // =====================================
-
               if (!isMobile)
                 SizedBox(
                   width: isTablet ? 210 : 240,
@@ -70,23 +54,12 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
               // =====================================
               // MAIN CONTENT
               // =====================================
-
               Expanded(
                 child: Column(
                   children: [
+                    _buildTopBar(context, isMobile),
 
-                    _buildTopBar(
-                      context,
-                      isMobile,
-                    ),
-
-                    Expanded(
-                      child: _buildContent(
-                        context,
-                        isMobile,
-                        isTablet,
-                      ),
-                    ),
+                    Expanded(child: _buildContent(context, isMobile, isTablet)),
                   ],
                 ),
               ),
@@ -97,35 +70,18 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
     );
   }
 
-
-
-  Widget _buildTopBar(
-      BuildContext context,
-      bool isMobile,
-      ) {
+  Widget _buildTopBar(BuildContext context, bool isMobile) {
     return Container(
       height: 70,
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border(
-          bottom: BorderSide(
-            color: Colors.grey.shade200,
-          ),
-        ),
+        border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
       ),
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 16 : 30,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 30),
       child: Row(
         children: [
-
           if (isMobile)
-            IconButton(
-              onPressed: () {},
-              icon: const Icon(
-                Icons.menu,
-              ),
-            ),
+            IconButton(onPressed: () {}, icon: const Icon(Icons.menu)),
 
           const Text(
             "MehnatSe",
@@ -138,35 +94,21 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
 
           const Spacer(),
 
-          const Icon(
-            Icons.notifications_none,
-            size: 25,
-          ),
+          const Icon(Icons.notifications_none, size: 25),
 
           const SizedBox(width: 20),
 
-          const CircleAvatar(
-            radius: 18,
-            child: Icon(
-              Icons.person,
-              size: 20,
-            ),
-          ),
+          const CircleAvatar(radius: 18, child: Icon(Icons.person, size: 20)),
 
           if (!isMobile) ...[
-
             const SizedBox(width: 10),
 
             const Text(
               "Student",
-              style: TextStyle(
-                fontWeight: FontWeight.w500,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w500),
             ),
 
-            const Icon(
-              Icons.keyboard_arrow_down,
-            ),
+            const Icon(Icons.keyboard_arrow_down),
           ],
         ],
       ),
@@ -177,20 +119,15 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
   // SIDEBAR
   // =================================================
 
-  Widget _buildSidebar(
-      BuildContext context,
-      ) {
+  Widget _buildSidebar(BuildContext context) {
     return Container(
       color: Colors.white,
       child: Column(
         children: [
-
           const SizedBox(height: 25),
 
           const Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: 25,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: 25),
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
@@ -221,9 +158,7 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
           const SizedBox(height: 20),
 
           const Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: 25,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: 25),
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
@@ -269,27 +204,19 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
     bool selected = false,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 2,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Container(
           height: 45,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 14,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: selected
-                ? const Color(0xffeaf4fb)
-                : Colors.transparent,
+            color: selected ? const Color(0xffeaf4fb) : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
             children: [
-
               Icon(
                 icon,
                 size: 20,
@@ -307,9 +234,7 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
                   color: selected
                       ? const Color(0xff0968a8)
                       : Colors.grey.shade700,
-                  fontWeight: selected
-                      ? FontWeight.w600
-                      : FontWeight.normal,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
                 ),
               ),
             ],
@@ -323,148 +248,92 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
   // CONTENT
   // =================================================
 
-  Widget _buildContent(
-      BuildContext context,
-      bool isMobile,
-      bool isTablet,
-      ) {
-    return Obx(
-          () {
+  Widget _buildContent(BuildContext context, bool isMobile, bool isTablet) {
+    return Obx(() {
+      if (controller.isLoading.value) {
+        return const Center(child: CircularProgressIndicator());
+      }
 
-        if (controller.isLoading.value) {
-          return const Center(
-            child: CircularProgressIndicator(),
-          );
-        }
-
-
-        if (controller.errorMessage.value.isNotEmpty) {
-          return Center(
-            child: Text(
-              controller.errorMessage.value,
-              style: const TextStyle(
-                color: Colors.red,
-              ),
-            ),
-          );
-        }
-
-
-        if (controller.courses.isEmpty) {
-          return const Center(
-            child: Text(
-              "No purchased courses found",
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.grey,
-              ),
-            ),
-          );
-        }
-
-
-        return SingleChildScrollView(
-          padding: EdgeInsets.all(
-            isMobile ? 16 : 30,
-          ),
-          child: Column(
-            crossAxisAlignment:
-            CrossAxisAlignment.start,
-            children: [
-
-              // ===================================
-              // TABS
-              // ===================================
-
-              Row(
-                children: [
-
-                  _tabButton(
-                    title: "PAID COURSES",
-                    selected: true,
-                  ),
-
-                  const SizedBox(width: 10),
-
-                  _tabButton(
-                    title: "FREE COURSES",
-                    selected: false,
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 25),
-
-
-              // ===================================
-              // COURSE GRID
-              // ===================================
-
-              GridView.builder(
-                shrinkWrap: true,
-                physics:
-                const NeverScrollableScrollPhysics(),
-
-                gridDelegate:
-                SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent:
-                  isMobile ? 500 : 360,
-
-                  mainAxisExtent:
-                  isMobile ? 430 : 405,
-
-                  crossAxisSpacing: 22,
-                  mainAxisSpacing: 22,
-                ),
-
-                itemCount: controller.myCourses.length,
-
-                itemBuilder: (
-                    context,
-                    index,
-                    ) {
-
-                  final course = controller.myCourses[index];
-
-                  return _courseCard(
-                    context,
-                    course,
-                    isMobile,
-                  );
-                },
-              ),
-            ],
+      if (controller.errorMessage.value.isNotEmpty) {
+        return Center(
+          child: Text(
+            controller.errorMessage.value,
+            style: const TextStyle(color: Colors.red),
           ),
         );
-      },
-    );
+      }
+
+      if (controller.courses.isEmpty) {
+        return const Center(
+          child: Text(
+            "No purchased courses found",
+            style: TextStyle(fontSize: 16, color: Colors.grey),
+          ),
+        );
+      }
+
+      return SingleChildScrollView(
+        padding: EdgeInsets.all(isMobile ? 16 : 30),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ===================================
+            // TABS
+            // ===================================
+            Row(
+              children: [
+                _tabButton(title: "PAID COURSES", selected: true),
+
+                const SizedBox(width: 10),
+
+                _tabButton(title: "FREE COURSES", selected: false),
+              ],
+            ),
+
+            const SizedBox(height: 25),
+
+            // ===================================
+            // COURSE GRID
+            // ===================================
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: isMobile ? 500 : 360,
+
+                mainAxisExtent: isMobile ? 430 : 405,
+
+                crossAxisSpacing: 22,
+                mainAxisSpacing: 22,
+              ),
+
+              itemCount: controller.myCourses.length,
+
+              itemBuilder: (context, index) {
+                final course = controller.myCourses[index];
+
+                return _courseCard(context, course, isMobile);
+              },
+            ),
+          ],
+        ),
+      );
+    });
   }
 
   // =================================================
   // TAB
   // =================================================
 
-  Widget _tabButton({
-    required String title,
-    required bool selected,
-  }) {
+  Widget _tabButton({required String title, required bool selected}) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 18,
-        vertical: 12,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       decoration: BoxDecoration(
-        color: selected
-            ? const Color(0xffeef6fb)
-            : Colors.transparent,
+        color: selected ? const Color(0xffeef6fb) : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         boxShadow: selected
-            ? [
-          BoxShadow(
-            color: Colors.black.withOpacity(.04),
-            blurRadius: 5,
-          ),
-        ]
+            ? [BoxShadow(color: Colors.black.withOpacity(.04), blurRadius: 5)]
             : null,
       ),
       child: Text(
@@ -472,9 +341,7 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
         style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w600,
-          color: selected
-              ? const Color(0xff0968a8)
-              : Colors.black87,
+          color: selected ? const Color(0xff0968a8) : Colors.black87,
         ),
       ),
     );
@@ -485,10 +352,10 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
   // =================================================
 
   Widget _courseCard(
-      BuildContext context,
-      PurchaseCourses course,
-      bool isMobile,
-      ) {
+    BuildContext context,
+    PurchaseCourses course,
+    bool isMobile,
+  ) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -506,7 +373,6 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
           // IMAGE
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
@@ -539,10 +405,7 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
 
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
 
           const SizedBox(height: 8),
@@ -553,10 +416,7 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
 
-            style: TextStyle(
-              fontSize: 12.5,
-              color: Colors.grey.shade600,
-            ),
+            style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
           ),
 
           const Spacer(),
@@ -564,11 +424,7 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
           // STATUS
           Row(
             children: [
-              Icon(
-                Icons.verified,
-                size: 17,
-                color: Colors.green.shade600,
-              ),
+              Icon(Icons.verified, size: 17, color: Colors.green.shade600),
 
               const SizedBox(width: 7),
 
@@ -591,9 +447,7 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
               Icon(
                 Icons.calendar_today,
                 size: 17,
-                color: course.expired!
-                    ? Colors.red
-                    : Colors.orange.shade600,
+                color: course.expired! ? Colors.red : Colors.orange.shade600,
               ),
 
               const SizedBox(width: 7),
@@ -605,9 +459,7 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
 
                 style: TextStyle(
                   fontSize: 12,
-                  color: course.expired!
-                      ? Colors.red
-                      : Colors.grey.shade700,
+                  color: course.expired! ? Colors.red : Colors.grey.shade700,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -623,7 +475,6 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
           // BUTTONS
           Row(
             children: [
-
               Expanded(
                 child: SizedBox(
                   height: 38,
@@ -632,44 +483,36 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
                     onPressed: course.expired!
                         ? null
                         : () async {
-
-                      final prefs = await SharedPreferences.getInstance();
-                      final userid = prefs.getString("user_id");
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              CourseDetailsPage(
-                                courseId: course.id!.toInt(),
-                                userId: int.parse(userid!),
-                              )
-                        ),
-                      );
-
-
-                    },
+                            const storage = FlutterSecureStorage();
+                            final userid = await storage.read(key: 'user_id');
+                            if (userid == null || userid.isEmpty) return;
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => CourseDetailsPage(
+                                  courseId: course.id!.toInt(),
+                                  userId: int.parse(userid!),
+                                ),
+                              ),
+                            );
+                          },
 
                     style: ElevatedButton.styleFrom(
-                      backgroundColor:
-                      const Color(0xff0566a8),
+                      backgroundColor: const Color(0xff0566a8),
 
                       foregroundColor: Colors.white,
 
-                      disabledBackgroundColor:
-                      Colors.grey.shade300,
+                      disabledBackgroundColor: Colors.grey.shade300,
 
                       elevation: 0,
 
                       shape: RoundedRectangleBorder(
-                        borderRadius:
-                        BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(6),
                       ),
                     ),
 
                     child: Text(
-                      course.expired!
-                          ? "Expired"
-                          : "View Content",
+                      course.expired! ? "Expired" : "View Content",
 
                       style: const TextStyle(
                         fontSize: 12,
@@ -690,28 +533,22 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
                     onPressed: course.expired!
                         ? null
                         : () {
-                      // Extend validity
-                    },
+                            // Extend validity
+                          },
 
                     style: OutlinedButton.styleFrom(
-                      foregroundColor:
-                      const Color(0xff0566a8),
+                      foregroundColor: const Color(0xff0566a8),
 
-                      side: const BorderSide(
-                        color: Color(0xff0566a8),
-                      ),
+                      side: const BorderSide(color: Color(0xff0566a8)),
 
                       shape: RoundedRectangleBorder(
-                        borderRadius:
-                        BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(6),
                       ),
                     ),
 
                     child: const Text(
                       "Extend Validity",
-                      style: TextStyle(
-                        fontSize: 11.5,
-                      ),
+                      style: TextStyle(fontSize: 11.5),
                     ),
                   ),
                 ),
@@ -722,14 +559,13 @@ class _MyCoursesPageState extends State<MyCoursesPage> {
       ),
     );
   }
-  String _getImageUrl(String image) {
 
+  String _getImageUrl(String image) {
     if (image.isEmpty) {
       return '';
     }
 
-    if (image.startsWith('http://') ||
-        image.startsWith('https://')) {
+    if (image.startsWith('http://') || image.startsWith('https://')) {
       return image;
     }
 

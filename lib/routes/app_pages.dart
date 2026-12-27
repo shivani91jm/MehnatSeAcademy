@@ -1,0 +1,76 @@
+import 'package:get/get.dart';
+import 'package:mehnatse_product/binding/HomeBinding.dart';
+import 'package:mehnatse_product/pages/AboutPage.dart';
+import 'package:mehnatse_product/pages/HomeView.dart';
+import 'package:mehnatse_product/pages/LoginPage.dart';
+import 'package:mehnatse_product/pages/ProfilePage.dart';
+import 'package:mehnatse_product/pages/RgisterPage.dart';
+import 'package:mehnatse_product/pages/course/CourseDetailsPage.dart';
+import 'package:mehnatse_product/pages/course/CourseListScreen.dart';
+import 'package:mehnatse_product/pages/course/CourseListPage.dart';
+import 'package:mehnatse_product/pages/course/LiveClassPage.dart';
+import 'package:mehnatse_product/pages/live/LiveLobbyPage.dart';
+import 'package:mehnatse_product/pages/tests/TestsPage.dart';
+import 'package:mehnatse_product/routes/auth_middleware.dart';
+import 'package:mehnatse_product/routes/app_routes.dart';
+
+abstract final class AppPages {
+  static final pages = <GetPage<dynamic>>[
+    GetPage(
+      name: AppRoutes.root,
+      page: () => const HomeView(),
+      binding: HomeBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.home,
+      page: () => const HomeView(),
+      binding: HomeBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.main,
+      page: () => const HomeView(),
+      binding: HomeBinding(),
+    ),
+    GetPage(name: AppRoutes.login, page: () => const LoginPage()),
+    GetPage(name: AppRoutes.register, page: () => const RegistrationPage()),
+    GetPage(name: AppRoutes.courses, page: () => const Courselistpage()),
+    GetPage(
+      name: AppRoutes.courseDetails,
+      page: () {
+        final args = Get.arguments;
+        final courseId = args is Map ? (args['courseId'] as int? ?? 0) : 0;
+        final userId = args is Map ? (args['userId'] as int? ?? 0) : 0;
+        return CourseDetailsPage(courseId: courseId, userId: userId);
+      },
+    ),
+    GetPage(
+      name: AppRoutes.liveClass,
+      middlewares: [AuthMiddleware()],
+      page: () {
+        final args = Get.arguments;
+        final title = args is Map
+            ? (args['title']?.toString() ?? 'Live Class')
+            : 'Live Class';
+        final roomName = args is Map
+            ? (args['roomName']?.toString() ?? 'academy-demo')
+            : 'academy-demo';
+        final role = args is Map
+            ? (args['role']?.toString() ?? 'student')
+            : 'student';
+        return LiveClassPage(title: title, roomName: roomName, role: role);
+      },
+    ),
+    GetPage(
+      name: AppRoutes.liveLobby,
+      middlewares: [AuthMiddleware()],
+      page: () => const LiveLobbyPage(),
+    ),
+    GetPage(name: AppRoutes.tests, page: () => const TestsPage()),
+    GetPage(name: AppRoutes.about, page: () => const AboutPage()),
+    GetPage(
+      name: AppRoutes.profile,
+      middlewares: [AuthMiddleware()],
+      page: () => const ProfilePage(),
+    ),
+  ];
+}

@@ -1,7 +1,10 @@
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mehnatse_product/core/ContantStrngs.dart';
 import 'package:mehnatse_product/pages/LoginPage.dart';
+import 'package:mehnatse_product/pages/widget/AnimatedBlueBackground.dart';
+import 'package:mehnatse_product/pages/widget/AnimatedGlassCard.dart';
 
 import '../controller/auth/register_controller.dart';
 
@@ -12,7 +15,9 @@ class RegistrationPage extends StatefulWidget {
   State<RegistrationPage> createState() => _RegistrationPageState();
 }
 
-class _RegistrationPageState extends State<RegistrationPage> with SingleTickerProviderStateMixin {
+class _RegistrationPageState extends State<RegistrationPage>
+    with TickerProviderStateMixin {
+
   final _formKey = GlobalKey<FormState>();
 
   final nameController = TextEditingController();
@@ -21,16 +26,25 @@ class _RegistrationPageState extends State<RegistrationPage> with SingleTickerPr
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
 
-  bool obscurePassword = true;
-  bool obscureConfirmPassword = true;
+  late RegisterController controller;
 
   late AnimationController animationController;
   late Animation<double> fadeAnimation;
   late Animation<Offset> slideAnimation;
-  RegisterController controller= Get.find();
+
+  bool obscurePassword = true;
+  bool obscureConfirmPassword = true;
+
+  static const navy = Color(0xFF071A35);
+  static const blue = Color(0xFF087BEA);
+  static const cyan = Color(0xFF00B4F0);
+  static const yellow = Color(0xFFFFD76A);
+
   @override
   void initState() {
     super.initState();
+
+    controller = Get.find<RegisterController>();
 
     animationController = AnimationController(
       vsync: this,
@@ -69,447 +83,514 @@ class _RegistrationPageState extends State<RegistrationPage> with SingleTickerPr
   }
 
   void registerUser() {
-    if (_formKey.currentState!.validate()) {
-      controller.register(
-        name: nameController.text.trim(),
-        email: emailController.text.trim(),
-        mobile: mobileController.text.trim(),
-        password: passwordController.text,
-      );
-    }
+    if (!_formKey.currentState!.validate()) return;
 
-}
+    FocusScope.of(context).unfocus();
 
+    controller.register(
+      name: nameController.text.trim(),
+      email: emailController.text.trim(),
+      mobile: mobileController.text.trim(),
+      password: passwordController.text,
+    );
+  }
 
-
-
-  Widget registrationForm() {
-    return Form(
-      key: _formKey,
+  // Animated input field
+  Widget animatedField({
+    required String label,
+    required String hint,
+    required IconData icon,
+    required TextEditingController textController,
+    required int index,
+    required String? Function(String?) validator,
+    TextInputType keyboardType = TextInputType.text,
+    bool obscure = false,
+    Widget? suffix,
+    int maxLength = 100,
+  }) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 450 + (index * 100)),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(25 * (1 - value), 0),
+            child: child,
+          ),
+        );
+      },
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Icon
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 1000),
-            curve: Curves.elasticOut,
-            builder: (context, value, child) {
-              return Transform.scale(
-                scale: value,
-                child: Container(
-                  height: 70,
-                  width: 70,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFECEBFF),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.person_add_alt_1,
-                    size: 35,
-                    color: const Color(0xFF625CEB),
-                  ),
-                ),
-              );
-            },
-          ),
-
-          const SizedBox(height: 15),
-
-          const Text(
-            "Create Account",
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
             ),
           ),
-
-          const SizedBox(height: 5),
-
-          const Text(
-            "Register your account",
-            style: TextStyle(
-              color: Colors.grey,
-            ),
-          ),
-
-          const SizedBox(height: 25),
-
-          // Name
+          const SizedBox(height: 7),
           TextFormField(
-            controller: nameController,
-            keyboardType: TextInputType.name,
-            decoration: inputDecoration(
-              label: "Full Name",
-              hint: "Enter your name",
-              icon: Icons.person_outline,
+            controller: textController,
+            keyboardType: keyboardType,
+            obscureText: obscure,
+            maxLength: maxLength,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
             ),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return "Please enter your name";
-              }
-
-              if (value.trim().length < 3) {
-                return "Minimum 3 characters";
-              }
-
-              return null;
-            },
-          ),
-
-          const SizedBox(height: 16),
-
-          // Email
-          TextFormField(
-            controller: emailController,
-            keyboardType: TextInputType.emailAddress,
-            decoration: inputDecoration(
-              label: "Email",
-              hint: "Enter your email",
-              icon: Icons.email_outlined,
-            ),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return "Please enter email";
-              }
-
-              if (!RegExp(
-                r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-              ).hasMatch(value.trim())) {
-                return "Enter valid email";
-              }
-
-              return null;
-            },
-          ),
-
-          const SizedBox(height: 16),
-
-          // Mobile
-          TextFormField(
-            controller: mobileController,
-            keyboardType: TextInputType.number,
-            maxLength: 10,
-            decoration: inputDecoration(
-              label: "Mobile Number",
-              hint: "Enter mobile number",
-              icon: Icons.phone_outlined,
-            ).copyWith(
-              counterText: "",
-            ),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return "Please enter mobile number";
-              }
-
-              if (!RegExp(r'^[0-9]{10}$').hasMatch(value)) {
-                return "Enter valid 10 digit number";
-              }
-
-              return null;
-            },
-          ),
-
-          const SizedBox(height: 16),
-
-          // Password
-          TextFormField(
-            controller: passwordController,
-            obscureText: obscurePassword,
-            decoration: inputDecoration(
-              label: "Password",
-              hint: "Enter password",
-              icon: Icons.lock_outline,
-              suffixIcon: IconButton(
-                icon: Icon(
-                  obscurePassword
-                      ? Icons.visibility_off
-                      : Icons.visibility,
-                ),
-                onPressed: () {
-                  setState(() {
-                    obscurePassword = !obscurePassword;
-                  });
-                },
+            validator: validator,
+            decoration: InputDecoration(
+              hintText: hint,
+              counterText: '',
+              hintStyle: const TextStyle(
+                color: Colors.white54,
+                fontSize: 12,
               ),
-            ),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return "Please enter password";
-              }
-
-              if (value.length < 6) {
-                return "Minimum 6 characters";
-              }
-
-              return null;
-            },
-          ),
-
-          const SizedBox(height: 16),
-
-          // Confirm Password
-          TextFormField(
-            controller: confirmPasswordController,
-            obscureText: obscureConfirmPassword,
-            decoration: inputDecoration(
-              label: "Confirm Password",
-              hint: "Re-enter password",
-              icon: Icons.lock_reset_outlined,
-              suffixIcon: IconButton(
-                icon: Icon(
-                  obscureConfirmPassword
-                      ? Icons.visibility_off
-                      : Icons.visibility,
-                ),
-                onPressed: () {
-                  setState(() {
-                    obscureConfirmPassword =
-                    !obscureConfirmPassword;
-                  });
-                },
+              prefixIcon: Icon(
+                icon,
+                color: const Color(0xFF64B5F6),
+                size: 20,
               ),
-            ),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return "Please confirm password";
-              }
-
-              if (value != passwordController.text) {
-                return "Passwords do not match";
-              }
-
-              return null;
-            },
-          ),
-
-          const SizedBox(height: 25),
-
-          // Register
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: ElevatedButton(
-              onPressed: registerUser,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF625CEB),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+              suffixIcon: suffix,
+              filled: true,
+              fillColor: Colors.white.withOpacity(0.09),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 14,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: Colors.white.withOpacity(0.22),
                 ),
               ),
-              child:  Text(Contantstrngs.register,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: cyan,
+                  width: 1.7,
                 ),
               ),
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          TextButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                   LoginPage(),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: Colors.redAccent,
                 ),
-              );
-            },
-            child: const Text(
-              "Already have an account? Login",
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: Colors.redAccent,
+                ),
+              ),
             ),
           ),
         ],
       ),
     );
   }
-  InputDecoration inputDecoration({
-    required String label,
-    required IconData icon,
-    Widget? suffixIcon,
-    required String hint,
-  }) {
-    return InputDecoration(
-      labelText: label,
-      hintText: hint,
-      prefixIcon: Icon(icon),
-      suffixIcon: suffixIcon,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 15,
-        vertical: 16,
-      ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: const Color(0xFF625CEB),
-          width: 2,
-        ),
-      ),
-    );
-  }
 
-
-  Widget leftSection() {
-    return Expanded(
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              Color(0xff1976D2),
-              Color(0xff42A5F5),
+  Widget _logo() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 100,
+          height: 100,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(50),
+            border: Border.all(
+              color: yellow,
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: yellow.withOpacity(0.20),
+                blurRadius: 25,
+                spreadRadius: 2,
+              ),
             ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
           ),
-        ),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(40),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: const [
-                Icon(
-                  Icons.school_outlined,
-                  size: 100,
-                  color: Colors.white,
-                ),
-
-                SizedBox(height: 25),
-
-                Text(
-                  "Welcome!",
-                  style: TextStyle(
-                    fontSize: 42,
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(80),
+            child: Image.asset(
+              'assets/images/logo.jpeg',
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) {
+                return const Center(
+                  child: Icon(
+                    Icons.school,
+                    size: 55,
+                    color: navy,
                   ),
-                ),
-
-                SizedBox(height: 12),
-
-                Text(
-                  "Create your account and\nstart your journey with us.",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 18,
-                    color: Colors.white70,
-                    height: 1.5,
-                  ),
-                ),
-              ],
+                );
+              },
             ),
           ),
         ),
+        const SizedBox(height: 9),
+        const Text(
+          'MEHNAT SE ACADEMY',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 19,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 2,
+          ),
+        ),
+        const SizedBox(height: 5),
+        const Text(
+          'परिश्रम और लगन से सफलता दिलाने वाले संस्थान',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Color(0xFFFFD76A),
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _registrationForm() {
+    return Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Create Account',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 25,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+
+          const SizedBox(height: 4),
+
+          const Text(
+            'Join us and start your learning journey.',
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 11,
+            ),
+          ),
+
+          const SizedBox(height: 17),
+
+          animatedField(
+            label: 'Full Name',
+            hint: 'Enter your full name',
+            icon: Icons.person_outline,
+            textController: nameController,
+            index: 0,
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return 'Please enter your name';
+              }
+              if (value.trim().length < 3) {
+                return 'Minimum 3 characters required';
+              }
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 10),
+
+          animatedField(
+            label: 'Email Address',
+            hint: 'Enter your email',
+            icon: Icons.email_outlined,
+            textController: emailController,
+            index: 1,
+            keyboardType: TextInputType.emailAddress,
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return 'Please enter email';
+              }
+              if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                  .hasMatch(value.trim())) {
+                return 'Enter valid email';
+              }
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 10),
+
+          animatedField(
+            label: 'Mobile Number',
+            hint: 'Enter 10 digit mobile number',
+            icon: Icons.phone_outlined,
+            textController: mobileController,
+            index: 2,
+            keyboardType: TextInputType.number,
+            maxLength: 10,
+            validator: (value) {
+              if (value == null ||
+                  !RegExp(r'^[0-9]{10}$').hasMatch(value)) {
+                return 'Enter valid 10 digit number';
+              }
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 10),
+
+          animatedField(
+            label: 'Password',
+            hint: 'Create password',
+            icon: Icons.lock_outline,
+            textController: passwordController,
+            index: 3,
+            obscure: obscurePassword,
+            suffix: IconButton(
+              onPressed: () {
+                setState(() {
+                  obscurePassword = !obscurePassword;
+                });
+              },
+              icon: Icon(
+                obscurePassword
+                    ? Icons.visibility_off
+                    : Icons.visibility,
+                color: Colors.white70,
+                size: 19,
+              ),
+            ),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please enter password';
+              }
+              if (value.length < 6) {
+                return 'Minimum 6 characters required';
+              }
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 10),
+
+          animatedField(
+            label: 'Confirm Password',
+            hint: 'Re-enter password',
+            icon: Icons.lock_reset_outlined,
+            textController: confirmPasswordController,
+            index: 4,
+            obscure: obscureConfirmPassword,
+            suffix: IconButton(
+              onPressed: () {
+                setState(() {
+                  obscureConfirmPassword = !obscureConfirmPassword;
+                });
+              },
+              icon: Icon(
+                obscureConfirmPassword
+                    ? Icons.visibility_off
+                    : Icons.visibility,
+                color: Colors.white70,
+                size: 19,
+              ),
+            ),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please confirm password';
+              }
+              if (value != passwordController.text) {
+                return 'Passwords do not match';
+              }
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 17),
+
+          // Animated Register Button
+          Obx(() {
+            final loading = controller.isLoading.value;
+
+            return TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.95, end: 1),
+              duration: const Duration(milliseconds: 500),
+              curve: Curves.elasticOut,
+              builder: (context, scale, child) {
+                return Transform.scale(
+                  scale: scale,
+                  child: child,
+                );
+              },
+              child: Container(
+                height: 49,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [cyan, blue],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: blue.withOpacity(0.35),
+                      blurRadius: 15,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: ElevatedButton(
+                  onPressed: loading ? null : registerUser,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    disabledBackgroundColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: loading
+                      ? const SizedBox(
+                    height: 22,
+                    width: 22,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2,
+                    ),
+                  )
+                      : Text(
+                    Contantstrngs.register,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+
+          const SizedBox(height: 12),
+
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Flexible(
+                child: Text(
+                  'Already have an account?',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  Get.off(() => const LoginPage());
+                },
+                child: const Text(
+                  'Login Now',
+                  style: TextStyle(
+                    color: yellow,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  Widget formSection(double width) {
-    return SizedBox(
-      width: width,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(30),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 500,
-          ),
-          child: registrationForm(),
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xffF5F7FB),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth;
+      backgroundColor: navy,
+      resizeToAvoidBottomInset: true,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const AnimatedBlueBackground(),
 
-          // ==============================
-          // MOBILE
-          // ==============================
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
 
-          if (width < 600) {
-            return SafeArea(
-              child: FadeTransition(
-                opacity: fadeAnimation,
-                child: SlideTransition(
-                  position: slideAnimation,
-                  child: formSection(width),
-                ),
-              ),
-            );
-          }
+                final mobile = width < 600;
+                final tablet = width >= 600 && width < 1000;
 
-          // ==============================
-          // TABLET
-          // ==============================
+                final cardWidth = mobile
+                    ? width - 32
+                    : tablet
+                    ? 560.0
+                    : 540.0;
 
-          if (width < 1000) {
-            return Center(
-              child: FadeTransition(
-                opacity: fadeAnimation,
-                child: SlideTransition(
-                  position: slideAnimation,
-                  child: Container(
-                    width: width * 0.75,
-                    constraints: const BoxConstraints(
-                      maxWidth: 600,
-                    ),
-                    margin: const EdgeInsets.symmetric(
-                      vertical: 30,
-                    ),
-                    padding: const EdgeInsets.all(25),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: const [
-                        BoxShadow(
-                          blurRadius: 20,
-                          spreadRadius: 2,
-                          color: Colors.black12,
+                return Center(
+                  child: FadeTransition(
+                    opacity: fadeAnimation,
+                    child: SlideTransition(
+                      position: slideAnimation,
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: mobile ? 16 : 30,
+                          vertical: 25,
                         ),
-                      ],
-                    ),
-                    child: SingleChildScrollView(
-                      child: registrationForm(),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight - 50,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _logo(),
+
+                              const SizedBox(height: 25),
+
+                              SizedBox(
+                                width: cardWidth,
+                                child: AnimatedGlassCard(
+                                  child: Padding(
+                                    padding: EdgeInsets.all(
+                                      mobile ? 24 : 32,
+                                    ),
+                                    child: _registrationForm(),
+                                  ),
+                                ),
+                              ),
+
+                              const SizedBox(height: 20),
+
+                              const Text(
+                                'Your success is our mission.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-            );
-          }
-
-          // ==============================
-          // DESKTOP
-          // ==============================
-
-          return Row(
-            children: [
-              leftSection(),
-
-              Expanded(
-                child: FadeTransition(
-                  opacity: fadeAnimation,
-                  child: SlideTransition(
-                    position: slideAnimation,
-                    child: formSection(
-                      width * 0.45,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

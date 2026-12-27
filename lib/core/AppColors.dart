@@ -15,6 +15,12 @@ class AppColors {
   static const Color border = Color(0xFFE8E8F1);
   static const Color teal = Color(0xFF2B9BAA);
   static const Color success = Color(0xFF249B78);
+  static const Color navy = Color(0xFF092B70);
+  static const Color blue = Color(0xFF086FE8);
+  static const Color deepBlue = Color(0xFF0645B5);
+  static const Color borderBlue = Color(0xFFC5E3FF);
+  static const Color surfaceTint = Color(0xFFF4F9FF);
+  static const Color surfaceTintEnd = Color(0xFFE7F2FF);
 
   static const LinearGradient brandGradient = LinearGradient(
     begin: Alignment.topLeft,

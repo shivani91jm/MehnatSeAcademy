@@ -5,10 +5,7 @@ class ContactSection extends StatelessWidget {
   const ContactSection({super.key});
 
   Future<void> _openPhone() async {
-    final Uri phoneUri = Uri(
-      scheme: 'tel',
-      path: '9336450213',
-    );
+    final Uri phoneUri = Uri(scheme: 'tel', path: '9336450213');
 
     if (await canLaunchUrl(phoneUri)) {
       await launchUrl(phoneUri);
@@ -19,9 +16,7 @@ class ContactSection extends StatelessWidget {
     final Uri emailUri = Uri(
       scheme: 'mailto',
       path: 'mehnatse36@gmail.com',
-      queryParameters: {
-        'subject': 'Contact from Website',
-      },
+      queryParameters: {'subject': 'Contact from Website'},
     );
 
     if (await canLaunchUrl(emailUri)) {
@@ -32,8 +27,8 @@ class ContactSection extends StatelessWidget {
   Future<void> _openLocation() async {
     final Uri mapUri = Uri.parse(
       'https://www.google.com/maps/search/?api=1&query='
-          '1184,+near+Shastri+Chowk,+Barra+4,+Neemeshwar+MahaMandir+Society,'
-          '+Ratan+Lal+Nagar,+Kanpur,+Uttar+Pradesh+208022',
+      '1184,+near+Shastri+Chowk,+Barra+4,+Neemeshwar+MahaMandir+Society,'
+      '+Ratan+Lal+Nagar,+Kanpur,+Uttar+Pradesh+208022',
     );
 
     if (await canLaunchUrl(mapUri)) {
@@ -61,11 +56,7 @@ class ContactSection extends StatelessWidget {
         const SizedBox(height: 30),
 
         // PHONE
-        _ContactText(
-          title: "Phone:",
-          value: "9336450213",
-          onTap: _openPhone,
-        ),
+        _ContactText(title: "Phone:", value: "9336450213", onTap: _openPhone),
 
         const SizedBox(height: 18),
 
@@ -82,7 +73,7 @@ class ContactSection extends StatelessWidget {
         _ContactText(
           title: "Location:",
           value:
-          "1184, near Shastri Chowk, Barra 4, "
+              "1184, near Shastri Chowk, Barra 4, "
               "Neemeshwar MahaMandir Society, Ratan Lal Nagar, "
               "Kanpur, Uttar Pradesh 208022",
           onTap: _openLocation,
@@ -109,9 +100,7 @@ class _ContactText extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(5),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: 3,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: 3),
         child: RichText(
           text: TextSpan(
             style: const TextStyle(
@@ -129,9 +118,7 @@ class _ContactText extends StatelessWidget {
               ),
               TextSpan(
                 text: value,
-                style: const TextStyle(
-                  decoration: TextDecoration.underline,
-                ),
+                style: const TextStyle(decoration: TextDecoration.underline),
               ),
             ],
           ),

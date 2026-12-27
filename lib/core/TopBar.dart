@@ -7,12 +7,14 @@ class TopBar extends StatelessWidget {
   static const String phone = '09336450213';
   static const String email = 'mehnatse36@gmail.com';
 
-  static final Uri instagramUrl =
-  Uri.parse('https://www.instagram.com/mehnatse36/');
+  static final Uri instagramUrl = Uri.parse(
+    'https://www.instagram.com/mehnatse36/',
+  );
 
   // Replace this with your actual Facebook profile/page URL.
-  static final Uri facebookUrl =
-  Uri.parse('https://www.facebook.com/profile.php?id=61591003143933');
+  static final Uri facebookUrl = Uri.parse(
+    'https://www.facebook.com/profile.php?id=61591003143933',
+  );
 
   static final Uri phoneUrl = Uri.parse('tel:$phone');
   static final Uri emailUrl = Uri.parse('mailto:$email');
@@ -36,9 +38,7 @@ class TopBar extends StatelessWidget {
           final bool isMobile = constraints.maxWidth < 700;
 
           return Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: isMobile ? 16 : 120,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 120),
             child: Row(
               children: [
                 // Phone
@@ -47,27 +47,16 @@ class TopBar extends StatelessWidget {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.phone,
-                        color: Colors.amber,
-                        size: 18,
-                      ),
+                      Icon(Icons.phone, color: Colors.amber, size: 18),
                       SizedBox(width: 8),
-                      Text(
-                        phone,
-                        style: TextStyle(color: Colors.white),
-                      ),
+                      Text(phone, style: TextStyle(color: Colors.white)),
                     ],
                   ),
                 ),
 
                 if (!isMobile) ...[
                   const SizedBox(width: 25),
-                  Container(
-                    height: 20,
-                    width: 1,
-                    color: Colors.grey,
-                  ),
+                  Container(height: 20, width: 1, color: Colors.grey),
                   const SizedBox(width: 25),
 
                   // Email
@@ -82,10 +71,7 @@ class TopBar extends StatelessWidget {
                           size: 18,
                         ),
                         SizedBox(width: 8),
-                        Text(
-                          email,
-                          style: TextStyle(color: Colors.white),
-                        ),
+                        Text(email, style: TextStyle(color: Colors.white)),
                       ],
                     ),
                   ),

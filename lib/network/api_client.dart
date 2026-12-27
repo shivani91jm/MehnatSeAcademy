@@ -1,294 +1,130 @@
+import 'dart:async';
 import 'dart:convert';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:mehnatse_product/models/ApiResponse.dart';
-
-import 'ApiConfig.dart';
-
-
-// class ApiClient {
-//   // ============================================================
-//   // POST
-//   // ============================================================
-//
-//   static Future<ApiResponse<T>> post<T>(
-//       String endpoint, {
-//         Map<String, dynamic>? body,
-//         required T Function(Map<String, dynamic> json) fromJson,
-//       }) async {
-//     try {
-//       final response = await http.post(
-//         Uri.parse("${ApiConfig.baseUrl}$endpoint"),
-//         headers: {
-//           "Content-Type": "application/json",
-//           "Accept": "application/json",
-//         },
-//         body: jsonEncode(body ?? {}),
-//       );
-//
-//       return _handleResponse<T>(
-//         response,
-//         fromJson,
-//       );
-//     } catch (e) {
-//       return ApiResponse<T>(
-//         statusCode: 0,
-//         success: false,
-//         message: _errorMessage(e),
-//       );
-//     }
-//   }
-//
-//   // ============================================================
-//   // GET
-//   // ============================================================
-//
-//   static Future<ApiResponse<T>> get<T>(
-//       String endpoint, {
-//         Map<String, String>? queryParameters,
-//         required T Function(Map<String, dynamic> json) fromJson,
-//       }) async {
-//     try {
-//       Uri uri = Uri.parse(
-//         "${ApiConfig.baseUrl}$endpoint",
-//       );
-//
-//       if (queryParameters != null) {
-//         uri = uri.replace(
-//           queryParameters: queryParameters,
-//         );
-//       }
-//
-//       final response = await http.get(
-//         uri,
-//         headers: {
-//           "Accept": "application/json",
-//         },
-//       );
-//
-//       return _handleResponse<T>(
-//         response,
-//         fromJson,
-//       );
-//     } catch (e) {
-//       return ApiResponse<T>(
-//         statusCode: 0,
-//         success: false,
-//         message: _errorMessage(e),
-//       );
-//     }
-//   }
-//
-//   // ============================================================
-//   // COMMON RESPONSE HANDLER
-//   // ============================================================
-//
-//   static ApiResponse<T> _handleResponse<T>(
-//       http.Response response,
-//       T Function(Map<String, dynamic> json) fromJson,
-//       ) {
-//     try {
-//       final dynamic decoded = jsonDecode(response.body);
-//
-//       if (decoded is! Map<String, dynamic>) {
-//         return ApiResponse<T>(
-//           statusCode: response.statusCode,
-//           success: false,
-//           message: "Invalid server response",
-//         );
-//       }
-//
-//       final bool success = decoded["success"] == true;
-//
-//       final String message =
-//           decoded["message"]?.toString() ??
-//               "Something went wrong";
-//
-//       T? parsedData;
-//
-//       if (success) {
-//         parsedData = fromJson(decoded);
-//       }
-//
-//       return ApiResponse<T>(
-//         statusCode: response.statusCode,
-//         success: success,
-//         message: message,
-//         data: parsedData,
-//       );
-//     } catch (e) {
-//       return ApiResponse<T>(
-//         statusCode: response.statusCode,
-//         success: false,
-//         message: "Invalid JSON response from server",
-//       );
-//     }
-//   }
-//
-//   // ============================================================
-//   // ERROR MESSAGE
-//   // ============================================================
-//
-//   static String _errorMessage(Object error) {
-//     return "Unable to connect to server";
-//   }
-// }
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:mehnatse_product/models/ApiResponse.dart';
-
-import 'ApiConfig.dart';
+import 'package:mehnatse_product/network/ApiConfig.dart';
 
 class ApiClient {
+  static const _storage = FlutterSecureStorage();
+  static const requestTimeout = Duration(seconds: 30);
+
+  static Future<Map<String, String>> _headers() async {
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+    };
+    String? token;
+    try {
+      token = await _storage.read(key: 'auth_token');
+    } catch (_) {
+      token = null;
+    }
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    return headers;
+  }
 
   static Future<ApiResponse<T>> post<T>(
-      String endpoint, {
-        Map<String, dynamic>? body,
-        required T Function(Map<String, dynamic> json) fromJson,
-      }) async {
+    String endpoint, {
+    Map<String, dynamic>? body,
+    required T Function(Map<String, dynamic> json) fromJson,
+  }) async {
     try {
-      final response = await http.post(
-        Uri.parse("${ApiConfig.baseUrl}$endpoint"),
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json",
-        },
-        body: jsonEncode(body ?? {}),
+      final response = await http
+          .post(
+            Uri.parse('${ApiConfig.baseUrl}$endpoint'),
+            headers: await _headers(),
+            body: jsonEncode(body ?? {}),
+          )
+          .timeout(requestTimeout);
+      return _handleResponse(response, fromJson);
+    } on TimeoutException {
+      return const ApiResponse(
+        statusCode: 408,
+        success: false,
+        message: 'No data available',
       );
-
-      return _handleResponse<T>(
-        response,
-        fromJson,
-      );
-    } catch (e) {
-      print("POST ERROR: $e");
-
-      return ApiResponse<T>(
+    } catch (_) {
+      return const ApiResponse(
         statusCode: 0,
         success: false,
-        message: _errorMessage(e),
+        message: 'No data available',
       );
     }
   }
-
-
 
   static Future<ApiResponse<T>> get<T>(
-      String endpoint, {
-        Map<String, String>? queryParameters,
-        required T Function(dynamic json) fromJson,
-      }) async {
+    String endpoint, {
+    Map<String, String>? queryParameters,
+    required T Function(dynamic json) fromJson,
+  }) async {
     try {
-      Uri uri = Uri.parse(
-        "${ApiConfig.baseUrl}$endpoint",
-      );
-
+      var uri = Uri.parse('${ApiConfig.baseUrl}$endpoint');
       if (queryParameters != null) {
-        uri = uri.replace(
-          queryParameters: queryParameters,
-        );
+        uri = uri.replace(queryParameters: queryParameters);
       }
-
-      print("=================================");
-      print("GET URL: $uri");
-
-      final response = await http.get(
-        uri,
-        headers: {
-          "Accept": "application/json",
-        },
-      );
-
-      print("STATUS: ${response.statusCode}");
-      print("BODY: ${response.body}");
-      print("=================================");
-
-      if (response.statusCode < 200 ||
-          response.statusCode >= 300) {
-        return ApiResponse<T>(
+      final response = await http
+          .get(uri, headers: await _headers())
+          .timeout(requestTimeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return ApiResponse(
           statusCode: response.statusCode,
           success: false,
-          message: "Server error: ${response.statusCode}",
+          message: 'No data available',
         );
       }
-
       final dynamic decoded = jsonDecode(response.body);
-
-      print("DECODED TYPE: ${decoded.runtimeType}");
-
-      final T data = fromJson(decoded);
-
-      return ApiResponse<T>(
+      return ApiResponse(
         statusCode: response.statusCode,
         success: true,
-        message: "Success",
-        data: data,
+        message: 'Success',
+        data: fromJson(decoded),
       );
-
-    } catch (e, stackTrace) {
-
-      print("GET ERROR: $e");
-      print(stackTrace);
-
-      return ApiResponse<T>(
+    } on TimeoutException {
+      return const ApiResponse(
+        statusCode: 408,
+        success: false,
+        message: 'No data available',
+      );
+    } catch (_) {
+      return const ApiResponse(
         statusCode: 0,
         success: false,
-        message: "Invalid server response: $e",
+        message: 'No data available',
       );
     }
   }
 
-
-
   static ApiResponse<T> _handleResponse<T>(
-      http.Response response,
-      T Function(Map<String, dynamic> json) fromJson,
-      ) {
+    http.Response response,
+    T Function(Map<String, dynamic> json) fromJson,
+  ) {
     try {
-      final dynamic decoded = jsonDecode(response.body);
-
+      final decoded = jsonDecode(response.body);
       if (decoded is! Map<String, dynamic>) {
-        return ApiResponse<T>(
+        return ApiResponse(
           statusCode: response.statusCode,
           success: false,
-          message: "Invalid server response",
+          message: 'Invalid server response.',
         );
       }
-
-      final bool success =
-          decoded["success"] == true;
-
-      final String message =
-          decoded["message"]?.toString() ??
-              "Something went wrong";
-
-      T? parsedData;
-
-      if (success) {
-        parsedData = fromJson(decoded);
-      }
-
-      return ApiResponse<T>(
+      final success = decoded['success'] == true;
+      final message = success ? 'Success' : 'No data available';
+      return ApiResponse(
         statusCode: response.statusCode,
         success: success,
         message: message,
-        data: parsedData,
+        data: success ? fromJson(decoded) : null,
       );
-
-    } catch (e) {
-
-      print("RESPONSE PARSE ERROR: $e");
-
-      return ApiResponse<T>(
+    } catch (_) {
+      return ApiResponse(
         statusCode: response.statusCode,
         success: false,
-        message: "Invalid JSON response from server",
+        message: 'Invalid server response.',
       );
     }
-  }
-
-
-
-  static String _errorMessage(Object error) {
-    return "Unable to connect to server";
   }
 }

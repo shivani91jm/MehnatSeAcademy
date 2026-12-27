@@ -1,51 +1,71 @@
-
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mehnatse_product/models/ApiResponse.dart';
-import 'package:mehnatse_product/models/auth/register_response.dart';
+import 'package:mehnatse_product/models/auth/LoginResponse.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
-
-import '../../models/auth/LoginResponse.dart';
-import '../../network/api_client.dart';
-
-
+import 'package:mehnatse_product/network/api_client.dart';
 
 class AuthRepository {
+  static const _storage = FlutterSecureStorage();
 
-  Future<ApiResponse<RegisterResponse>> register({
+  Future<ApiResponse<LoginResponse>> register({
     required String name,
     required String email,
     required String mobile,
     required String password,
-  }) {
-
-    return ApiClient.post<RegisterResponse>(
-     ApiConfig.register,
+  }) async {
+    final response = await ApiClient.post<LoginResponse>(
+      ApiConfig.register,
       body: {
-        "name": name,
-        "email": email,
-        "mobile": mobile,
-        "password": password,
+        'name': name,
+        'email': email,
+        'mobile': mobile,
+        'password': password,
       },
-
-      fromJson: (json) {
-        return RegisterResponse.fromJson(json);
-      },
+      fromJson: LoginResponse.fromJson,
     );
+    await _persist(response);
+    return response;
   }
+
   Future<ApiResponse<LoginResponse>> login({
     required String login,
     required String password,
   }) async {
-    return ApiClient.post<LoginResponse>(
+    final response = await ApiClient.post<LoginResponse>(
       ApiConfig.login,
-      body: {
-        "identifier": login,
-        "password": password,
-      },
-
-      fromJson: (json) {
-        return LoginResponse.fromJson(json);
-      },
+      body: {'identifier': login, 'password': password},
+      fromJson: LoginResponse.fromJson,
     );
-
+    await _persist(response);
+    return response;
   }
+
+  Future<void> _persist(ApiResponse<LoginResponse> response) async {
+    final data = response.data;
+    if (!response.isSuccess || data == null) return;
+    await _storage.write(key: 'auth_token', value: data.token);
+    await _storage.write(key: 'user_id', value: data.user.id.toString());
+    await _storage.write(key: 'user_name', value: data.user.name);
+    await _storage.write(key: 'user_email', value: data.user.email);
+    await _storage.write(key: 'user_mobile', value: data.user.mobile);
+    await _storage.write(key: 'user_type', value: data.user.userType);
+  }
+
+  Future<void> clearSession() => _storage.deleteAll();
+
+  Future<bool> isLoggedIn() async {
+    final token = await _storage.read(key: 'auth_token');
+    final userId = await _storage.read(key: 'user_id');
+    return token != null &&
+        token.isNotEmpty &&
+        userId != null &&
+        userId.isNotEmpty;
+  }
+
+  Future<Map<String, String?>> sessionProfile() async => {
+    'name': await _storage.read(key: 'user_name'),
+    'email': await _storage.read(key: 'user_email'),
+    'mobile': await _storage.read(key: 'user_mobile'),
+    'userType': await _storage.read(key: 'user_type'),
+  };
 }
