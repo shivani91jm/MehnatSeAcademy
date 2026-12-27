@@ -1,12 +1,12 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
 import 'package:mehnatse_product/pages/course/CoursePageShell.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
 import 'package:mehnatse_product/controller/home_controller.dart';
+import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
 
 class LiveLobbyPage extends StatefulWidget {
   const LiveLobbyPage({super.key});
@@ -58,10 +58,9 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
 
     final course = liveCourses.first;
     final room = course.activeRoom!.trim();
-    const storage = FlutterSecureStorage();
-    final userId = await storage.read(key: 'user_id');
+    final authenticated = await AuthRepository().isLoggedIn();
 
-    if (userId == null || userId.isEmpty) {
+    if (!authenticated) {
       if (!mounted) return;
       setState(() {
         active = false;
