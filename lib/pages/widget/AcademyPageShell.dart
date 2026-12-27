@@ -11,6 +11,7 @@ class AcademyPageShell extends StatelessWidget {
   final String subtitle;
   final Widget content;
   final String? motivationalQuote;
+  final bool glassContent;
 
   const AcademyPageShell({
     super.key,
@@ -18,6 +19,7 @@ class AcademyPageShell extends StatelessWidget {
     required this.subtitle,
     required this.content,
     this.motivationalQuote,
+    this.glassContent = true,
   });
 
   static const Color navy = Color(0xff092b70);
@@ -100,40 +102,43 @@ class AcademyPageShell extends StatelessWidget {
                                   compact: mobile,
                                 ),
                                 SizedBox(height: mobile ? 20 : 28),
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(28),
-                                  child: BackdropFilter(
-                                    filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                                    child: Container(
-                                      width: double.infinity,
-                                      constraints: const BoxConstraints(minHeight: 280),
-                                      padding: EdgeInsets.all(mobile ? 14 : 26),
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                          colors: [
-                                            Colors.white.withOpacity(.88),
-                                            surfaceTint.withOpacity(.82),
+                                if (glassContent)
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(28),
+                                    child: BackdropFilter(
+                                      filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                                      child: Container(
+                                        width: double.infinity,
+                                        constraints: const BoxConstraints(minHeight: 280),
+                                        padding: EdgeInsets.all(mobile ? 14 : 26),
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              Colors.white.withOpacity(.88),
+                                              surfaceTint.withOpacity(.82),
+                                            ],
+                                          ),
+                                          borderRadius: BorderRadius.circular(28),
+                                          border: Border.all(
+                                            color: Colors.white.withOpacity(.95),
+                                            width: 1.5,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: blue.withOpacity(.10),
+                                              blurRadius: 28,
+                                              offset: const Offset(0, 12),
+                                            ),
                                           ],
                                         ),
-                                        borderRadius: BorderRadius.circular(28),
-                                        border: Border.all(
-                                          color: Colors.white.withOpacity(.95),
-                                          width: 1.5,
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: blue.withOpacity(.10),
-                                            blurRadius: 28,
-                                            offset: const Offset(0, 12),
-                                          ),
-                                        ],
+                                        child: content,
                                       ),
-                                      child: content,
                                     ),
-                                  ),
-                                ),
+                                  )
+                                else
+                                  content,
                               ],
                             ),
                           ),
