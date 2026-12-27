@@ -35,6 +35,7 @@ jobs:
         run: flutter pub get
 
       - name: Validate production deployment configuration
+        if: github.event_name != 'pull_request'
         env:
           API_BASE_URL: ${{ secrets.API_BASE_URL }}
           RAZORPAY_TEST_KEY_ID: ${{ secrets.RAZORPAY_TEST_KEY_ID }}
@@ -52,8 +53,8 @@ jobs:
 
       - name: Build Flutter web app for the custom domain (production API + Razorpay sandbox)
         env:
-          API_BASE_URL: ${{ secrets.API_BASE_URL }}
-          RAZORPAY_TEST_KEY_ID: ${{ secrets.RAZORPAY_TEST_KEY_ID }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://api.example.invalid' }}
+          RAZORPAY_TEST_KEY_ID: ${{ secrets.RAZORPAY_TEST_KEY_ID || 'rzp_test_ci_placeholder' }}
         run: |
           flutter build web --release --base-href "/" \
             --dart-define=DEMO_MODE=false \
