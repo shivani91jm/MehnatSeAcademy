@@ -119,10 +119,6 @@ class HomeView extends GetView<HomeController> {
                             _hero(mobile),
                             const SizedBox(height: 40),
                             _courses(mobile, tablet),
-                            const SizedBox(height: 32),
-                            _stats(mobile),
-                            const SizedBox(height: 32),
-                            _campusMapSection(mobile, tablet),
                                 const SizedBox(height: 40),
                               ],
                             ),
@@ -352,8 +348,32 @@ class HomeView extends GetView<HomeController> {
                   );
                 }
 
+                if (courseCtrl.isLoading.value) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 34),
+                    child: Center(child: CircularProgressIndicator(color: blue)),
+                  );
+                }
+
                 if (courseCtrl.courses.isEmpty) {
-                  return const SizedBox.shrink();
+                  return Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.78),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: borderBlue),
+                    ),
+                    child: Column(children: [
+                      const Icon(Icons.menu_book_outlined, size: 38, color: blue),
+                      const SizedBox(height: 10),
+                      const Text('No courses have been published yet.', textAlign: TextAlign.center,
+                        style: TextStyle(color: navy, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(onPressed: courseCtrl.getCourses,
+                        icon: const Icon(Icons.refresh_rounded), label: const Text('Refresh courses')),
+                    ]),
+                  );
                 }
 
                 return GridView.builder(
