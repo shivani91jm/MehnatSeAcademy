@@ -123,122 +123,122 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final compact = constraints.maxWidth < 620;
-              return Flex(
-                direction: compact ? Axis.vertical : Axis.horizontal,
-                crossAxisAlignment: CrossAxisAlignment.center,
+              final icon = Container(
+                width: compact ? 76 : 104,
+                height: compact ? 76 : 104,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [navy, blue],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(26),
+                  boxShadow: [
+                    BoxShadow(
+                      color: blue.withOpacity(.22),
+                      blurRadius: 22,
+                      offset: const Offset(0, 9),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.video_camera_front_rounded,
+                  color: Colors.white,
+                  size: 48,
+                ),
+              );
+              final details = Column(
+                crossAxisAlignment: compact
+                    ? CrossAxisAlignment.center
+                    : CrossAxisAlignment.start,
                 children: [
                   Container(
-                    width: compact ? 76 : 104,
-                    height: compact ? 76 : 104,
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [navy, blue],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(26),
-                      boxShadow: [
-                        BoxShadow(
-                          color: blue.withOpacity(.22),
-                          blurRadius: 22,
-                          offset: const Offset(0, 9),
-                        ),
-                      ],
+                      color: const Color(0xffffe9ed),
+                      borderRadius: BorderRadius.circular(999),
                     ),
-                    child: const Icon(
-                      Icons.video_camera_front_rounded,
-                      color: Colors.white,
-                      size: 48,
-                    ),
-                  ),
-                  SizedBox(
-                    width: compact ? 0 : 22,
-                    height: compact ? 18 : 0,
-                  ),
-                  Expanded(
-                    flex: compact ? 0 : 1,
-                    child: Column(
-                      crossAxisAlignment: compact
-                          ? CrossAxisAlignment.center
-                          : CrossAxisAlignment.start,
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xffffe9ed),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.circle, size: 8, color: Color(0xffe53955)),
-                              SizedBox(width: 6),
-                              Text(
-                                'LIVE NOW',
-                                style: TextStyle(
-                                  color: Color(0xffc62845),
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: .8,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 12),
+                        Icon(Icons.circle, size: 8, color: Color(0xffe53955)),
+                        SizedBox(width: 6),
                         Text(
-                          activeTitle,
-                          textAlign: compact ? TextAlign.center : TextAlign.start,
-                          style: const TextStyle(
-                            color: navy,
-                            fontSize: 22,
-                            height: 1.2,
+                          'LIVE NOW',
+                          style: TextStyle(
+                            color: Color(0xffc62845),
+                            fontSize: 10,
                             fontWeight: FontWeight.w900,
+                            letterSpacing: .8,
                           ),
-                        ),
-                        const SizedBox(height: 7),
-                        const Text(
-                          'Your teacher is ready. Enter the classroom to watch the lesson and participate in the session.',
-                          textAlign: TextAlign.start,
-                          style: TextStyle(color: slate, height: 1.5, fontSize: 13),
                         ),
                       ],
                     ),
                   ),
-                  SizedBox(
-                    width: compact ? 0 : 18,
-                    height: compact ? 20 : 0,
-                  ),
-                  SizedBox(
-                    width: compact ? double.infinity : null,
-                    child: ElevatedButton.icon(
-                      onPressed: () => Get.toNamed(
-                        AppRoutes.liveClass,
-                        arguments: {
-                          'title': activeTitle,
-                          'roomName': activeRoom,
-                          'role': 'student',
-                        },
-                      ),
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: const Text('Join live class'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: blue,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 22,
-                          vertical: 16,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                      ),
+                  const SizedBox(height: 12),
+                  Text(
+                    activeTitle,
+                    textAlign: compact ? TextAlign.center : TextAlign.start,
+                    style: const TextStyle(
+                      color: navy,
+                      fontSize: 22,
+                      height: 1.2,
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
+                  const SizedBox(height: 7),
+                  const Text(
+                    'Your teacher is ready. Enter the classroom to watch the lesson and participate in the session.',
+                    textAlign: TextAlign.start,
+                    style: TextStyle(color: slate, height: 1.5, fontSize: 13),
+                  ),
+                ],
+              );
+              final joinButton = SizedBox(
+                width: compact ? double.infinity : null,
+                child: ElevatedButton.icon(
+                  onPressed: () => Get.toNamed(
+                    AppRoutes.liveClass,
+                    arguments: {
+                      'title': activeTitle,
+                      'roomName': activeRoom,
+                      'role': 'student',
+                    },
+                  ),
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: const Text('Join live class'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: blue,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                  ),
+                ),
+              );
+
+              if (compact) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(child: icon),
+                    const SizedBox(height: 18),
+                    details,
+                    const SizedBox(height: 20),
+                    joinButton,
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  icon,
+                  const SizedBox(width: 22),
+                  Expanded(child: details),
+                  const SizedBox(width: 18),
+                  joinButton,
                 ],
               );
             },
