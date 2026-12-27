@@ -10,6 +10,7 @@ import 'package:mehnatse_product/controller/home_controller.dart';
 import 'package:mehnatse_product/core/url_launcher_helper.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
 import 'package:mehnatse_product/pages/widget/AcademyHeader.dart';
+import 'package:mehnatse_product/pages/WebsiteFooter.dart';
 import 'package:mehnatse_product/repositories/CourseRepository.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -119,7 +120,7 @@ class HomeView extends GetView<HomeController> {
                           ],
                         ),
                       ),
-                      _footer(mobile, tablet),
+                      const WebsiteFooter(),
                     ],
                   ),
                 );
