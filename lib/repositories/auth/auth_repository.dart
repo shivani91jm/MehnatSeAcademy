@@ -1,6 +1,8 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/models/ApiResponse.dart';
 import 'package:mehnatse_product/models/auth/LoginResponse.dart';
+import 'package:mehnatse_product/models/auth/RegisterUser.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
 import 'package:mehnatse_product/network/api_client.dart';
 
@@ -13,6 +15,10 @@ class AuthRepository {
     required String mobile,
     required String password,
   }) async {
+    if (DemoMode.enabled) {
+      await DemoMode.signIn(name: name, email: email, mobile: mobile);
+      return ApiResponse<LoginResponse>(statusCode: 200, success: true, message: 'Demo registration successful', data: LoginResponse(token: 'demo-session-token', user: RegisterUser(id: 9001, name: name, email: email, mobile: mobile)));
+    }
     final response = await ApiClient.post<LoginResponse>(
       ApiConfig.register,
       body: {
@@ -31,6 +37,10 @@ class AuthRepository {
     required String login,
     required String password,
   }) async {
+    if (DemoMode.enabled) {
+      await DemoMode.signIn(email: login.contains('@') ? login : DemoMode.demoUser['email']);
+      return ApiResponse<LoginResponse>(statusCode: 200, success: true, message: 'Demo login successful', data: LoginResponse(token: 'demo-session-token', user: RegisterUser(id: 9001, name: DemoMode.demoUser['name']!, email: login.contains('@') ? login : DemoMode.demoUser['email']!, mobile: DemoMode.demoUser['mobile']!)));
+    }
     final response = await ApiClient.post<LoginResponse>(
       ApiConfig.login,
       body: {'identifier': login, 'password': password},
