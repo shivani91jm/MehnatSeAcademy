@@ -79,7 +79,11 @@ class CheckoutView extends GetView<CartController> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(child: _cartItems(context)),
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  child: _cartItems(context),
+                                ),
+                              ),
                               const SizedBox(width: 24),
                               SizedBox(width: 370, child: _summary(context)),
                             ],
