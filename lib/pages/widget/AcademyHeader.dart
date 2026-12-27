@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mehnatse_product/controller/home_controller.dart';
 import 'package:mehnatse_product/controller/cart_controller.dart';
+import 'package:mehnatse_product/controller/my_courses_controller.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
 
@@ -27,6 +28,9 @@ class HeaderAuthController extends GetxController {
     await _authRepository.clearSession();
     isLoggedIn.value = false;
     profileName.value = '';
+    if (Get.isRegistered<MyCoursesController>()) {
+      Get.find<MyCoursesController>().clearPurchasedState();
+    }
     Get.offAllNamed(AppRoutes.home);
   }
 }
