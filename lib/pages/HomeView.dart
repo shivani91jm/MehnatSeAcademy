@@ -30,9 +30,7 @@ class HomeView extends GetView<HomeController> {
     if (Get.isRegistered<CourseController>()) {
       return Get.find<CourseController>();
     }
-    final c = Get.put(CourseController(repository: CourseRepository()));
-    c.getCourses();
-    return c;
+    return Get.put(CourseController(repository: CourseRepository()));
   }
 
   @override
