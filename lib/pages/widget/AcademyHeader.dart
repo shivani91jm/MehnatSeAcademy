@@ -110,6 +110,10 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                     onTap: _openNotifications,
                   ),
                   SizedBox(width: mobile ? 3 : 10),
+                  if (tablet) ...[
+                    _profileArea(true),
+                    const SizedBox(width: 8),
+                  ],
                   if (mobile || tablet)
                     _menuButton(mobile ? 36 : 40)
                   else
