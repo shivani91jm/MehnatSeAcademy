@@ -1,5 +1,4 @@
 import 'package:mehnatse_product/models/course/Course.dart';
-import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/models/course/CourseDetails.dart';
 import 'package:mehnatse_product/models/course/LiveKitTokenResponse.dart';
 import 'package:mehnatse_product/models/course/MyCourse.dart';
@@ -10,9 +9,6 @@ import '../network/api_client.dart';
 
 class CourseRepository {
   Future<ApiResponse<List<Course>>> getCourses() async {
-    if (DemoMode.enabled) {
-      return ApiResponse<List<Course>>(statusCode: 200, success: true, message: 'Demo courses loaded', data: DemoMode.courses);
-    }
     return await ApiClient.get<List<Course>>(
       ApiConfig.getcourse,
       fromJson: (json) {

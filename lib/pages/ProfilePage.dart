@@ -1,7 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/pages/course/CoursePageShell.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
 import 'package:mehnatse_product/controller/my_courses_controller.dart';
@@ -40,8 +39,8 @@ class _ProfilePageState extends State<ProfilePage> {
       authenticated = loggedIn;
       name = (profile['name']?.trim().isNotEmpty == true)
           ? profile['name']!
-          : 'Mehnat Se Student';
-      email = profile['email'] ?? 'student@mehnatse.com';
+          : 'Student';
+      email = profile['email'] ?? 'Not provided';
       mobile = profile['mobile'] ?? 'Not added';
       userType = profile['userType'] ?? 'Student';
       loading = false;
@@ -109,9 +108,8 @@ class _ProfilePageState extends State<ProfilePage> {
                         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('Your account is protected', style: TextStyle(color: Color(0xff092b70), fontWeight: FontWeight.w800)),
                           SizedBox(height: 4),
-                          Text('Profile information is stored securely for this demo session.', style: TextStyle(color: Color(0xff496481), fontSize: 12)),
+                          Text('Your profile details are loaded from your authenticated account.', style: TextStyle(color: Color(0xff496481), fontSize: 12)),
                         ])),
-                        if (DemoMode.enabled) _pill('DEMO ACCOUNT'),
                       ]),
                     ),
                   ],

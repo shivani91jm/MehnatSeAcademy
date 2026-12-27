@@ -1,5 +1,4 @@
 import 'package:get/get.dart';
-import 'package:mehnatse_product/config/demo_mode.dart';
 
 import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/models/course/CourseDetails.dart';
@@ -76,17 +75,19 @@ class CourseController extends GetxController {
 
       final response = await repository.getCourses();
 
-      print("rrrrtrtr ${response.data}");
-
       if (response.success && (response.data?.isNotEmpty ?? false)) {
         courses.value = response.data!;
       } else {
         courses.clear();
-        errorMessage.value = "";
+        errorMessage.value = response.success
+            ? 'No courses have been published yet.'
+            : response.message.isNotEmpty
+                ? response.message
+                : 'Unable to load courses. Please try again.';
       }
     } catch (e) {
       courses.clear();
-      errorMessage.value = "";
+      errorMessage.value = "Unable to load courses: $e";
     } finally {
       isLoading.value = false;
     }
@@ -99,14 +100,6 @@ class CourseController extends GetxController {
   final RxList<PurchaseCourses> myCourses = <PurchaseCourses>[].obs;
 
   Future<void> getMyCourses() async {
-    if (DemoMode.enabled) {
-      // Demo catalog examples must never be represented as paid enrollments.
-      myCourses.clear();
-      errorMessage.value = '';
-      isLoading.value = false;
-      return;
-    }
-
     try {
       const storage = FlutterSecureStorage();
       final userid = await storage.read(key: 'user_id');
@@ -121,11 +114,7 @@ class CourseController extends GetxController {
         userId: int.parse(userid),
       );
 
-      if (response.success && response.data != null) {
-        print(
-          "My Course Response: "
-          "${response.data}",
-        );
+      if (response.success && response.data != null && response.data!.userId == int.parse(userid)) {
 
         myCourses.clear();
 
@@ -141,11 +130,9 @@ class CourseController extends GetxController {
             : "No purchased courses found";
       }
     } catch (e) {
-      print("getMyCourses Error: $e");
-
       myCourses.clear();
 
-      errorMessage.value = "Something went wrong";
+      errorMessage.value = "Unable to load purchased courses: $e";
     } finally {
       isLoading.value = false;
     }
@@ -167,20 +154,6 @@ class CourseController extends GetxController {
     required int courseId,
     required int userId,
   }) async {
-    if (DemoMode.enabled) {
-      final course = DemoMode.courses.firstWhere((c) => c.id == courseId, orElse: () => DemoMode.courses.first);
-      courseDetails.value = CourseDetailsResponse(success: true, course: CourseDetails(
-        id: course.id, title: course.title, description: course.fullDescription,
-        thumbnail: course.image, price: course.price, enrolled: true, expired: false,
-        sections: [
-          CourseSection(id: 1, title: 'Getting Started', lectures: [Lecture(id: 1, title: 'Welcome to the course', duration: 480, completed: true, videoUrl: ''), Lecture(id: 2, title: 'Core concepts and roadmap', duration: 900, completed: false, videoUrl: '')]),
-          CourseSection(id: 2, title: 'Practice and Revision', lectures: [Lecture(id: 3, title: 'Guided practice session', duration: 1200, completed: false, videoUrl: '')]),
-        ],
-      ));
-      isLoadingDetials.value = false;
-      errordetailMessage.value = '';
-      return;
-    }
     try {
       isLoadingDetials.value = true;
 
@@ -254,35 +227,13 @@ class CourseController extends GetxController {
         liveKitCanPublishData.value = response.data!.canPublishData;
         liveKitCanSubscribe.value = response.data!.canSubscribe;
 
-        print("====================================");
-
-        print("LIVEKIT TOKEN GENERATED");
-
-        print(
-          "Room: "
-          "${response.data!.roomName}",
-        );
-
-        print(
-          "LiveKit URL: "
-          "${response.data!.livekitUrl}",
-        );
-
-        print(
-          "User: "
-          "${response.data!.user?.name}",
-        );
-
-        print("====================================");
       } else {
         liveKitError.value = response.message.isNotEmpty
             ? response.message
             : "Unable to generate LiveKit token";
       }
     } catch (e) {
-      print("generateLiveKitToken Error: $e");
-
-      liveKitError.value = "Something went wrong";
+      liveKitError.value = e.toString();
     } finally {
       isLiveKitLoading.value = false;
     }
@@ -294,7 +245,6 @@ class CourseController extends GetxController {
 
   Future<bool> startRecording({
     required String roomName,
-    required int userId,
     required int courseId,
     required int sectionId,
     required int lectureId,
@@ -330,16 +280,6 @@ class CourseController extends GetxController {
       // START EGRESS API
       // ========================================================
 
-      print("====================================");
-
-      print("STARTING RECORDING");
-
-      print("User ID: $userId");
-
-      print("Room Name: $roomName");
-
-      print("====================================");
-
       final response = await repository.startEgress(
         userId: userId,
         roomName: roomName,
@@ -360,29 +300,6 @@ class CourseController extends GetxController {
 
         isRecording.value = true;
 
-        print("====================================");
-
-        print("RECORDING STARTED");
-
-        print("Egress ID: $egressId");
-
-        print(
-          "Room: "
-          "${response.data!.roomName}",
-        );
-
-        print(
-          "Status: "
-          "${response.data!.status}",
-        );
-
-        print(
-          "Recording Path: "
-          "${response.data!.recordingPath}",
-        );
-
-        print("====================================");
-
         return true;
       }
 
@@ -394,15 +311,8 @@ class CourseController extends GetxController {
           ? response.message
           : "Unable to start recording";
 
-      print(
-        "START RECORDING ERROR: "
-        "${egressError.value}",
-      );
-
       return false;
     } catch (e) {
-      print("startRecording Error: $e");
-
       egressError.value = e.toString();
 
       return false;
@@ -443,18 +353,9 @@ class CourseController extends GetxController {
 
       egressError.value = "";
 
-      print("====================================");
-      print("STOPPING RECORDING");
-      print("Egress ID: $egressId");
-      print("====================================");
-
       final response = await repository.stopEgress(egressId: egressId!);
 
       if (response.success) {
-        print("====================================");
-        print("RECORDING STOP REQUEST SUCCESS");
-        print("====================================");
-
         isRecording.value = false;
 
         egressId = null;
@@ -467,14 +368,10 @@ class CourseController extends GetxController {
             ? response.message
             : "Unable to stop recording";
 
-        print("STOP RECORDING ERROR: ${egressError.value}");
-
         return false;
       }
     } catch (e) {
       egressError.value = e.toString();
-
-      print("STOP EGRESS ERROR: $e");
 
       return false;
     } finally {

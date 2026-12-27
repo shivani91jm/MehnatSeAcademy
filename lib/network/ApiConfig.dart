@@ -5,6 +5,7 @@ class ApiConfig {
     'APP_ENV',
     defaultValue: bool.fromEnvironment('dart.vm.product') ? 'prod' : 'dev',
   );
+
   static const _apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: '',
@@ -17,15 +18,20 @@ class ApiConfig {
 
   static String get baseUrl {
     final configured = _apiBaseUrl.trim();
-    if (configured.isNotEmpty) {
-      return configured.replaceFirst(RegExp(r'/+$'), '');
+    if (configured.isEmpty) {
+      throw StateError(
+        'API_BASE_URL is required. Configure the real backend URL; no local or demo API fallback is allowed.',
+      );
     }
-    if (environment == AppEnvironment.dev) {
-      return 'http://192.168.1.11/mhnatse/api';
+
+    final uri = Uri.tryParse(configured);
+    if (uri == null || !uri.hasAuthority || uri.host.isEmpty) {
+      throw StateError('API_BASE_URL must be a valid absolute URL.');
     }
-    throw StateError(
-      'Set API_BASE_URL when building with APP_ENV=prod.',
-    );
+    if (environment == AppEnvironment.prod && uri.scheme != 'https') {
+      throw StateError('Production API_BASE_URL must use HTTPS.');
+    }
+    return configured.replaceFirst(RegExp(r'/+$'), '');
   }
 
   static const register = '/auth/register.php';

@@ -251,7 +251,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
                         const SizedBox(width: 5),
                         Expanded(
                           child: Text(
-                            instructor.isEmpty ? 'Mehnat Se Faculty' : instructor,
+                            instructor.isEmpty ? 'Instructor details unavailable' : instructor,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(color: _muted, fontSize: 11),

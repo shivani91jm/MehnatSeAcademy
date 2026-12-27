@@ -3,10 +3,9 @@ import 'dart:js_interop_unsafe';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/config/payment_config.dart';
 import 'package:mehnatse_product/models/course/Course.dart';
-import 'package:mehnatse_product/controller/auth/register_controller.dart';
+import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
 import 'package:mehnatse_product/repositories/payment/payment_repository.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
 import 'package:mehnatse_product/services/RazorpayService.dart';
@@ -34,7 +33,7 @@ class _PaymentSectionState extends State<PaymentSection> {
 
   double get _gst => widget.product.price * .05;
   double get _total => widget.product.price + _gst;
-  bool get _demoCheckout => DemoMode.enabled || !PaymentConfig.enabled;
+  bool get _demoCheckout => !PaymentConfig.enabled;
 
   @override
   void initState() {
@@ -71,7 +70,7 @@ class _PaymentSectionState extends State<PaymentSection> {
         'Online payments are disabled in demo builds. Build with DEMO_MODE=false and ENABLE_RAZORPAY=true to enable Razorpay.',
       );
     }
-    if (!await Get.find<RegisterController>().repository.isLoggedIn()) {
+    if (!await AuthRepository().isLoggedIn()) {
       await Get.toNamed(
         AppRoutes.login,
         arguments: const {'returnToPrevious': true},

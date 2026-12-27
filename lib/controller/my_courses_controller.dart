@@ -1,6 +1,5 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
-import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/controller/cart_controller.dart';
 import 'package:mehnatse_product/models/course/MyCourse.dart';
 import 'package:mehnatse_product/repositories/CourseRepository.dart';
@@ -87,15 +86,6 @@ class MyCoursesController extends GetxController {
         return;
       }
       userId.value = parsedUserId;
-
-      // Demo catalog data is never evidence of a purchase. Keep My Courses
-      // empty in demo mode until a real verified enrollment API is available.
-      if (DemoMode.enabled) {
-        enrolledCourses.clear();
-        purchasedCourseIds.clear();
-        await _removePurchasedFromCart();
-        return;
-      }
 
       final response = await _courses.getMyCourselist(userId: parsedUserId);
       final sessionStillValid = await _auth.isLoggedIn();

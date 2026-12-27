@@ -1,8 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
@@ -16,7 +14,6 @@ import 'package:mehnatse_product/network/ApiConfig.dart';
 import 'package:mehnatse_product/pages/widget/AcademyHeader.dart';
 import 'package:mehnatse_product/pages/WebsiteFooter.dart';
 import 'package:mehnatse_product/repositories/CourseRepository.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class HomeView extends GetView<HomeController> {
   const HomeView({super.key});
@@ -29,52 +26,11 @@ class HomeView extends GetView<HomeController> {
   static const surfaceTint = Color(0xfff4f9ff);
   static const surfaceTintEnd = Color(0xffe7f2ff);
 
-  static const double _lat = 26.4419004;
-  static const double _lng = 80.2905529;
-  static const String _academyMapsUrl =
-      'https://www.google.com/maps/search/?api=1&query=$_lat,$_lng';
-
-  Future<void> _openAcademyMaps() async {
-    final candidates = <({Uri uri, LaunchMode mode})>[
-      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
-        (
-          uri: Uri.parse('geo:$_lat,$_lng?q=Ashi+Academy+Kanpur'),
-          mode: LaunchMode.externalApplication,
-        ),
-      (
-        uri: Uri.parse(_academyMapsUrl),
-        mode: kIsWeb
-            ? LaunchMode.platformDefault
-            : LaunchMode.externalApplication,
-      ),
-      (
-        uri: Uri.parse('https://maps.google.com/?q=$_lat,$_lng'),
-        mode: LaunchMode.platformDefault,
-      ),
-    ];
-
-    for (final candidate in candidates) {
-      try {
-        final ok = await launchUrl(candidate.uri, mode: candidate.mode);
-        if (ok) return;
-      } catch (_) {}
-    }
-
-    await Clipboard.setData(const ClipboardData(text: _academyMapsUrl));
-    Get.snackbar(
-      'Maps Link Copied',
-      'Could not open Maps automatically. Link copied to clipboard.',
-      snackPosition: SnackPosition.BOTTOM,
-    );
-  }
-
   CourseController _ensureCourseController() {
     if (Get.isRegistered<CourseController>()) {
       return Get.find<CourseController>();
     }
-    final c = Get.put(CourseController(repository: CourseRepository()));
-    c.getCourses();
-    return c;
+    return Get.put(CourseController(repository: CourseRepository()));
   }
 
   @override
@@ -119,10 +75,6 @@ class HomeView extends GetView<HomeController> {
                             _hero(mobile),
                             const SizedBox(height: 40),
                             _courses(mobile, tablet),
-                            const SizedBox(height: 32),
-                            _stats(mobile),
-                            const SizedBox(height: 32),
-                            _campusMapSection(mobile, tablet),
                                 const SizedBox(height: 40),
                               ],
                             ),
@@ -198,18 +150,17 @@ class HomeView extends GetView<HomeController> {
               label: 'Explore Courses',
               icon: Icons.arrow_forward_rounded,
               expand: mobile,
-              onTap: () {},
+              onTap: () => Get.toNamed(AppRoutes.courses),
             ),
             _secondaryCta(
-              label: 'Join Our Community',
+              label: 'Explore Live Classes',
               icon: Icons.groups_rounded,
               expand: mobile,
-              onTap: () {},
+              onTap: () => Get.toNamed(AppRoutes.liveLobby),
             ),
           ],
         ),
         const SizedBox(height: 20),
-        const _TrustBadgeRow(),
       ],
     );
 
@@ -352,8 +303,32 @@ class HomeView extends GetView<HomeController> {
                   );
                 }
 
+                if (courseCtrl.isLoading.value) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 34),
+                    child: Center(child: CircularProgressIndicator(color: blue)),
+                  );
+                }
+
                 if (courseCtrl.courses.isEmpty) {
-                  return const SizedBox.shrink();
+                  return Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.78),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: borderBlue),
+                    ),
+                    child: Column(children: [
+                      const Icon(Icons.menu_book_outlined, size: 38, color: blue),
+                      const SizedBox(height: 10),
+                      const Text('No courses have been published yet.', textAlign: TextAlign.center,
+                        style: TextStyle(color: navy, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(onPressed: courseCtrl.getCourses,
+                        icon: const Icon(Icons.refresh_rounded), label: const Text('Refresh courses')),
+                    ]),
+                  );
                 }
 
                 return GridView.builder(
@@ -384,176 +359,8 @@ class HomeView extends GetView<HomeController> {
 
   // ---------------------------------------------------------------------------
 
-  Widget _stats(bool mobile) {
-    const stats = [
-      _StatData(
-        icon: Icons.people_alt_rounded,
-        value: '50K+',
-        label: 'Happy Students',
-      ),
-      _StatData(
-        icon: Icons.ondemand_video_rounded,
-        value: '1,000+',
-        label: 'Video Lectures',
-      ),
-      _StatData(
-        icon: Icons.star_rounded,
-        value: '4.8/5',
-        label: 'Student Rating',
-      ),
-      _StatData(
-        icon: Icons.verified_rounded,
-        value: '95%',
-        label: 'Selection Ratio',
-      ),
-    ];
-
-    return Container(
-      padding: EdgeInsets.symmetric(
-        vertical: mobile ? 20 : 28,
-        horizontal: mobile ? 14 : 24,
-      ),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xff0c83f5), navy],
-        ),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.28),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: blue.withValues(alpha: 0.24),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
-      child: mobile
-          ? GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: stats.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 16,
-                crossAxisSpacing: 12,
-                mainAxisExtent: 118,
-              ),
-              itemBuilder: (_, i) => _StatTile(data: stats[i]),
-            )
-          : Row(
-              children: [
-                for (int i = 0; i < stats.length; i++) ...[
-                  Expanded(child: _StatTile(data: stats[i])),
-                  if (i < stats.length - 1)
-                    Container(
-                      width: 1,
-                      height: 68,
-                      color: Colors.white.withValues(alpha: 0.22),
-                    ),
-                ],
-              ],
-            ),
-    );
-  }
-
   // ---------------------------------------------------------------------------
-  // Campus Map Section (Single Location: Ashi Academy, Kanpur)
   // ---------------------------------------------------------------------------
-
-  Widget _campusMapSection(bool mobile, bool tablet) {
-    final infoPanel = Container(
-      padding: EdgeInsets.all(mobile ? 18 : 22),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.86),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
-          width: 1.5,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.location_on_rounded, color: blue, size: 22),
-              SizedBox(width: 8),
-              Text(
-                'Visit Ashi Academy',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                  color: navy,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Drop by our campus for course counselling, doubt clinics, and competitive exam guidance.',
-            style: TextStyle(fontSize: 13.5, height: 1.5, color: slate),
-          ),
-          const SizedBox(height: 16),
-          const _CenterLocationTile(
-            name: 'Ashi Academy (Kanpur Campus)',
-            address: 'Kanpur, Uttar Pradesh',
-            coords: '26.4419004° N, 80.2905529° E',
-            hours: 'Mon–Sat · 9:00 AM – 7:00 PM',
-          ),
-          const SizedBox(height: 16),
-          _primaryCta(
-            label: 'Open in Google Maps',
-            icon: Icons.directions_rounded,
-            expand: mobile,
-            onTap: _openAcademyMaps,
-          ),
-        ],
-      ),
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Find Us on the Map',
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w900,
-            color: navy,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Visit our campus in Kanpur, Uttar Pradesh.',
-          style: TextStyle(fontSize: 14, color: slate),
-        ),
-        const SizedBox(height: 18),
-        mobile
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const _CampusMapCard(height: 300),
-                  const SizedBox(height: 16),
-                  infoPanel,
-                ],
-              )
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Expanded(flex: 7, child: _CampusMapCard(height: 340)),
-                  const SizedBox(width: 20),
-                  Expanded(flex: 5, child: infoPanel),
-                ],
-              ),
-      ],
-    );
-  }
 
   // ---------------------------------------------------------------------------
   // Responsive Footer
@@ -801,83 +608,6 @@ class HomeView extends GetView<HomeController> {
 // -----------------------------------------------------------------------------
 // Trust Badge Row
 // -----------------------------------------------------------------------------
-
-class _TrustBadgeRow extends StatelessWidget {
-  const _TrustBadgeRow();
-
-  @override
-  Widget build(BuildContext context) {
-    const colors = [
-      HomeView.blue,
-      HomeView.navy,
-      Color(0xff0c9c6b),
-      Color(0xffe07a16),
-    ];
-    const initials = ['AK', 'RS', 'PM', 'NV'];
-
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 12,
-      runSpacing: 8,
-      children: [
-        SizedBox(
-          width: 104,
-          height: 32,
-          child: Stack(
-            children: [
-              for (int i = 0; i < initials.length; i++)
-                Positioned(
-                  left: i * 22.0,
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: colors[i],
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      initials[i],
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.star_rounded, size: 16, color: Color(0xfff59e0b)),
-                SizedBox(width: 3),
-                Text(
-                  '4.8/5 Rated',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: HomeView.navy,
-                  ),
-                ),
-              ],
-            ),
-            Text(
-              'Trusted by 50,000+ CS & exam aspirants',
-              style: TextStyle(fontSize: 12, color: HomeView.slate),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
 
 // -----------------------------------------------------------------------------
 // Floating Hero Animation
@@ -1196,293 +926,8 @@ class _DynamicCourseCardState extends State<_DynamicCourseCard> {
 // Stats Tile & Data
 // -----------------------------------------------------------------------------
 
-class _StatData {
-  final IconData icon;
-  final String value, label;
-  const _StatData({
-    required this.icon,
-    required this.value,
-    required this.label,
-  });
-}
-
-class _StatTile extends StatelessWidget {
-  final _StatData data;
-  const _StatTile({required this.data});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
-          ),
-          child: Icon(data.icon, color: Colors.white, size: 21),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          data.value,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 24,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        Text(
-          data.label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.92),
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-          ),
-          textAlign: TextAlign.center,
-        ),
-      ],
-    );
-  }
-}
-
 // -----------------------------------------------------------------------------
-// Campus Map Card (Single Pin: Ashi Academy)
 // -----------------------------------------------------------------------------
-
-class _CampusMapCard extends StatelessWidget {
-  final double height;
-  const _CampusMapCard({required this.height});
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: Container(
-        height: height,
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.92),
-            width: 1.5,
-          ),
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final w = constraints.maxWidth;
-            final h = constraints.maxHeight;
-
-            return Stack(
-              children: [
-                Positioned.fill(child: CustomPaint(painter: _MapGridPainter())),
-                Positioned(
-                  left: (w * 0.5) - 58,
-                  top: (h * 0.42) - 42,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: HomeView.navy,
-                          borderRadius: BorderRadius.circular(999),
-                          boxShadow: [
-                            BoxShadow(
-                              color: HomeView.navy.withValues(alpha: 0.18),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: const Text(
-                          'Ashi Academy',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      const Icon(
-                        Icons.location_on_rounded,
-                        size: 38,
-                        color: HomeView.blue,
-                      ),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  left: 12,
-                  right: 12,
-                  bottom: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.94),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: HomeView.borderBlue),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(
-                          Icons.my_location_rounded,
-                          color: HomeView.blue,
-                          size: 20,
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'Ashi Academy · Kanpur',
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: HomeView.navy,
-                                ),
-                              ),
-                              Text(
-                                '26.4419004° N, 80.2905529° E',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: HomeView.slate,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _MapGridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bg = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xffeaf3ff), Color(0xffd7e9ff)],
-      ).createShader(Offset.zero & size);
-    canvas.drawRect(Offset.zero & size, bg);
-
-    final gridPaint = Paint()
-      ..color = HomeView.blue.withValues(alpha: 0.12)
-      ..strokeWidth = 1;
-
-    for (double x = 0; x <= size.width; x += 36) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
-    }
-    for (double y = 0; y <= size.height; y += 36) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
-    }
-
-    final routePaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.88)
-      ..strokeWidth = 6
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final path = Path()
-      ..moveTo(size.width * 0.12, size.height * 0.78)
-      ..quadraticBezierTo(
-        size.width * 0.48,
-        size.height * 0.54,
-        size.width * 0.86,
-        size.height * 0.24,
-      );
-    canvas.drawPath(path, routePaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _CenterLocationTile extends StatelessWidget {
-  final String name, address, coords, hours;
-
-  const _CenterLocationTile({
-    required this.name,
-    required this.address,
-    required this.coords,
-    required this.hours,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: HomeView.surfaceTint,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: HomeView.blue.withValues(alpha: 0.45)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.stars_rounded, color: HomeView.blue, size: 22),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                    color: HomeView.navy,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  address,
-                  style: const TextStyle(fontSize: 12.5, color: HomeView.slate),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  coords,
-                  style: const TextStyle(fontSize: 11.5, color: HomeView.slate),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  hours,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: HomeView.deepBlue,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 // -----------------------------------------------------------------------------
 // Footer Sub-Widgets

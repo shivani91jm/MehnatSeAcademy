@@ -240,7 +240,7 @@ class PaymentRepository {
     if (response.statusCode < 200 ||
         response.statusCode >= 300 ||
         data['success'] != true ||
-        (data.containsKey('verified') && data['verified'] != true)) {
+        data['verified'] != true) {
       throw PaymentException(
         '${data['message']?.toString() ?? 'The payment could not be verified. Course access has not been granted.'} '
         '(HTTP ${response.statusCode})',

@@ -45,13 +45,13 @@ class ApiClient {
       return const ApiResponse(
         statusCode: 408,
         success: false,
-        message: 'No data available',
+        message: 'The server took too long to respond. Please try again.',
       );
-    } catch (_) {
-      return const ApiResponse(
+    } catch (error) {
+      return ApiResponse(
         statusCode: 0,
         success: false,
-        message: 'No data available',
+        message: 'Network request failed: $error',
       );
     }
   }
@@ -73,27 +73,41 @@ class ApiClient {
         return ApiResponse(
           statusCode: response.statusCode,
           success: false,
-          message: 'No data available',
+          message: 'Server returned HTTP ${response.statusCode}.',
         );
       }
       final dynamic decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic> && decoded.containsKey('success') &&
+          decoded['success'] != true) {
+        final message = decoded['message']?.toString().trim();
+        return ApiResponse(
+          statusCode: response.statusCode,
+          success: false,
+          message: message?.isNotEmpty == true
+              ? message!
+              : 'The server did not return the requested data.',
+        );
+      }
+      final message = decoded is Map<String, dynamic>
+          ? decoded['message']?.toString() ?? 'Success'
+          : 'Success';
       return ApiResponse(
         statusCode: response.statusCode,
         success: true,
-        message: 'Success',
+        message: message,
         data: fromJson(decoded),
       );
     } on TimeoutException {
       return const ApiResponse(
         statusCode: 408,
         success: false,
-        message: 'No data available',
+        message: 'The server took too long to respond. Please try again.',
       );
-    } catch (_) {
-      return const ApiResponse(
+    } catch (error) {
+      return ApiResponse(
         statusCode: 0,
         success: false,
-        message: 'No data available',
+        message: 'Network request failed: $error',
       );
     }
   }
@@ -111,8 +125,13 @@ class ApiClient {
           message: 'Invalid server response.',
         );
       }
-      final success = decoded['success'] == true;
-      final message = success ? 'Success' : 'No data available';
+      final success = response.statusCode >= 200 &&
+          response.statusCode < 300 && decoded['success'] == true;
+      final message = decoded['message']?.toString().trim().isNotEmpty == true
+          ? decoded['message'].toString()
+          : success
+              ? 'Success'
+              : 'The server rejected the request (HTTP ${response.statusCode}).';
       return ApiResponse(
         statusCode: response.statusCode,
         success: success,
