@@ -12,6 +12,7 @@ class AcademyPageShell extends StatelessWidget {
   final Widget content;
   final String? motivationalQuote;
   final bool glassContent;
+  final bool showHero;
 
   const AcademyPageShell({
     super.key,
@@ -20,6 +21,7 @@ class AcademyPageShell extends StatelessWidget {
     required this.content,
     this.motivationalQuote,
     this.glassContent = true,
+    this.showHero = true,
   });
 
   static const Color navy = Color(0xff092b70);
@@ -95,13 +97,15 @@ class AcademyPageShell extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                _PageHero(
-                                  title: title,
-                                  subtitle: subtitle,
-                                  quote: motivationalQuote,
-                                  compact: mobile,
-                                ),
-                                SizedBox(height: mobile ? 20 : 28),
+                                if (showHero) ...[
+                                  _PageHero(
+                                    title: title,
+                                    subtitle: subtitle,
+                                    quote: motivationalQuote,
+                                    compact: mobile,
+                                  ),
+                                  SizedBox(height: mobile ? 20 : 28),
+                                ],
                                 if (glassContent)
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(28),
