@@ -1,30 +1,72 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
 
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mehnatse_product/controller/home_controller.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:mehnatse_product/routes/app_routes.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
+import 'package:mehnatse_product/routes/app_routes.dart';
 
-class AcademyHeader extends GetView<HomeController> {
+class HeaderAuthController extends GetxController {
+  final isLoggedIn = false.obs;
+  final profileName = ''.obs;
+
+  final AuthRepository _authRepository = AuthRepository();
+
+  Future<void> refreshSession() async {
+    final loggedIn = await _authRepository.isLoggedIn();
+    isLoggedIn.value = loggedIn;
+
+    if (!loggedIn) {
+      profileName.value = '';
+      return;
+    }
+
+    final profile = await _authRepository.sessionProfile();
+    profileName.value = (profile['name'] ?? '').trim();
+  }
+
+  Future<void> logout() async {
+    await _authRepository.clearSession();
+    isLoggedIn.value = false;
+    profileName.value = '';
+    Get.offAllNamed(AppRoutes.home);
+  }
+}
+
+class AcademyHeader extends StatefulWidget {
   const AcademyHeader({super.key});
 
+  @override
+  State<AcademyHeader> createState() => _AcademyHeaderState();
+}
+
+class _AcademyHeaderState extends State<AcademyHeader> {
   static const navy = Color(0xff092b70);
-  static const blue = Color(0xff0875ee);
+  static const blue = Color(0xff0066ff);
+
+  late final HomeController controller;
+  late final HeaderAuthController authController;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.find<HomeController>();
+    authController = Get.isRegistered<HeaderAuthController>()
+        ? Get.find<HeaderAuthController>()
+        : Get.put(HeaderAuthController());
+
+    // Re-read the session whenever the header is created. This also covers
+    // login flows that replace the navigation stack instead of popping back.
+    authController.refreshSession();
+  }
 
   @override
   Widget build(BuildContext context) {
     controller.syncSelectedNav(Get.currentRoute);
-    final profileName = ''.obs;
-    const storage = FlutterSecureStorage();
-    storage.read(key: 'user_name').then((value) {
-      profileName.value = value?.trim() ?? '';
-    });
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-
         final isMobile = width < 650;
         final isTablet = width >= 650 && width < 1050;
 
@@ -33,102 +75,56 @@ class AcademyHeader extends GetView<HomeController> {
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
             child: Container(
+              width: double.infinity,
               height: isMobile ? 70 : 76,
               padding: EdgeInsets.symmetric(
-                horizontal: isMobile
-                    ? 12
-                    : isTablet
-                    ? 16
-                    : 22,
+                horizontal: isMobile ? 12 : isTablet ? 16 : 22,
+                vertical: 8,
               ),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.78),
+                color: Colors.white.withOpacity(.82),
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.9),
+                  color: Colors.white.withOpacity(.9),
                   width: 1.5,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: blue.withOpacity(0.10),
+                    color: blue.withOpacity(.10),
                     blurRadius: 20,
                     offset: const Offset(0, 7),
                   ),
                 ],
               ),
               child: Row(
+                mainAxisSize: MainAxisSize.max,
                 children: [
-                  // ACADEMY LOGO
-                  SizedBox(
-                    width: 55,
-                    height: 55,
-                    child: ClipOval(
-                      child: Image.asset(
-                        'assets/images/logo.jpeg',
-                        fit: BoxFit.fill,
-                        errorBuilder: (context, error, stackTrace) {
-                          return const CircleAvatar(
-                            backgroundColor: Colors.white,
-                            child: Icon(Icons.school, size: 30, color: navy),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
+                  _brand(isMobile, isTablet),
 
-                  Column(
-                    children: [
-                      const SizedBox(height: 15),
-                      const Text(
-                        'MEHNAT SE ACADEMY',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: navy,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 2,
-                        ),
-                      ),
-
-                      const Text(
-                        'परिश्रम और लगन से सफलता दिलाने वाले संस्थान',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: blue,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-
+                  // Keep flexible space before the navigation/actions only.
                   const Spacer(),
 
-                  // DESKTOP NAVIGATION
-                  if (!isMobile) ...[_navigation(isTablet), const Spacer()],
+                  if (!isMobile) ...[
+                    _navigation(isTablet),
+                    const SizedBox(width: 14),
+                  ],
 
-                  // SEARCH
                   _actionButton(
                     icon: Icons.search_rounded,
-                    onTap: () {
-                      _openSearch();
-                    },
+                    onTap: _openSearch,
                   ),
 
-                  const SizedBox(width: 7),
+                  if (!isMobile) ...[
+                    const SizedBox(width: 8),
+                    _notificationButton(),
+                    const SizedBox(width: 10),
+                    _profileArea(isTablet),
+                  ],
 
-                  // NOTIFICATION
-                  _notificationButton(),
-
-                  const SizedBox(width: 9),
-
-                  // STUDENT PROFILE
-                  if (!isMobile) _profile(isTablet, profileName),
-
-                  // MOBILE MENU
                   if (isMobile)
                     IconButton(
-                      onPressed: () => _openMobileMenu(),
+                      tooltip: 'Open menu',
+                      onPressed: _openMobileMenu,
                       icon: const Icon(
                         Icons.menu_rounded,
                         color: navy,
@@ -144,15 +140,72 @@ class AcademyHeader extends GetView<HomeController> {
     );
   }
 
+  Widget _brand(bool isMobile, bool isTablet) {
+    final logoSize = isMobile ? 42.0 : 48.0;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ClipOval(
+          child: Image.asset(
+            'assets/images/logo.jpeg',
+            width: logoSize,
+            height: logoSize,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => CircleAvatar(
+              radius: logoSize / 2,
+              backgroundColor: const Color(0xffeaf3ff),
+              child: const Icon(Icons.school_rounded, color: navy),
+            ),
+          ),
+        ),
+        const SizedBox(width: 9),
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: isMobile ? 112 : isTablet ? 150 : 225,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isMobile ? 'MEHNAT SE' : 'MEHNAT SE ACADEMY',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: navy,
+                  fontSize: isMobile ? 12 : isTablet ? 12 : 15,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: isMobile ? .5 : 1.2,
+                ),
+              ),
+              if (!isMobile)
+                const Text(
+                  'परिश्रम और लगन से सफलता दिलाने वाले संस्थान',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: blue,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _navigation(bool isTablet) {
     final items = isTablet
         ? ['Home', 'Courses', 'Tests']
         : ['Home', 'Courses', 'Live Classes', 'Tests', 'About'];
 
     return Container(
-      padding: const EdgeInsets.all(5),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xffedf6ff).withOpacity(.9),
+        color: const Color(0xffedf6ff),
         borderRadius: BorderRadius.circular(30),
         border: Border.all(color: Colors.white),
       ),
@@ -165,7 +218,7 @@ class AcademyHeader extends GetView<HomeController> {
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
+                duration: const Duration(milliseconds: 220),
                 curve: Curves.easeInOut,
                 decoration: BoxDecoration(
                   color: selected ? blue : Colors.transparent,
@@ -173,39 +226,25 @@ class AcademyHeader extends GetView<HomeController> {
                   boxShadow: selected
                       ? [
                           BoxShadow(
-                            color: blue.withOpacity(.22),
-                            blurRadius: 10,
+                            color: blue.withOpacity(.20),
+                            blurRadius: 9,
                           ),
                         ]
-                      : [],
+                      : null,
                 ),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(25),
-                  onTap: () {
-                    controller.selectNav(item);
-                    switch (item) {
-                      case 'Home':
-                        Get.toNamed(AppRoutes.home);
-                      case 'Courses':
-                        Get.toNamed(AppRoutes.courses);
-                      case 'Live Classes':
-                        Get.toNamed(AppRoutes.liveLobby);
-                      case 'Tests':
-                        Get.toNamed(AppRoutes.tests);
-                      case 'About':
-                        Get.toNamed(AppRoutes.about);
-                    }
-                  },
+                  onTap: () => _navigate(item),
                   child: Padding(
                     padding: EdgeInsets.symmetric(
-                      horizontal: isTablet ? 11 : 15,
+                      horizontal: isTablet ? 10 : 13,
                       vertical: 11,
                     ),
                     child: Text(
                       item,
                       style: TextStyle(
                         color: selected ? Colors.white : navy,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                         fontSize: isTablet ? 11 : 12,
                       ),
                     ),
@@ -219,7 +258,10 @@ class AcademyHeader extends GetView<HomeController> {
     );
   }
 
-  Widget _actionButton({required IconData icon, required VoidCallback onTap}) {
+  Widget _actionButton({
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -229,7 +271,7 @@ class AcademyHeader extends GetView<HomeController> {
           width: 39,
           height: 39,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(.85),
+            color: Colors.white.withOpacity(.9),
             shape: BoxShape.circle,
             border: Border.all(color: const Color(0xffdcecff)),
           ),
@@ -245,28 +287,17 @@ class AcademyHeader extends GetView<HomeController> {
       children: [
         _actionButton(
           icon: Icons.notifications_none_rounded,
-          onTap: () {
-            _openNotifications();
-          },
+          onTap: _openNotifications,
         ),
         Positioned(
           right: 0,
           top: 0,
           child: Container(
-            height: 16,
-            width: 16,
-            alignment: Alignment.center,
+            height: 9,
+            width: 9,
             decoration: const BoxDecoration(
               color: Colors.redAccent,
               shape: BoxShape.circle,
-            ),
-            child: const Text(
-              '2',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 9,
-                fontWeight: FontWeight.bold,
-              ),
             ),
           ),
         ),
@@ -274,228 +305,243 @@ class AcademyHeader extends GetView<HomeController> {
     );
   }
 
-  Widget _profile(bool isTablet, RxString profileName) {
-    return FutureBuilder<bool>(
-      future: AuthRepository().isLoggedIn(),
-      builder: (context, snapshot) {
-        final loggedIn = snapshot.data == true;
-
-        // Guests get two clear actions immediately; do not leave an empty
-        // avatar/grey placeholder while secure storage is loading.
-        if (!loggedIn) {
-          return Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              OutlinedButton(
-                onPressed: () => Get.toNamed(AppRoutes.login),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: navy,
-                  side: const BorderSide(color: Color(0xffb9d8fb)),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isTablet ? 9 : 14,
-                    vertical: 11,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                ),
-                child: Text(
-                  'Login',
-                  style: TextStyle(
-                    fontSize: isTablet ? 11 : 12,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 7),
-              ElevatedButton(
-                onPressed: () => Get.toNamed(AppRoutes.register),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: blue,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isTablet ? 9 : 14,
-                    vertical: 11,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                ),
-                child: Text(
-                  'Register',
-                  style: TextStyle(
-                    fontSize: isTablet ? 11 : 12,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          );
-        }
-
-        return PopupMenuButton<String>(
-          tooltip: 'Student Profile',
-          onSelected: (value) async {
-            switch (value) {
-              case 'profile':
-                Get.toNamed(AppRoutes.profile);
-                break;
-              case 'settings':
-                Get.toNamed(AppRoutes.profileSettings);
-                break;
-              case 'courses':
-                Get.toNamed(AppRoutes.courses);
-                break;
-              case 'studio':
-                Get.toNamed(AppRoutes.liveLobby);
-                break;
-              case 'logout':
-                await AuthRepository().clearSession();
-                Get.offAllNamed(AppRoutes.home);
-                break;
-            }
+  Widget _profileArea(bool isTablet) {
+    return Obx(() {
+      if (!authController.isLoggedIn.value) {
+        return ElevatedButton(
+          onPressed: () {
+            Get.toNamed(AppRoutes.login)?.then((_) {
+              authController.refreshSession();
+            });
           },
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
-          ),
-          itemBuilder: (context) => const [
-            PopupMenuItem(value: 'profile', child: Text('My Profile')),
-            PopupMenuItem(value: 'settings', child: Text('Profile Settings')),
-            PopupMenuItem(value: 'courses', child: Text('My Courses')),
-            PopupMenuItem(value: 'studio', child: Text('Live Classes')),
-            PopupMenuItem(value: 'logout', child: Text('Logout')),
-          ],
-          child: Container(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: blue,
+            foregroundColor: Colors.white,
+            elevation: 0,
             padding: EdgeInsets.symmetric(
-              horizontal: isTablet ? 7 : 10,
-              vertical: 7,
+              horizontal: isTablet ? 10 : 15,
+              vertical: 12,
             ),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(.85),
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(color: const Color(0xffdcecff)),
-            ),
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  radius: 15,
-                  backgroundColor: Color(0xffd7eaff),
-                  child: Icon(Icons.person, color: navy, size: 19),
-                ),
-                if (!isTablet) ...[
-                  const SizedBox(width: 7),
-                  Obx(
-                    () => Text(
-                      profileName.value.isEmpty
-                          ? 'Profile'
-                          : profileName.value,
-                      style: const TextStyle(
-                        color: navy,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.keyboard_arrow_down,
-                    size: 17,
-                    color: navy,
-                  ),
-                ],
-              ],
+            shape: const StadiumBorder(),
+          ),
+          child: const Text(
+            'Login / Sign Up',
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
             ),
           ),
         );
-      },
-    );
+      }
+
+      final name = authController.profileName.value.trim();
+      return PopupMenuButton<String>(
+        tooltip: 'Student profile',
+        padding: EdgeInsets.zero,
+        onSelected: (value) async {
+          switch (value) {
+            case 'profile':
+              Get.toNamed(AppRoutes.profile);
+              break;
+            case 'settings':
+              Get.toNamed(AppRoutes.profileSettings);
+              break;
+            case 'courses':
+              Get.toNamed(AppRoutes.courses);
+              break;
+            case 'live':
+              Get.toNamed(AppRoutes.liveLobby);
+              break;
+            case 'logout':
+              await authController.logout();
+              break;
+          }
+        },
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(15),
+        ),
+        itemBuilder: (context) => const [
+          PopupMenuItem(value: 'profile', child: Text('My Profile')),
+          PopupMenuItem(value: 'settings', child: Text('Profile Settings')),
+          PopupMenuItem(value: 'courses', child: Text('My Courses')),
+          PopupMenuItem(value: 'live', child: Text('Live Classes')),
+          PopupMenuItem(value: 'logout', child: Text('Logout')),
+        ],
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircleAvatar(
+              radius: 16,
+              backgroundColor: Color(0xffdcecff),
+              child: Icon(Icons.person, color: navy, size: 19),
+            ),
+            if (!isTablet) ...[
+              const SizedBox(width: 7),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: Text(
+                  'Welcome, ${name.isEmpty ? 'Student' : name}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: navy,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 3),
+              const Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 18,
+                color: navy,
+              ),
+            ],
+          ],
+        ),
+      );
+    });
+  }
+
+  void _navigate(String item) {
+    controller.selectNav(item);
+
+    switch (item) {
+      case 'Home':
+        Get.toNamed(AppRoutes.home);
+        break;
+      case 'Courses':
+        Get.toNamed(AppRoutes.courses);
+        break;
+      case 'Live Classes':
+        Get.toNamed(AppRoutes.liveLobby);
+        break;
+      case 'Tests':
+        Get.toNamed(AppRoutes.tests);
+        break;
+      case 'About':
+        Get.toNamed(AppRoutes.about);
+        break;
+    }
   }
 
   void _openMobileMenu() {
     Get.bottomSheet(
-      Container(
-        padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 45,
-              height: 5,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            const SizedBox(height: 18),
-            FutureBuilder<bool>(
-              future: AuthRepository().isLoggedIn(),
-              builder: (context, snapshot) {
-                final loggedIn = snapshot.data == true;
-                return Column(children: [
-                  ListTile(
-                    leading: const Icon(Icons.account_circle_outlined, color: blue),
-                    title: Text(loggedIn ? 'My Profile' : 'Login'),
-                    onTap: () { Get.back(); Get.toNamed(loggedIn ? AppRoutes.profile : AppRoutes.login); },
-                  ),
-                  ListTile(
-                    leading: Icon(loggedIn ? Icons.settings_outlined : Icons.person_add_alt_1, color: blue),
-                    title: Text(loggedIn ? 'Profile Settings' : 'Register'),
-                    onTap: () { Get.back(); Get.toNamed(loggedIn ? AppRoutes.profileSettings : AppRoutes.register); },
-                  ),
-                  if (loggedIn) ListTile(
-                    leading: const Icon(Icons.logout, color: Colors.redAccent),
-                    title: const Text('Logout'),
-                    onTap: () async { await AuthRepository().clearSession(); Get.back(); Get.offAllNamed(AppRoutes.home); },
-                  ),
-                  const Divider(),
-                ]);
-              },
-            ),
-            for (final item in [
-              'Home',
-              'Courses',
-              'Live Classes',
-              'Tests',
-              'About',
-              'Contact',
-            ])
-              Obx(
-                () => ListTile(
-                  leading: const Icon(Icons.school_outlined, color: blue),
-                  title: Text(
-                    item,
-                    style: const TextStyle(
-                      color: navy,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  trailing: controller.selectedNav.value == item
-                      ? const Icon(Icons.check_circle, color: blue)
-                      : null,
-                  onTap: () {
-                    controller.selectNav(item);
-                    Get.back();
-                    switch (item) {
-                      case 'Home':
-                        Get.toNamed(AppRoutes.home);
-                      case 'Courses':
-                        Get.toNamed(AppRoutes.courses);
-                      case 'Live Classes':
-                        Get.toNamed(AppRoutes.liveLobby);
-                      case 'Tests':
-                        Get.toNamed(AppRoutes.tests);
-                      case 'About':
-                        Get.toNamed(AppRoutes.about);
-                    }
-                  },
+      SafeArea(
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 45,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
-          ],
+              const SizedBox(height: 18),
+              Obx(() {
+                if (authController.isLoggedIn.value) {
+                  return Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(
+                          Icons.account_circle_outlined,
+                          color: blue,
+                        ),
+                        title: const Text('My Profile'),
+                        onTap: () {
+                          Get.back();
+                          Get.toNamed(AppRoutes.profile);
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(
+                          Icons.settings_outlined,
+                          color: blue,
+                        ),
+                        title: const Text('Profile Settings'),
+                        onTap: () {
+                          Get.back();
+                          Get.toNamed(AppRoutes.profileSettings);
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.logout, color: Colors.red),
+                        title: const Text('Logout'),
+                        onTap: () {
+                          Get.back();
+                          authController.logout();
+                        },
+                      ),
+                    ],
+                  );
+                }
+
+                return Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.login_rounded, color: blue),
+                      title: const Text('Login'),
+                      onTap: () {
+                        Get.back();
+                        Get.toNamed(AppRoutes.login)?.then((_) {
+                          authController.refreshSession();
+                        });
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.person_add_alt_1,
+                        color: blue,
+                      ),
+                      title: const Text('Sign Up'),
+                      onTap: () {
+                        Get.back();
+                        Get.toNamed(AppRoutes.register)?.then((_) {
+                          authController.refreshSession();
+                        });
+                      },
+                    ),
+                  ],
+                );
+              }),
+              const Divider(),
+              for (final item in [
+                'Home',
+                'Courses',
+                'Live Classes',
+                'Tests',
+                'About',
+              ])
+                Obx(
+                  () => ListTile(
+                    leading: const Icon(Icons.school_outlined, color: blue),
+                    title: Text(
+                      item,
+                      style: const TextStyle(
+                        color: navy,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    trailing: controller.selectedNav.value == item
+                        ? const Icon(Icons.check_circle, color: blue)
+                        : null,
+                    onTap: () {
+                      Get.back();
+                      _navigate(item);
+                    },
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
       isScrollControlled: true,
@@ -532,8 +578,9 @@ class AcademyHeader extends GetView<HomeController> {
                 final matches = q.isEmpty
                     ? data
                     : data
-                          .where((item) => item.toLowerCase().contains(q))
-                          .toList();
+                        .where((item) => item.toLowerCase().contains(q))
+                        .toList();
+
                 return SizedBox(
                   height: 180,
                   child: matches.isEmpty
