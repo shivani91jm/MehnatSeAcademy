@@ -195,6 +195,7 @@ class PurchaseCourses {
       'completed',
       'verified',
       'purchased',
+      'paid',
       'expired',
       'success',
       'captured',
