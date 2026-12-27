@@ -24,6 +24,8 @@ class HomeController extends GetxController
       selected = '';
     } else if (normalized.contains('live') || normalized.contains('lecture-room')) {
       selected = 'Live Classes';
+    } else if (normalized == '/my-courses' || normalized.startsWith('/my-courses/')) {
+      selected = 'My Courses';
     } else if (normalized == '/courses' || normalized.startsWith('/course')) {
       selected = 'Courses';
     } else if (normalized == '/tests' || normalized.startsWith('/tests/')) {

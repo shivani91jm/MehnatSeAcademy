@@ -30,6 +30,8 @@ class MyCourse {
   }
 }
 
+int? _asInt(dynamic value) => value is num ? value.toInt() : int.tryParse(value?.toString() ?? '');
+
 class PurchaseCourses {
   int? id;
   String? title;
@@ -44,6 +46,11 @@ class PurchaseCourses {
   bool? expired;
   int? remainingDays;
   int? remainingSeconds;
+  int? completionPercentage;
+  String? teacherName;
+  String? batchName;
+  int? completedLectures;
+  int? totalLectures;
 
 
   PurchaseCourses(
@@ -60,7 +67,11 @@ class PurchaseCourses {
         this.expired,
         this.remainingDays,
         this.remainingSeconds,
-
+        this.completionPercentage,
+        this.teacherName,
+        this.batchName,
+        this.completedLectures,
+        this.totalLectures,
       });
 
   PurchaseCourses.fromJson(Map<String, dynamic> json) {
@@ -77,7 +88,19 @@ class PurchaseCourses {
     expired = json['expired'];
     remainingDays = json['remaining_days'];
     remainingSeconds = json['remaining_seconds'];
-
+    final rawProgress = json['completion_percentage'] ??
+        json['progress_percentage'] ??
+        json['progress'];
+    completionPercentage = rawProgress is num
+        ? rawProgress.round()
+        : int.tryParse(rawProgress?.toString() ?? '');
+    teacherName = (json['teacher_name'] ??
+            json['instructor_name'] ??
+            json['teacher'])
+        ?.toString();
+    batchName = (json['batch_name'] ?? json['batch'])?.toString();
+    completedLectures = _asInt(json['completed_lectures']);
+    totalLectures = _asInt(json['total_lectures']);
   }
 
   Map<String, dynamic> toJson() {
@@ -95,6 +118,11 @@ class PurchaseCourses {
     data['expired'] = this.expired;
     data['remaining_days'] = this.remainingDays;
     data['remaining_seconds'] = this.remainingSeconds;
+    data['completion_percentage'] = this.completionPercentage;
+    data['teacher_name'] = this.teacherName;
+    data['batch_name'] = this.batchName;
+    data['completed_lectures'] = this.completedLectures;
+    data['total_lectures'] = this.totalLectures;
 
     return data;
   }

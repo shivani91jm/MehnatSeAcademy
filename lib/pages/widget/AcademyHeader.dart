@@ -299,7 +299,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
         itemBuilder: (_) => const [
           PopupMenuItem(value: 'profile', child: Text('My Profile')),
           PopupMenuItem(value: 'settings', child: Text('Profile Settings')),
-          PopupMenuItem(value: 'courses', child: Text('My Courses')),
+          PopupMenuItem(value: 'myCourses', child: Text('My Courses')),
           PopupMenuItem(value: 'live', child: Text('Live Classes')),
           PopupMenuItem(value: 'logout', child: Text('Logout')),
         ],
@@ -342,8 +342,8 @@ class _AcademyHeaderState extends State<AcademyHeader> {
       case 'settings':
         Get.toNamed(AppRoutes.profileSettings);
         break;
-      case 'courses':
-        Get.toNamed(AppRoutes.courses);
+      case 'myCourses':
+        Get.toNamed(AppRoutes.myCourses);
         break;
       case 'live':
         Get.toNamed(AppRoutes.liveLobby);
@@ -442,6 +442,17 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                           _navigate(item);
                         },
                       )),
+                Obx(() => authController.isLoggedIn.value
+                    ? ListTile(
+                        minLeadingWidth: 28,
+                        leading: const Icon(Icons.menu_book_outlined, color: blue),
+                        title: const Text('My Courses'),
+                        onTap: () {
+                          Get.back();
+                          Get.toNamed(AppRoutes.myCourses);
+                        },
+                      )
+                    : const SizedBox.shrink()),
                 const Divider(),
                 Obx(() => ListTile(
                       leading: Icon(
