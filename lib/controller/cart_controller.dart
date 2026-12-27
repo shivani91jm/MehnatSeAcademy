@@ -118,6 +118,10 @@ class CartController extends GetxController {
   Future<void> _removePurchased(Iterable<int> courseIds) async {
     final purchased = courseIds.toSet();
     items.removeWhere((course) => purchased.contains(course.id));
+    if (items.isEmpty) {
+      couponCode.value = '';
+      serverDiscountPaise.value = 0;
+    }
     await _persist();
   }
 
@@ -143,6 +147,7 @@ class CartController extends GetxController {
 
     isCheckingOut.value = true;
     checkoutMessage.value = '';
+    serverDiscountPaise.value = 0;
     try {
       if (!await _auth.isLoggedIn()) {
         await Get.toNamed(
@@ -166,7 +171,7 @@ class CartController extends GetxController {
 
       if (order.amount != validatedAmount) {
         throw PaymentException(
-          'The server total does not match this cart. Expected ₹${(expectedAmount / 100).toStringAsFixed(2)}, received ₹${(order.amount / 100).toStringAsFixed(2)}. Please refresh the cart or contact support.',
+          'The server total does not match this cart. Expected ₹${(validatedAmount / 100).toStringAsFixed(2)} after the validated discount, received ₹${(order.amount / 100).toStringAsFixed(2)}. Please refresh the cart or contact support.',
         );
       }
 
