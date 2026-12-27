@@ -356,12 +356,17 @@ class MyCoursesView extends GetView<MyCoursesController> {
         children: [
           Icon(icon, size: 12, color: _muted),
           const SizedBox(width: 4),
-          Text(
-            value,
-            style: const TextStyle(
-              color: _muted,
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 190),
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: _muted,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
