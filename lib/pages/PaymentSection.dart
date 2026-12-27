@@ -76,6 +76,7 @@ class _PaymentSectionState extends State<PaymentSection> {
   }
 
   Future<void> _handlePaymentSuccess(JSAny? detail) async {
+    if (DemoMode.enabled) return;
     print("PAYMENT SUCCESS");
 
     print(detail);
@@ -150,6 +151,7 @@ class _PaymentSectionState extends State<PaymentSection> {
   }
 
   Future<void> _handlePaymentFailed(JSAny? detail) async {
+    if (DemoMode.enabled) return;
     print("PAYMENT FAILED");
 
     final jsDetail = detail as JSObject;
@@ -308,7 +310,7 @@ class _PaymentSectionState extends State<PaymentSection> {
                     icon: loading
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                       : const Icon(Icons.arrow_forward_rounded, size: 18),
-                    label: Text(loading ? 'Preparing secure payment...' : 'Pay ₹${total.toStringAsFixed(2)}'),
+                    label: Text(DemoMode.enabled ? 'Preview checkout • No charge' : (loading ? 'Preparing secure payment...' : 'Pay ₹${total.toStringAsFixed(2)}')),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xff086fe8),
                       foregroundColor: Colors.white,
