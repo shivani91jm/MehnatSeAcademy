@@ -1,7 +1,8 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
-import 'package:mehnatse_product/core/AppColors.dart';
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
 import 'package:mehnatse_product/pages/course/CoursePageShell.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
@@ -20,6 +21,10 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
   String activeRoom = '';
   String status = '';
 
+  static const navy = Color(0xff092b70);
+  static const blue = Color(0xff086fe8);
+  static const slate = Color(0xff496481);
+
   @override
   void initState() {
     super.initState();
@@ -27,10 +32,12 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
   }
 
   Future<void> _refresh() async {
+    if (!mounted) return;
     setState(() {
       checking = true;
       status = '';
     });
+
     await Get.find<CourseController>().getCourses();
     final courses = Get.find<CourseController>().courses;
     final liveCourses = courses
@@ -58,6 +65,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
         : 'course-${course.id}';
     const storage = FlutterSecureStorage();
     final userId = await storage.read(key: 'user_id');
+
     if (userId == null || userId.isEmpty) {
       if (!mounted) return;
       setState(() {
@@ -74,6 +82,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
     final token = controller.liveKitToken.value;
     final validToken =
         token != null && token.token.isNotEmpty && token.livekitUrl.isNotEmpty;
+
     setState(() {
       active = validToken;
       activeTitle = course.title;
@@ -89,122 +98,342 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
       title: 'Live Classes',
       content: checking
           ? const Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: CircularProgressIndicator()),
+              padding: EdgeInsets.symmetric(vertical: 76),
+              child: Center(
+                child: CircularProgressIndicator(color: blue),
+              ),
             )
           : active
-          ? Padding(padding: const EdgeInsets.all(24), child: _activeCard())
-          : Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
+              ? _activeContent()
+              : _emptyContent(),
+    );
+  }
+
+  Widget _activeContent() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _SectionHeading(
+          eyebrow: 'LEARN TOGETHER',
+          title: 'Your classroom is ready',
+          subtitle: 'Join the live session and learn directly from your teacher.',
+        ),
+        const SizedBox(height: 22),
+        _GlassPanel(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 620;
+              return Flex(
+                direction: compact ? Axis.vertical : Axis.horizontal,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  _statusCard(
-                    icon: Icons.event_busy_rounded,
-                    title: status,
-                    description: status == 'No classes today'
-                        ? 'There are no live class sessions scheduled for today.'
-                        : 'Today’s scheduled live class session is unavailable.',
+                  Container(
+                    width: compact ? 76 : 104,
+                    height: compact ? 76 : 104,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [navy, blue],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(26),
+                      boxShadow: [
+                        BoxShadow(
+                          color: blue.withOpacity(.22),
+                          blurRadius: 22,
+                          offset: const Offset(0, 9),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.video_camera_front_rounded,
+                      color: Colors.white,
+                      size: 48,
+                    ),
                   ),
-                  const SizedBox(height: 16),
-                  ElevatedButton.icon(
-                    onPressed: _refresh,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Refresh Status'),
+                  SizedBox(
+                    width: compact ? 0 : 22,
+                    height: compact ? 18 : 0,
+                  ),
+                  Expanded(
+                    flex: compact ? 0 : 1,
+                    child: Column(
+                      crossAxisAlignment: compact
+                          ? CrossAxisAlignment.center
+                          : CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xffffe9ed),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.circle, size: 8, color: Color(0xffe53955)),
+                              SizedBox(width: 6),
+                              Text(
+                                'LIVE NOW',
+                                style: TextStyle(
+                                  color: Color(0xffc62845),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: .8,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          activeTitle,
+                          textAlign: compact ? TextAlign.center : TextAlign.start,
+                          style: const TextStyle(
+                            color: navy,
+                            fontSize: 22,
+                            height: 1.2,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        const Text(
+                          'Your teacher is ready. Enter the classroom to watch the lesson and participate in the session.',
+                          textAlign: TextAlign.start,
+                          style: TextStyle(color: slate, height: 1.5, fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    width: compact ? 0 : 18,
+                    height: compact ? 20 : 0,
+                  ),
+                  SizedBox(
+                    width: compact ? double.infinity : null,
+                    child: ElevatedButton.icon(
+                      onPressed: () => Get.toNamed(
+                        AppRoutes.liveClass,
+                        arguments: {
+                          'title': activeTitle,
+                          'roomName': activeRoom,
+                          'role': 'student',
+                        },
+                      ),
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: const Text('Join live class'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: blue,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 22,
+                          vertical: 16,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 18),
+        const Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            _InfoTile(icon: Icons.school_rounded, label: 'Expert-led learning'),
+            _InfoTile(icon: Icons.chat_bubble_outline_rounded, label: 'Interactive class'),
+            _InfoTile(icon: Icons.devices_rounded, label: 'Learn on any device'),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _emptyContent() {
+    final noClass = status == 'No classes today';
+    return Column(
+      children: [
+        const _SectionHeading(
+          eyebrow: 'LIVE LEARNING',
+          title: 'Stay connected to your classroom',
+          subtitle: 'Your upcoming and active sessions will appear here.',
+        ),
+        const SizedBox(height: 22),
+        _GlassPanel(
+          child: Column(
+            children: [
+              Container(
+                width: 86,
+                height: 86,
+                decoration: BoxDecoration(
+                  color: blue.withOpacity(.09),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  noClass ? Icons.event_available_rounded : Icons.videocam_off_rounded,
+                  size: 42,
+                  color: blue,
+                ),
               ),
-            ),
-    );
-  }
-
-  Widget _activeCard() {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.borderBlue),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Live now',
-            style: TextStyle(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            activeTitle,
-            style: const TextStyle(
-              color: AppColors.navy,
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton.icon(
-            onPressed: () => Get.toNamed(
-              AppRoutes.liveClass,
-              arguments: {
-                'title': activeTitle,
-                'roomName': activeRoom,
-                'role': 'student',
-              },
-            ),
-            icon: const Icon(Icons.play_circle_fill),
-            label: const Text('Join Live Class'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _statusCard({
-    required IconData icon,
-    required String title,
-    required String description,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.borderBlue),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: Colors.white),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: AppColors.navy,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
+              const SizedBox(height: 18),
+              Text(
+                status,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: navy,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                noClass
+                    ? 'There are no live class sessions available right now. Please check again later.'
+                    : 'The scheduled live class is currently unavailable. Refresh to check its latest status.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: slate, height: 1.5),
+              ),
+              const SizedBox(height: 22),
+              ElevatedButton.icon(
+                onPressed: _refresh,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Refresh status'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: blue,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  description,
-                  style: const TextStyle(color: AppColors.muted),
-                ),
-              ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionHeading extends StatelessWidget {
+  final String eyebrow;
+  final String title;
+  final String subtitle;
+
+  const _SectionHeading({
+    required this.eyebrow,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const SizedBox(height: 6),
+        Text(
+          eyebrow,
+          style: const TextStyle(
+            color: Color(0xff086fe8),
+            fontSize: 10,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.5,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: Color(0xff092b70),
+            fontSize: 23,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 7),
+        Text(
+          subtitle,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: Color(0xff496481),
+            fontSize: 13,
+            height: 1.5,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _GlassPanel extends StatelessWidget {
+  final Widget child;
+
+  const _GlassPanel({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(.76),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: Colors.white.withOpacity(.95), width: 1.3),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xff086fe8).withOpacity(.08),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _InfoTile({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(.72),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xffc5e3ff)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: const Color(0xff086fe8), size: 17),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xff092b70),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
