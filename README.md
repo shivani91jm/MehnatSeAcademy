@@ -23,6 +23,7 @@ Some flows depend on backend services that are not included in this repository. 
 ## Configuration
 
 The app is configured to use the hosted Mehnat Se API by default: `https://mehnatseapi.wuaze.com/api`. You can override it at runtime/build time when needed:
+The app uses the hosted Mehnat Se API by default: `https://mehnatseapi.wuaze.com/api`. You can override it at runtime/build time when needed:
 
 ```bash
 flutter pub get
