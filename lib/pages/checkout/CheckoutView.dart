@@ -391,7 +391,6 @@ class CheckoutView extends GetView<CartController> {
               ),
             ),
           ),
-,
           const SizedBox(height: 12),
           const Center(
             child: Text(
