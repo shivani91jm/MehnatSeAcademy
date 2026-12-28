@@ -24,7 +24,7 @@ Some flows depend on backend services that are not included in this repository. 
 
 The Flutter app uses one fixed API root on every platform and build mode:
 
-`https://mehnatseapi.wuaze.com/api`
+`https://mehnatseapi.runasp.net/api`
 
 The API URL is defined in `lib/network/ApiConfig.dart` and cannot be overridden with a Dart define or GitHub Actions secret. Do not add a LAN address, HTTP URL, or API URL secret to the build configuration. This prevents an HTTPS website from attempting insecure HTTP API requests.
 
@@ -32,9 +32,9 @@ Use HTTPS. Do not place API secrets, LiveKit signing secrets, Razorpay secret ke
 
 ## Production data mode
 
-The shipped Flutter application does not contain demo users, sample courses, fake quiz questions, or simulated profile updates. Catalog, authentication, course details, purchases, and live-class availability must come from the fixed PHP API. When the API has no records, the app shows an empty state instead of invented records.
+The shipped Flutter application does not contain demo users, sample courses, fake quiz questions, or simulated profile updates. Catalog, authentication, course details, purchases, and live-class availability must come from the fixed .NET 10 API. When the API has no records, the app shows an empty state instead of invented records.
 
-The current client expects these API routes:
+The .NET 10 API currently exposes these compatible routes:
 - `GET /getlistcourse.php`
 - `POST /auth/userlogin.php`
 - `POST /auth/register.php`
@@ -54,7 +54,7 @@ The GitHub Actions deployment uses only the `RAZORPAY_TEST_KEY_ID` secret, which
 
 ## Backend and storage
 
-The backend source and database are not part of this repository. No SQL dump, database export, database backup, database records, or storage bucket credentials are included. Configure storage access through the backend; use short-lived, scoped upload/download URLs where appropriate. Keep bucket names and non-secret public configuration in environment-specific deployment settings rather than embedding private storage credentials in the app.
+The .NET 10 backend is maintained separately in `shivani91jm/MehnatSeDotNetAPI`. The Flutter client uses the hosted HTTPS API; database credentials and server-only secrets must remain on the backend. No SQL dump, database export, database backup, database records, or storage bucket credentials are included. Configure storage access through the backend; use short-lived, scoped upload/download URLs where appropriate. Keep bucket names and non-secret public configuration in environment-specific deployment settings rather than embedding private storage credentials in the app.
 
 ## Security notes
 
