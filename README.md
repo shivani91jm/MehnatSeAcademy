@@ -37,6 +37,20 @@ flutter build apk --dart-define=API_BASE_URL=https://your-api-host.example/api
 
 Use HTTPS. Do not place API secrets, LiveKit signing secrets, Razorpay secret keys, cloud-storage credentials, or service-account files in the Flutter client. Those secrets belong on the backend and must never be shipped to a client application. The backend should generate LiveKit access tokens and verify payment signatures server-side.
 
+## Local HTTP web testing with a LAN API
+
+GitHub Pages serves this site over HTTPS. A deployed HTTPS page cannot call an HTTP API directly in Chrome because the browser blocks mixed content. Do not try to solve this by disabling browser security.
+
+For local testing, run the Flutter web app itself over HTTP and point it at the HTTP API on your LAN. From the repository root, open PowerShell and run:
+
+```powershell
+.\scripts\run_web_test_http.ps1 -ApiBaseUrl "http://YOUR_LAN_IP/mhnatse/api"
+```
+
+Replace `YOUR_LAN_IP` with the address of the computer running Apache/PHP. The script starts Flutter Web at `http://localhost:8080`, sets `APP_ENV=dev`, and supplies the API URL through `API_BASE_URL`. You can also open `http://YOUR_COMPUTER_LAN_IP:8080` from another device on the same network if Windows Firewall permits the connection.
+
+Both the web page and API must be reachable from the testing device. The PHP API must allow the web page's origin through CORS and handle any required preflight requests. This local HTTP setup is for testing only; it does not change the HTTPS GitHub Pages deployment or production API validation.
+
 ## Production data mode
 
 The shipped Flutter application does not contain demo users, sample courses, fake quiz questions, or simulated profile updates. Catalog, authentication, course details, purchases, and live-class availability must come from the configured PHP API. When the API has no records, the app shows an empty state instead of invented records.
