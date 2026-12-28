@@ -55,7 +55,7 @@ Both the web page and API must be reachable from the testing device. The PHP API
 
 The shipped Flutter application does not contain demo users, sample courses, fake quiz questions, or simulated profile updates. Catalog, authentication, course details, purchases, and live-class availability must come from the configured PHP API. When the API has no records, the app shows an empty state instead of invented records.
 
-The default release API root is `https://mehnatseapi.wuaze.com/api`. The GitHub Actions workflow uses this URL automatically; setting the repository secret `API_BASE_URL` overrides it. The app has no private-LAN or sample API fallback. The current client expects these API routes:
+The release build always uses `https://mehnatseapi.wuaze.com/api`; the API URL is not read from a GitHub Actions secret. The app has no private-LAN or sample API fallback. The current client expects these API routes:
 - `GET /getlistcourse.php`
 - `POST /auth/userlogin.php`
 - `POST /auth/register.php`
@@ -69,7 +69,7 @@ The default release API root is `https://mehnatseapi.wuaze.com/api`. The GitHub 
 
 The Tests page remains an honest empty state until a real test-list/questions/submission API is provided. Profile details are read-only until the backend exposes an authenticated profile-update endpoint.
 
-For the current release pipeline, configure the GitHub Actions secrets `API_BASE_URL` and `RAZORPAY_TEST_KEY_ID` (must start with `rzp_test_`). Do not configure a live Razorpay key. The PHP backend must independently use sandbox credentials, calculate prices from MySQL, verify payment signatures, and only grant course access after server verification.
+For the current release pipeline, configure the GitHub Actions secret `RAZORPAY_TEST_KEY_ID` (must start with `rzp_test_`). Do not configure a live Razorpay key. The PHP backend must independently use sandbox credentials, calculate prices from MySQL, verify payment signatures, and only grant course access after server verification.
 
 ## Backend and storage
 
