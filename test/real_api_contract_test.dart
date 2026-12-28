@@ -13,16 +13,16 @@ void main() {
     test('resolves relative resources against the HTTPS API root', () {
       expect(
         ApiConfig.resolveResourceUrl('/uploads/course.png'),
-        'https://mehnatseapi.wuaze.com/api/uploads/course.png',
+        'https://mehnatseapi.runasp.net/api/uploads/course.png',
       );
     });
 
     test('upgrades legacy HTTP resource URLs to HTTPS', () {
       expect(
         ApiConfig.resolveResourceUrl(
-          'http://mehnatseapi.wuaze.com/api/uploads/course.png',
+          'http://mehnatseapi.runasp.net/api/uploads/course.png',
         ),
-        'https://mehnatseapi.wuaze.com/api/uploads/course.png',
+        'https://mehnatseapi.runasp.net/api/uploads/course.png',
       );
     });
 
