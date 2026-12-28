@@ -8,7 +8,7 @@ class ApiConfig {
 
   static const _apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: '192.168.1.11',
+    defaultValue: '',
   );
 
   static AppEnvironment get environment =>
