@@ -22,17 +22,17 @@ Some flows depend on backend services that are not included in this repository. 
 
 ## Configuration
 
-The API host is deliberately not hardcoded. Provide it at runtime/build time:
+The app uses the hosted Mehnat Se API by default: `https://mehnatseapi.wuaze.com/api`. You can override it at runtime/build time when needed:
 
 ```bash
 flutter pub get
-flutter run --dart-define=API_BASE_URL=https://your-api-host.example/api
+flutter run --dart-define=API_BASE_URL=https://mehnatseapi.wuaze.com/api
 ```
 
 For a release build:
 
 ```bash
-flutter build apk --dart-define=API_BASE_URL=https://your-api-host.example/api
+flutter build apk --dart-define=API_BASE_URL=https://mehnatseapi.wuaze.com/api
 ```
 
 Use HTTPS. Do not place API secrets, LiveKit signing secrets, Razorpay secret keys, cloud-storage credentials, or service-account files in the Flutter client. Those secrets belong on the backend and must never be shipped to a client application. The backend should generate LiveKit access tokens and verify payment signatures server-side.
@@ -55,7 +55,7 @@ Both the web page and API must be reachable from the testing device. The PHP API
 
 The shipped Flutter application does not contain demo users, sample courses, fake quiz questions, or simulated profile updates. Catalog, authentication, course details, purchases, and live-class availability must come from the configured PHP API. When the API has no records, the app shows an empty state instead of invented records.
 
-Set `API_BASE_URL` to the absolute HTTPS API root for release builds. The app deliberately has no private-LAN or sample API fallback. The current client expects these API routes:
+The default release API root is `https://mehnatseapi.wuaze.com/api`. The GitHub Actions workflow uses this URL automatically; setting the repository secret `API_BASE_URL` overrides it. The app has no private-LAN or sample API fallback. The current client expects these API routes:
 - `GET /getlistcourse.php`
 - `POST /auth/userlogin.php`
 - `POST /auth/register.php`
