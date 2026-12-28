@@ -496,13 +496,7 @@ class CheckoutView extends GetView<CartController> {
     );
   }
 
-  String _imageUrl(String source) {
-    final value = source.trim();
-    if (value.isEmpty) return '';
-    if (value.startsWith('https://') || value.startsWith('http://')) return value;
-    final base = ApiConfig.baseUrl.replaceFirst(RegExp(r'/+$'), '');
-    return '$base/${value.replaceFirst(RegExp(r'^/+'), '')}';
-  }
+  String _imageUrl(String source) => ApiConfig.resolveResourceUrl(source);
 
   Widget _imageFallback() => Container(
         color: const Color(0xffe8f2ff),

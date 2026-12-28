@@ -1,8 +1,39 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mehnatse_product/network/ApiConfig.dart';
 import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/models/course/MyCourse.dart';
 
 void main() {
+  group('HTTPS API configuration', () {
+    test('uses one fixed HTTPS API root', () {
+      expect(ApiConfig.baseUrl, startsWith('https://'));
+      expect(ApiConfig.baseUrl, isNot(contains('http://')));
+    });
+
+    test('resolves relative resources against the HTTPS API root', () {
+      expect(
+        ApiConfig.resolveResourceUrl('/uploads/course.png'),
+        'https://mehnatseapi.wuaze.com/api/uploads/course.png',
+      );
+    });
+
+    test('upgrades legacy HTTP resource URLs to HTTPS', () {
+      expect(
+        ApiConfig.resolveResourceUrl(
+          'http://mehnatseapi.wuaze.com/api/uploads/course.png',
+        ),
+        'https://mehnatseapi.wuaze.com/api/uploads/course.png',
+      );
+    });
+
+    test('preserves already-secure resource URLs', () {
+      expect(
+        ApiConfig.resolveResourceUrl('https://cdn.example.test/course.png'),
+        'https://cdn.example.test/course.png',
+      );
+    });
+  });
+
   group('Course API model', () {
     test('parses real catalog fields without adding fallback values', () {
       final course = Course.fromJson({

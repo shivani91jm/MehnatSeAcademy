@@ -663,18 +663,8 @@ class _DynamicCourseCardState extends State<_DynamicCourseCard> {
   bool _hovered = false;
   bool _bookmarked = false;
 
-  String _resolveImage(dynamic raw) {
-    final value = (raw ?? '').toString().trim();
-    if (value.isEmpty) return '';
-    if (value.startsWith('http://') || value.startsWith('https://')) {
-      return value;
-    }
-    final base = ApiConfig.baseUrl.endsWith('/')
-        ? ApiConfig.baseUrl.substring(0, ApiConfig.baseUrl.length - 1)
-        : ApiConfig.baseUrl;
-    final path = value.startsWith('/') ? value : '/$value';
-    return '$base$path';
-  }
+  String _resolveImage(dynamic raw) =>
+      ApiConfig.resolveResourceUrl((raw ?? '').toString());
 
   @override
   Widget build(BuildContext context) {

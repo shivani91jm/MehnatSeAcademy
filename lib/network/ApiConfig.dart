@@ -10,6 +10,30 @@ class ApiConfig {
   /// or GitHub Actions secrets, so a LAN/HTTP URL cannot enter release builds.
   static const String baseUrl = 'https://mehnatseapi.wuaze.com/api';
 
+  /// Resolves API-provided image/file paths without allowing insecure HTTP URLs
+  /// to enter an HTTPS app. Relative paths are served from the same HTTPS API.
+  static String resolveResourceUrl(String raw) {
+    final value = raw.trim();
+    if (value.isEmpty) return '';
+
+    final uri = Uri.tryParse(value);
+    if (uri == null) return '';
+
+    if (uri.hasScheme) {
+      if (uri.scheme.toLowerCase() == 'https') return uri.toString();
+      if (uri.scheme.toLowerCase() == 'http') {
+        return uri.replace(scheme: 'https').toString();
+      }
+      return '';
+    }
+
+    if (uri.hasAuthority) return 'https:$value';
+
+    final path = value.replaceFirst(RegExp(r'^/+'), '');
+    if (path.isEmpty) return '';
+    return '$baseUrl/$path';
+  }
+
   static AppEnvironment get environment =>
       _environmentName.toLowerCase() == 'dev'
           ? AppEnvironment.dev

@@ -375,9 +375,8 @@ class MyCoursesView extends GetView<MyCoursesController> {
   Widget _courseImage(String? image) {
     final source = (image ?? '').trim();
     if (source.isEmpty) return _imageFallback();
-    final url = source.startsWith('http://') || source.startsWith('https://')
-        ? source
-        : '${ApiConfig.baseUrl}/${source.replaceFirst(RegExp(r'^/+'), '')}';
+    final url = ApiConfig.resolveResourceUrl(source);
+    if (url.isEmpty) return _imageFallback();
     return Image.network(
       url,
       fit: BoxFit.cover,

@@ -10,11 +10,16 @@ class ApiClient {
   static const _storage = FlutterSecureStorage();
   static const requestTimeout = Duration(seconds: 30);
 
-  static Future<Map<String, String>> _headers() async {
-    final headers = <String, String>{
-      'Accept': 'application/json',
-      'Content-Type': 'application/json',
-    };
+  static Future<Map<String, String>> _headers({
+    bool includeContentType = true,
+    bool includeAuth = true,
+  }) async {
+    final headers = <String, String>{'Accept': 'application/json'};
+    if (includeContentType) {
+      headers['Content-Type'] = 'application/json';
+    }
+    if (!includeAuth) return headers;
+
     String? token;
     try {
       token = await _storage.read(key: 'auth_token');
@@ -67,7 +72,15 @@ class ApiClient {
         uri = uri.replace(queryParameters: queryParameters);
       }
       final response = await http
-          .get(uri, headers: await _headers())
+          .get(
+            uri,
+            // The public course catalogue does not support OPTIONS preflight.
+            // Keep this GET CORS-simple: no JSON Content-Type or Authorization.
+            headers: await _headers(
+              includeContentType: false,
+              includeAuth: false,
+            ),
+          )
           .timeout(requestTimeout);
       if (response.statusCode < 200 || response.statusCode >= 300) {
         return ApiResponse(

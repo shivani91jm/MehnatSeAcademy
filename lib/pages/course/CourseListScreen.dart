@@ -277,9 +277,7 @@ class _CourseCardState extends State<CourseCard>
   Widget build(BuildContext context) {
     final course = widget.course;
     final cart = Get.find<CartController>();
-    final image = course.image.trim().isEmpty
-        ? ''
-        : '${ApiConfig.baseUrl}/${course.image.trim().replaceFirst(RegExp(r'^/+'), '')}';
+    final image = ApiConfig.resolveResourceUrl(course.image);
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 620;
     final dark = Theme.of(context).brightness == Brightness.dark;
