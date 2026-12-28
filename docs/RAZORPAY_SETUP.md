@@ -10,7 +10,7 @@ The Flutter app has platform-specific checkout adapters:
 
 The API root is fixed in `lib/network/ApiConfig.dart` to:
 
-`https://mehnatseapi.wuaze.com/api`
+`https://mehnatseapi.runasp.net/api`
 
 It is not configurable through `API_BASE_URL`, Dart defines, or GitHub Actions secrets. Do not use a LAN/HTTP API URL when building or running this app.
 
@@ -23,7 +23,7 @@ No `kReleaseMode` check blocks checkout. The app still requires a registered, no
 
 ### Web release with Razorpay test credentials
 
-Build a release bundle that uses the **test** gateway. The deployed PHP API must also use the matching Razorpay test Key ID and Key Secret:
+Build a release bundle that uses the **test** gateway. The deployed .NET 10 API must also use the matching Razorpay test Key ID and Key Secret:
 
 ```bash
 flutter build web --release \
@@ -47,13 +47,13 @@ flutter run -d chrome \
 
 ### Switching from test to live
 
-Only switch to `rzp_live_...` after the backend is configured with the matching **live** Key ID and server-only Key Secret and the server verification endpoint has been audited. Never put the Razorpay Key Secret in Flutter, Dart defines, CI build arguments, or this repository. The public Key ID may be compiled into the client; the PHP server's Key Secret must remain private.
+Only switch to `rzp_live_...` after the backend is configured with the matching **live** Key ID and server-only Key Secret and the server verification endpoint has been audited. Never put the Razorpay Key Secret in Flutter, Dart defines, CI build arguments, or this repository. The public Key ID may be compiled into the client; the .NET server's Key Secret must remain private.
 
 `RAZORPAY_KEY_ID` is optional at runtime because the order API returns its own public `key_id`; when a build-time key is supplied, the client requires an exact match with the server response. This prevents accidentally opening a test order with a live client key (or vice versa).
 
-## Existing PHP API contract used by the Flutter app
+## Existing .NET 10 API contract used by the Flutter app
 
-The current Flutter code already references these PHP endpoints. Their PHP source is not present in this GitHub repository, so confirm the deployed API implements this contract before accepting real payments.
+The current Flutter code already references these .NET endpoints. Their .NET source is not present in this GitHub repository, so confirm the deployed API implements this contract before accepting real payments.
 
 ### Create order
 
@@ -69,7 +69,7 @@ Request JSON:
 }
 ```
 
-The server must load the course price from MySQL, independently calculate the payable amount in paise including the checkout's 5% GST, and reject the request if the supplied expected amount differs. It must never trust the client amount as authoritative. Create the Razorpay order using its server-side Key Secret and return:
+The server must load the course price from SQL Server, independently calculate the payable amount in paise including the checkout's 5% GST, and reject the request if the supplied expected amount differs. It must never trust the client amount as authoritative. Create the Razorpay order using its server-side Key Secret and return:
 
 ```json
 {
@@ -116,4 +116,4 @@ The app only navigates to My Courses after the verification endpoint reports suc
 
 ## Important deployment note
 
-The repository contains the Flutter clients and API URL references, but does not contain `create_order.php`, `course/payment_status.php`, the database connection, or Razorpay server credentials. The server-side signature verification and enrollment transaction therefore must be audited in the PHP API project before production payments are enabled. Use the test-key release command above for an end-to-end test before switching the backend to live credentials.
+The Flutter client and .NET 10 backend are maintained in separate repositories. Configure the SQL Server connection and Razorpay server credentials only on the backend host. The server-side signature verification and enrollment transaction therefore must be audited in the .NET 10 API project before production payments are enabled. Use the test-key release command above for an end-to-end test before switching the backend to live credentials.
