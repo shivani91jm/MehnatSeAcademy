@@ -6,6 +6,7 @@ import 'package:mehnatse_product/models/course/MyCourse.dart';
 void main() {
   group('HTTPS API configuration', () {
     test('uses one fixed HTTPS API root', () {
+      expect(ApiConfig.baseUrl, 'https://mehnatseapi.runasp.net/api');
       expect(ApiConfig.baseUrl, startsWith('https://'));
       expect(ApiConfig.baseUrl, isNot(contains('http://')));
     });
