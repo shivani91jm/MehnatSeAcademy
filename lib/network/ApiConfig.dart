@@ -8,7 +8,7 @@ class ApiConfig {
 
   /// Fixed HTTPS API root. Deliberately not configurable through Dart defines
   /// or GitHub Actions secrets, so a LAN/HTTP URL cannot enter release builds.
-  static const String baseUrl = 'https://mehnatseapi.wuaze.com/api';
+  static const String baseUrl = 'https://mehnatseapi.runasp.net/api';
 
   /// Resolves API-provided image/file paths without allowing insecure HTTP URLs
   /// to enter an HTTPS app. Relative paths are served from the same HTTPS API.
