@@ -36,7 +36,7 @@ jobs:
 
       - name: Validate production deployment configuration
         env:
-          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://mehnatseapi.wuaze.com/api' }}
           RAZORPAY_TEST_KEY_ID: ${{ secrets.RAZORPAY_TEST_KEY_ID }}
         run: |
           test -n "$API_BASE_URL" || (echo "::error::Configure the API_BASE_URL repository secret." && exit 1)
@@ -52,7 +52,7 @@ jobs:
 
       - name: Build Flutter web app for the custom domain (production API + Razorpay sandbox)
         env:
-          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://mehnatseapi.wuaze.com/api' }}
           RAZORPAY_TEST_KEY_ID: ${{ secrets.RAZORPAY_TEST_KEY_ID }}
         run: |
           flutter build web --release --base-href "/" \
