@@ -8,7 +8,7 @@ class ApiConfig {
 
   static const _apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: '',
+    defaultValue: 'https://mehnatseapi.wuaze.com/api',
   );
 
   static AppEnvironment get environment =>
