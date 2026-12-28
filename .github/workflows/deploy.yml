@@ -34,7 +34,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Validate production deployment configuration
+      - name: Validate Razorpay sandbox configuration
         env:
           RAZORPAY_TEST_KEY_ID: ${{ secrets.RAZORPAY_TEST_KEY_ID }}
         run: |
@@ -47,14 +47,13 @@ jobs:
       - name: Run Flutter tests
         run: flutter test --no-pub
 
-      - name: Build Flutter web app for the custom domain (production API + Razorpay sandbox)
+      - name: Build Flutter web app (fixed HTTPS API + Razorpay sandbox)
         env:
           RAZORPAY_TEST_KEY_ID: ${{ secrets.RAZORPAY_TEST_KEY_ID }}
         run: |
           flutter build web --release --base-href "/" \
             --dart-define=DEMO_MODE=false \
             --dart-define=APP_ENV=prod \
-            --dart-define=API_BASE_URL=https://mehnatseapi.wuaze.com/api \
             --dart-define=ENABLE_RAZORPAY=true \
             --dart-define=RAZORPAY_KEY_ID="$RAZORPAY_TEST_KEY_ID"
 

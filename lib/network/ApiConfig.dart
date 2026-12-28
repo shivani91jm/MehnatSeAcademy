@@ -6,33 +6,14 @@ class ApiConfig {
     defaultValue: bool.fromEnvironment('dart.vm.product') ? 'prod' : 'dev',
   );
 
-  static const _apiBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'https://mehnatseapi.wuaze.com/api',
-  );
+  /// Fixed HTTPS API root. Deliberately not configurable through Dart defines
+  /// or GitHub Actions secrets, so a LAN/HTTP URL cannot enter release builds.
+  static const String baseUrl = 'https://mehnatseapi.wuaze.com/api';
 
   static AppEnvironment get environment =>
       _environmentName.toLowerCase() == 'dev'
           ? AppEnvironment.dev
           : AppEnvironment.prod;
-
-  static String get baseUrl {
-    final configured = _apiBaseUrl.trim();
-    if (configured.isEmpty) {
-      throw StateError(
-        'API_BASE_URL is required. Configure the real backend URL; no local or demo API fallback is allowed.',
-      );
-    }
-
-    final uri = Uri.tryParse(configured);
-    if (uri == null || !uri.hasAuthority || uri.host.isEmpty) {
-      throw StateError('API_BASE_URL must be a valid absolute URL.');
-    }
-    if (environment == AppEnvironment.prod && uri.scheme != 'https') {
-      throw StateError('Production API_BASE_URL must use HTTPS.');
-    }
-    return configured.replaceFirst(RegExp(r'/+$'), '');
-  }
 
   static const register = '/auth/register.php';
   static const login = '/auth/userlogin.php';

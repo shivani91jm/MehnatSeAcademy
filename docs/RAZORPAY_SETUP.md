@@ -8,10 +8,16 @@ The Flutter app has platform-specific checkout adapters:
 
 ## Build-time configuration
 
-**Release builds now default to the real API/payment path**:
+The API root is fixed in `lib/network/ApiConfig.dart` to:
+
+`https://mehnatseapi.wuaze.com/api`
+
+It is not configurable through `API_BASE_URL`, Dart defines, or GitHub Actions secrets. Do not use a LAN/HTTP API URL when building or running this app.
+
+**Release builds use the real API/payment path**:
 - Debug/profile builds default to `DEMO_MODE=true` and `ENABLE_RAZORPAY=false`.
 - Release builds default to `DEMO_MODE=false` and `ENABLE_RAZORPAY=true`.
-- Explicit `--dart-define` values override these defaults in every build mode.
+- Explicit demo/payment defines may override these defaults in every build mode.
 
 No `kReleaseMode` check blocks checkout. The app still requires a registered, non-demo student session, a valid API response, a matching Razorpay Key ID when configured, and successful server-side payment verification.
 
@@ -22,7 +28,6 @@ Build a release bundle that uses the **test** gateway. The deployed PHP API must
 ```bash
 flutter build web --release \
   --dart-define=APP_ENV=prod \
-  --dart-define=API_BASE_URL=https://YOUR-DOMAIN/api \
   --dart-define=DEMO_MODE=false \
   --dart-define=ENABLE_RAZORPAY=true \
   --dart-define=RAZORPAY_KEY_ID=rzp_test_YOUR_PUBLIC_KEY_ID
@@ -30,14 +35,13 @@ flutter build web --release \
 
 For a release APK / App Bundle / iOS build, use the same defines with `flutter build apk --release`, `flutter build appbundle --release`, or `flutter build ipa --release`.
 
-For local debug testing, explicitly opt in:
+For local debug testing against the hosted API, use the same fixed HTTPS API; there is no LAN/HTTP API override:
 
 ```bash
 flutter run -d chrome \
   --dart-define=DEMO_MODE=false \
   --dart-define=ENABLE_RAZORPAY=true \
-  --dart-define=APP_ENV=dev \
-  --dart-define=API_BASE_URL=http://YOUR-LAN-IP/mhnatse/api \
+  --dart-define=APP_ENV=prod \
   --dart-define=RAZORPAY_KEY_ID=rzp_test_YOUR_PUBLIC_KEY_ID
 ```
 
