@@ -36,11 +36,8 @@ jobs:
 
       - name: Validate production deployment configuration
         env:
-          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://mehnatseapi.wuaze.com/api' }}
           RAZORPAY_TEST_KEY_ID: ${{ secrets.RAZORPAY_TEST_KEY_ID }}
         run: |
-          test -n "$API_BASE_URL" || (echo "::error::Configure the API_BASE_URL repository secret." && exit 1)
-          case "$API_BASE_URL" in https://*) ;; *) echo "::error::API_BASE_URL must use HTTPS."; exit 1 ;; esac
           test -n "$RAZORPAY_TEST_KEY_ID" || (echo "::error::Configure the RAZORPAY_TEST_KEY_ID repository secret." && exit 1)
           case "$RAZORPAY_TEST_KEY_ID" in rzp_test_*) ;; *) echo "::error::RAZORPAY_TEST_KEY_ID must be a Razorpay sandbox key (rzp_test_...)."; exit 1 ;; esac
 
@@ -58,7 +55,7 @@ jobs:
           flutter build web --release --base-href "/" \
             --dart-define=DEMO_MODE=false \
             --dart-define=APP_ENV=prod \
-            --dart-define=API_BASE_URL="$API_BASE_URL" \
+            --dart-define=API_BASE_URL=https://mehnatseapi.wuaze.com/api \
             --dart-define=ENABLE_RAZORPAY=true \
             --dart-define=RAZORPAY_KEY_ID="$RAZORPAY_TEST_KEY_ID"
 
