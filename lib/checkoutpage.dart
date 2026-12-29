@@ -4,6 +4,7 @@ import 'package:mehnatse_product/pages/PaymentSection.dart';
 import 'package:mehnatse_product/pages/ProductSection.dart';
 import 'package:mehnatse_product/pages/WebsiteFooter.dart';
 import 'package:mehnatse_product/pages/widget/AcademyHeader.dart';
+import 'package:mehnatse_product/pages/widget/AnimatedBlueBackground.dart';
 
 class CheckoutPage extends StatelessWidget {
   final Course product;
@@ -14,11 +15,15 @@ class CheckoutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: Stack(
         children: [
           Positioned.fill(
-            child: Image.asset('assets/images/home_bg.png', fit: BoxFit.cover),
+            child: dark
+                ? const AnimatedBlueBackground()
+                : Image.asset('assets/images/home_bg.png', fit: BoxFit.cover),
           ),
           SafeArea(
             child: LayoutBuilder(
