@@ -21,7 +21,7 @@ class CheckoutView extends GetView<CartController> {
         backgroundColor: dark ? const Color(0xcc071a35) : Colors.white.withOpacity(.96),
         foregroundColor: dark ? const Color(0xfff4f7ff) : navy,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Checkout',
           style: TextStyle(fontWeight: FontWeight.w900, color: dark ? const Color(0xfff4f7ff) : navy),
         ),
@@ -31,7 +31,7 @@ class CheckoutView extends GetView<CartController> {
                 child: Center(
                   child: Text(
                     '${controller.itemCount} ${controller.itemCount == 1 ? 'course' : 'courses'}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: dark ? const Color(0xffcad8ee) : slate,
                       fontWeight: FontWeight.w700,
                     ),
@@ -44,7 +44,7 @@ class CheckoutView extends GetView<CartController> {
         children: [
           Positioned.fill(
             child: DecoratedBox(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
