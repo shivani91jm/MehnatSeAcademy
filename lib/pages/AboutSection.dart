@@ -12,9 +12,9 @@ class AboutSection extends StatelessWidget {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Center(child: AppLogo(width: 230)),
         const SizedBox(height: 18),
-        const Text('Learning with purpose. Growing with effort.', textAlign: TextAlign.center, style: TextStyle(color: dark ? Color(0xfff4f7ff) : Color(0xff172554), fontSize: 25, height: 1.2, fontWeight: FontWeight.w900)),
+        Text('Learning with purpose. Growing with effort.', textAlign: TextAlign.center, style: TextStyle(color: dark ? Color(0xfff4f7ff) : Color(0xff172554), fontSize: 25, height: 1.2, fontWeight: FontWeight.w900)),
         const SizedBox(height: 10),
-        const Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 820), child: Text('Mehnat Se Academy is built around a simple belief: consistent effort, the right guidance and a supportive learning experience can help every learner move forward. Our application brings important learning activities together in one accessible place.', textAlign: TextAlign.center, style: TextStyle(color: dark ? Color(0xffa8bcd8) : Color(0xff64748b), fontSize: 14, height: 1.75)))),
+        Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 820), child: Text('Mehnat Se Academy is built around a simple belief: consistent effort, the right guidance and a supportive learning experience can help every learner move forward. Our application brings important learning activities together in one accessible place.', textAlign: TextAlign.center, style: TextStyle(color: dark ? Color(0xffa8bcd8) : Color(0xff64748b), fontSize: 14, height: 1.75)))),
         const SizedBox(height: 28),
         const _Heading('OUR VISION', 'A confident, capable and lifelong-learning community.'),
         const SizedBox(height: 12),
