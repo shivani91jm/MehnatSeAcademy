@@ -131,7 +131,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
                 selectedColor: _blue,
                 backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white,
                 labelStyle: TextStyle(
-                  color: selected ? Colors.white : _navy,
+                  color: selected ? Colors.white : _headingColor(context),
                   fontWeight: FontWeight.w800,
                   fontSize: 12,
                 ),
@@ -249,15 +249,15 @@ class MyCoursesView extends GetView<MyCoursesController> {
                     const SizedBox(height: 7),
                     Row(
                       children: [
-                        const Icon(Icons.person_outline_rounded,
-                            size: 15, color: _muted),
+                        Icon(Icons.person_outline_rounded,
+                            size: 15, color: _bodyColor(context)),
                         const SizedBox(width: 5),
                         Expanded(
                           child: Text(
                             instructor.isEmpty ? 'Instructor details unavailable' : instructor,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: _muted, fontSize: 11),
+                            style: TextStyle(color: _bodyColor(context), fontSize: 11),
                           ),
                         ),
                         if (batch.isNotEmpty) ...[
@@ -357,7 +357,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
   Widget _courseMeta(IconData icon, String value) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: _muted),
+          Icon(icon, size: 12, color: _bodyColor(context)),
           const SizedBox(width: 4),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 190),
@@ -432,9 +432,9 @@ class MyCoursesView extends GetView<MyCoursesController> {
           ),
           itemBuilder: (_, __) => Container(
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(.75),
+              color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white.withOpacity(.75),
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xffdceaff)),
+              border: Border.all(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff42658b) : const Color(0xffdceaff)),
             ),
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -531,8 +531,8 @@ class MyCoursesView extends GetView<MyCoursesController> {
             Container(
               width: 64,
               height: 64,
-              decoration: const BoxDecoration(
-                color: Color(0xffeaf3ff),
+              decoration: BoxDecoration(
+                color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff29496c) : const Color(0xffeaf3ff),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, color: _blue, size: 30),
