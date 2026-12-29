@@ -13,7 +13,7 @@ class AuthRepository {
     required String mobile,
     required String password,
   }) async {
-    final response = await ApiClient.postForm<LoginResponse>(
+    final response = await ApiClient.post<LoginResponse>(
       ApiConfig.register,
       body: {
         'name': name,
@@ -31,7 +31,7 @@ class AuthRepository {
     required String login,
     required String password,
   }) async {
-    final response = await ApiClient.postForm<LoginResponse>(
+    final response = await ApiClient.post<LoginResponse>(
       ApiConfig.login,
       body: {'identifier': login, 'password': password},
       fromJson: LoginResponse.fromJson,
