@@ -740,7 +740,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
                     color: Colors.white.withOpacity(0.15),
                     borderRadius: BorderRadius.circular(5),
                   ),
-                  child: const Text(
+                  child: Text(
                     isLiveMode ? "LIVE" : "RECORDED",
                     style: TextStyle(
                       color: Colors.white,
