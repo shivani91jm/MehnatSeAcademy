@@ -6,6 +6,7 @@ import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/checkoutpage.dart';
 import 'package:mehnatse_product/pages/course/CoursePageShell.dart';
 import 'package:mehnatse_product/pages/course/VideoPlayerPage.dart';
+import 'package:mehnatse_product/pages/tests/CoursePracticeTestsPage.dart';
 import 'package:mehnatse_product/repositories/CourseRepository.dart';
 
 class CourseDetailsPage extends StatefulWidget {
@@ -129,6 +130,10 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
               const SizedBox(height: 15),
 
               _buildSections(data),
+              if (course.enrolled && !course.expired) ...[
+                const SizedBox(height: 22),
+                _courseTestsCard(course),
+              ],
             ],
           ),
         );
@@ -298,6 +303,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
   Widget _buildSections(CourseDetailsResponse data) {
     final sections = data.course.sections;
+    final allLectures = sections.expand((section) => section.lectures).toList(growable: false);
 
     if (sections.isEmpty) {
       return const Center(
@@ -338,7 +344,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
             subtitle: Text('${section.lectures.length} Lectures'),
 
             children: section.lectures
-                .map((lecture) => _lectureTile(lecture))
+                .map((lecture) => _lectureTile(lecture, allLectures))
                 .toList(),
           ),
         );
@@ -403,22 +409,10 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   //   );
   // }
 
-  Widget _lectureTile(Lecture lecture) {
-    final liveUrl = lecture.hlsLiveUrl?.toString() ?? '';
-    final archiveUrl = lecture.hlsArchiveUrl?.toString() ?? '';
-
-    final status = lecture.recordingStatus?.toString() ?? '';
-
-    final isRecording = status.toLowerCase() == 'recording';
-
-    final hasVideo =
-        liveUrl.startsWith('http') ||
-        archiveUrl.startsWith('http') ||
-        (lecture.videoUrl?.startsWith('http') ?? false);
-
-    final selectedUrl = isRecording
-        ? (liveUrl.startsWith('http') ? liveUrl : archiveUrl)
-        : (archiveUrl.startsWith('http') ? archiveUrl : lecture.videoUrl ?? '');
+  Widget _lectureTile(Lecture lecture, List<Lecture> playlist) {
+    final videoUrl = _lectureUrl(lecture);
+    final hasVideo = videoUrl.isNotEmpty;
+    final isRecording = (lecture.recordingStatus ?? '').toLowerCase() == 'recording';
 
     return ListTile(
       leading: CircleAvatar(
@@ -426,8 +420,8 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
           lecture.completed == true
               ? Icons.check
               : hasVideo
-              ? Icons.play_arrow
-              : Icons.lock,
+                  ? Icons.play_arrow
+                  : Icons.lock,
         ),
       ),
       title: Text(lecture.title ?? ''),
@@ -439,25 +433,99 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
       trailing: isRecording
           ? const Icon(Icons.circle, color: Colors.red, size: 13)
           : hasVideo
-          ? const Icon(Icons.play_circle_outline)
-          : const Icon(Icons.lock_outline),
-      onTap: !hasVideo || selectedUrl.isEmpty
-          ? null
-          : () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => StudentCourseVideoPage(
-                    lectureId: lecture.id!,
-                    title: lecture.title ?? 'Lecture',
-                    videoUrl: selectedUrl,
-                    liveUrl: liveUrl,
-                    archiveUrl: archiveUrl,
-                    isLive: isRecording,
-                  ),
-                ),
-              );
-            },
+              ? const Icon(Icons.play_circle_outline)
+              : const Icon(Icons.lock_outline),
+      onTap: !hasVideo ? null : () => _openLecture(lecture, playlist),
+    );
+  }
+
+  String _lectureUrl(Lecture lecture) {
+    final liveUrl = lecture.hlsLiveUrl?.trim() ?? '';
+    final archiveUrl = lecture.hlsArchiveUrl?.trim() ?? '';
+    final videoUrl = lecture.videoUrl?.trim() ?? '';
+    final isRecording = (lecture.recordingStatus ?? '').toLowerCase() == 'recording';
+    if (isRecording && liveUrl.startsWith('http')) return liveUrl;
+    if (archiveUrl.startsWith('http')) return archiveUrl;
+    if (videoUrl.startsWith('http')) return videoUrl;
+    if (liveUrl.startsWith('http')) return liveUrl;
+    return '';
+  }
+
+  void _openLecture(
+    Lecture lecture,
+    List<Lecture> playlist, {
+    bool replaceCurrent = false,
+  }) {
+    final currentIndex = playlist.indexWhere((item) => item.id == lecture.id);
+    Lecture? nextLecture;
+    for (var index = currentIndex + 1; index < playlist.length; index++) {
+      if (_lectureUrl(playlist[index]).isNotEmpty) {
+        nextLecture = playlist[index];
+        break;
+      }
+    }
+
+    final next = nextLecture;
+    final liveUrl = lecture.hlsLiveUrl?.trim() ?? '';
+    final archiveUrl = lecture.hlsArchiveUrl?.trim() ?? '';
+    final isRecording = (lecture.recordingStatus ?? '').toLowerCase() == 'recording';
+    final route = MaterialPageRoute<void>(
+      builder: (_) => StudentCourseVideoPage(
+        lectureId: lecture.id ?? 0,
+        title: lecture.title ?? 'Lecture',
+        videoUrl: _lectureUrl(lecture),
+        liveUrl: liveUrl,
+        archiveUrl: archiveUrl,
+        isLive: isRecording,
+        hasNextVideo: next != null,
+        onNextVideo: next == null
+            ? null
+            : () => _openLecture(next, playlist, replaceCurrent: true),
+      ),
+    );
+
+    if (replaceCurrent) {
+      Navigator.of(context).pushReplacement(route);
+    } else {
+      Navigator.of(context).push(route);
+    }
+  }
+
+  Widget _courseTestsCard(CourseDetails course) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xff102b4b) : const Color(0xfff0f6ff),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: dark ? const Color(0xff42658b) : const Color(0xffc5e3ff)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.fact_check_rounded, color: Color(0xff4f63d8), size: 32),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Course practice tests', style: TextStyle(color: dark ? Colors.white : const Color(0xff092b70), fontSize: 16, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 4),
+                Text('Attempt topic questions, review your answers and earn achievement badges.', style: TextStyle(color: dark ? const Color(0xffcad8ee) : const Color(0xff496481), fontSize: 12, height: 1.4)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          ElevatedButton.icon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => CoursePracticeTestsPage(courseId: course.id, courseTitle: course.title),
+            )),
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: const Text('Start test'),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xff3155d9), foregroundColor: Colors.white),
+          ),
+        ],
+      ),
     );
   }
 
