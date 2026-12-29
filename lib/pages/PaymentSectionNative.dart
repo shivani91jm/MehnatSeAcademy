@@ -3,6 +3,9 @@ import 'package:get/get.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 import 'package:mehnatse_product/config/payment_config.dart';
+import 'package:mehnatse_product/controller/my_courses_controller.dart';
+import 'package:mehnatse_product/config/demo_mode.dart';
+import 'package:mehnatse_product/services/demo_session_store.dart';
 import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
 import 'package:mehnatse_product/repositories/payment/payment_repository.dart';
@@ -27,7 +30,7 @@ class _PaymentSectionState extends State<PaymentSection> {
 
   double get _gst => widget.product.price * .05;
   double get _total => widget.product.price + _gst;
-  bool get _demoCheckout => !PaymentConfig.enabled;
+  bool get _demoCheckout => DemoMode.enabled || !PaymentConfig.enabled;
 
   @override
   void initState() {
@@ -65,6 +68,24 @@ class _PaymentSectionState extends State<PaymentSection> {
   Future<void> _startPayment() async {
     if (!acceptedTerms || loading) return;
     setState(() => loading = true);
+    if (DemoMode.enabled) {
+      try {
+        final auth = AuthRepository();
+        if (!await auth.isLoggedIn()) {
+          await Get.toNamed(AppRoutes.login, arguments: const {'returnToPrevious': true});
+        }
+        if (!await auth.isLoggedIn()) throw const PaymentAuthenticationException();
+        await DemoSessionStore.enroll([widget.product.id]);
+        if (Get.isRegistered<MyCoursesController>()) {
+          await Get.find<MyCoursesController>().refreshCourses();
+        }
+        if (!mounted) return;
+        _showMessage('Demo enrollment complete. No money was charged.');
+        Get.offAllNamed(AppRoutes.myCourses);
+      } catch (error) { _showMessage(error.toString()); }
+      finally { if (mounted) setState(() => loading = false); }
+      return;
+    }
 
     try {
       final user = await _requireUser();
@@ -223,7 +244,7 @@ class _PaymentSectionState extends State<PaymentSection> {
                   : const Icon(Icons.lock_outline_rounded),
               label: Text(
                 _demoCheckout
-                    ? 'Razorpay test checkout unavailable'
+                    ? 'Complete demo enrollment'
                     : 'Pay ₹${_total.toStringAsFixed(2)}',
               ),
             ),
@@ -232,7 +253,7 @@ class _PaymentSectionState extends State<PaymentSection> {
           Center(
             child: Text(
               _demoCheckout
-                  ? 'Run locally with the Razorpay test key configured to open checkout.'
+                  ? 'DEMO MODE · No payment will be collected. This creates a local test enrollment.'
                   : 'UPI / QR • Cards • Net banking • Wallets • Test mode',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,

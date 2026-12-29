@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mehnatse_product/config/demo_mode.dart';
 class StudentCourseVideoPage extends StatefulWidget {
   final int lectureId;
   final String title;
@@ -51,6 +53,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
   bool isMuted = false;
 
   double playbackSpeed = 1.0;
+  int _lastSavedDemoSecond = -10;
 
   String selectedQuality = "Auto";
 
@@ -119,8 +122,8 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
   Future<void> _openVideo() async {
     try {
       final url = isLiveMode
-          ? widget.liveUrl
-          : widget.archiveUrl;
+          ? (widget.liveUrl.isNotEmpty ? widget.liveUrl : widget.videoUrl)
+          : (widget.archiveUrl.isNotEmpty ? widget.archiveUrl : widget.videoUrl);
 
       if (!url.startsWith('http')) {
         throw Exception("Valid video URL not found");
@@ -132,6 +135,14 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
       );
 
       await player.setRate(playbackSpeed);
+      if (DemoMode.enabled) {
+        final prefs = await SharedPreferences.getInstance();
+        final savedSecond = prefs.getInt('mehnatse_demo_progress_${widget.lectureId}') ?? 0;
+        if (savedSecond > 0) {
+          await player.seek(Duration(seconds: savedSecond));
+          _lastSavedDemoSecond = savedSecond;
+        }
+      }
 
       if (!mounted) return;
 
@@ -163,8 +174,8 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
     if (isSwitchingStream) return;
 
     final targetUrl = live
-        ? widget.liveUrl
-        : widget.archiveUrl;
+        ? (widget.liveUrl.isNotEmpty ? widget.liveUrl : widget.videoUrl)
+        : (widget.archiveUrl.isNotEmpty ? widget.archiveUrl : widget.videoUrl);
 
     if (!targetUrl.startsWith('http')) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -205,6 +216,12 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
           setState(() {
             position = value;
           });
+          if (DemoMode.enabled &&
+              value.inSeconds - _lastSavedDemoSecond >= 10) {
+            _lastSavedDemoSecond = value.inSeconds;
+            SharedPreferences.getInstance().then((prefs) =>
+                prefs.setInt('mehnatse_demo_progress_${widget.lectureId}', value.inSeconds));
+          }
         });
 
     _durationSubscription =
