@@ -270,7 +270,7 @@ class _PaymentSectionState extends State<PaymentSection> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'Payment summary',
                 style: TextStyle(
                   color: dark ? Color(0xfff4f7ff) : Color(0xff092b70),
@@ -279,7 +279,7 @@ class _PaymentSectionState extends State<PaymentSection> {
                 ),
               ),
               const SizedBox(height: 5),
-              const Text(
+              Text(
                 'Review your order before continuing.',
                 style: TextStyle(color: dark ? Color(0xffa8bcd8) : Color(0xff496481), fontSize: 12),
               ),
