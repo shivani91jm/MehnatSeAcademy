@@ -226,7 +226,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: _navy,
+                        color: _headingColor(context),
                         fontSize: 16,
                         height: 1.25,
                         fontWeight: FontWeight.w900,
@@ -240,9 +240,9 @@ class MyCoursesView extends GetView<MyCoursesController> {
                         runSpacing: 4,
                         children: [
                           if (purchasedAt.isNotEmpty)
-                            _courseMeta(Icons.verified_outlined, 'Purchased $purchasedAt'),
+                            _courseMeta(context, Icons.verified_outlined, 'Purchased $purchasedAt'),
                           if (validity.isNotEmpty)
-                            _courseMeta(Icons.schedule_rounded, validity),
+                            _courseMeta(context, Icons.schedule_rounded, validity),
                         ],
                       ),
                     ],
@@ -354,7 +354,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
     );
   }
 
-  Widget _courseMeta(IconData icon, String value) => Row(
+  Widget _courseMeta(BuildContext context, IconData icon, String value) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 12, color: _bodyColor(context)),
