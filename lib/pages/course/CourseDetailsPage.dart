@@ -266,12 +266,12 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
             const Icon(
               Icons.calendar_today_outlined,
               size: 17,
-              color: Colors.grey,
+              color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffcad8ee) : Colors.grey,
             ),
             const SizedBox(width: 7),
             Text(
               'Validity: ${course.expired ? 'Expired' : '365 Days'}',
-              style: const TextStyle(color: Colors.grey),
+              style: TextStyle(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffcad8ee) : Colors.grey),
             ),
           ],
         ),
@@ -349,12 +349,12 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
               const Icon(
                 Icons.calendar_today_outlined,
                 size: 14,
-                color: Colors.grey,
+                color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffcad8ee) : Colors.grey,
               ),
               const SizedBox(width: 5),
               Text(
                 'Validity: ${course.expired ? 'Expired' : '365 Days'}',
-                style: const TextStyle(fontSize: 13, color: Colors.grey),
+                style: TextStyle(fontSize: 13, color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffcad8ee) : Colors.grey),
               ),
             ],
           ),
@@ -405,8 +405,8 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
     return Container(
       height: 165,
       width: double.infinity,
-      color: Colors.grey.shade200,
-      child: const Icon(Icons.school, size: 55, color: Colors.grey),
+      color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff29496c) : Colors.grey.shade200,
+      child: Icon(Icons.school, size: 55, color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffcad8ee) : Colors.grey),
     );
   }
 
