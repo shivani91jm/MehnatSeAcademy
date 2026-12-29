@@ -151,6 +151,42 @@ class DemoSessionStore {
     try { return (jsonDecode(raw) as List).map((e) => int.parse(e.toString())).toList(); } catch (_) { return <int>[]; }
   }
 
+  static Future<String> _testAttemptsKey() async {
+    final user = await session();
+    final userId = user?['id']?.toString() ?? 'guest';
+    return 'mehnatse_demo_test_attempts_v1_user_$userId';
+  }
+
+  static Future<List<Map<String, dynamic>>> testAttempts() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(await _testAttemptsKey());
+    if (raw == null) return <Map<String, dynamic>>[];
+    try {
+      return (jsonDecode(raw) as List)
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList()
+          .reversed
+          .toList();
+    } catch (_) {
+      return <Map<String, dynamic>>[];
+    }
+  }
+
+  static Future<void> saveTestAttempt(Map<String, dynamic> attempt) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = await _testAttemptsKey();
+    final raw = prefs.getString(key);
+    final attempts = raw == null
+        ? <Map<String, dynamic>>[]
+        : (jsonDecode(raw) as List)
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList();
+    attempts.add(attempt);
+    await prefs.setString(key, jsonEncode(attempts));
+  }
+
   static Future<void> enroll(Iterable<int> ids) async {
     final prefs = await SharedPreferences.getInstance();
     final all = (await enrolledIds()).toSet()..addAll(ids);
