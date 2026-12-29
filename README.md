@@ -12,8 +12,6 @@ A cross-platform Flutter application for a student learning experience. The repo
 - Payment flow integration points (Razorpay)
 - Responsive Flutter layouts for supported platforms
 
-Some flows depend on backend services that are not included in this repository. The HTML concept may contain demonstration interactions and must not be treated as a production backend or payment implementation.
-
 ## Requirements
 
 - Flutter SDK compatible with the constraints in `pubspec.yaml`
@@ -22,39 +20,29 @@ Some flows depend on backend services that are not included in this repository. 
 
 ## API configuration
 
-The Flutter app uses one fixed API root on every platform and build mode:
+The Flutter app uses the existing PHP API on every platform and build mode:
 
-`https://mehnatseapi.runasp.net/api`
+`https://mehnatseapi.wuaze.com/api`
 
-The API URL is defined in `lib/network/ApiConfig.dart` and cannot be overridden with a Dart define or GitHub Actions secret. Do not add a LAN address, HTTP URL, or API URL secret to the build configuration. This prevents an HTTPS website from attempting insecure HTTP API requests.
+The API URL is defined in `lib/network/ApiConfig.dart`. Course discovery uses:
 
-Use HTTPS. Do not place API secrets, LiveKit signing secrets, Razorpay secret keys, cloud-storage credentials, or service-account files in the Flutter client. Those secrets belong on the backend and must never be shipped to a client application. The backend should generate LiveKit access tokens and verify payment signatures server-side.
+`GET https://mehnatseapi.wuaze.com/api/getlistcourse.php`
+
+The app's other PHP API paths are configured in the same file. Use HTTPS and keep API secrets, LiveKit signing secrets, Razorpay secret keys, cloud-storage credentials, and service-account files on the server; never ship them in the Flutter client.
 
 ## Production data mode
 
-The shipped Flutter application does not contain demo users, sample courses, fake quiz questions, or simulated profile updates. Catalog, authentication, course details, purchases, and live-class availability must come from the fixed .NET 10 API. When the API has no records, the app shows an empty state instead of invented records.
-
-The .NET 10 API currently exposes these compatible routes:
-- `GET /getlistcourse.php`
-- `POST /auth/userlogin.php`
-- `POST /auth/register.php`
-- `POST /course/course_details.php`
-- `POST /course/my_courselist.php`
-- `POST /livekit/token.php`
-- `POST /create_order.php`
-- `POST /course/payment_status.php`
-- `POST /course/create_bulk_order.php`
-- `POST /course/bulk_payment_status.php`
+Course catalog, authentication, course details, purchases, and live-class availability are requested from the configured PHP API. When the API has no records, the app should show an empty state rather than invented records.
 
 The Tests page remains an honest empty state until a real test-list/questions/submission API is provided. Profile details are read-only until the backend exposes an authenticated profile-update endpoint.
 
-## Razorpay test payments
+## Razorpay payments
 
-The GitHub Actions deployment uses only the `RAZORPAY_TEST_KEY_ID` secret, which must start with `rzp_test_`. There is no `API_BASE_URL` secret. Do not configure a live Razorpay key. The PHP backend must independently use sandbox credentials, calculate prices from MySQL, verify payment signatures, and only grant course access after server verification.
+The Flutter client must use only a public Razorpay Key ID. The PHP backend must independently calculate prices, create orders using its server-side Key Secret, verify payment signatures, and only grant course access after server-side verification. Never put the Razorpay Key Secret in Flutter, Dart defines, CI build arguments, or this repository.
 
 ## Backend and storage
 
-The .NET 10 backend is maintained separately in `shivani91jm/MehnatSeDotNetAPI`. The Flutter client uses the hosted HTTPS API; database credentials and server-only secrets must remain on the backend. No SQL dump, database export, database backup, database records, or storage bucket credentials are included. Configure storage access through the backend; use short-lived, scoped upload/download URLs where appropriate. Keep bucket names and non-secret public configuration in environment-specific deployment settings rather than embedding private storage credentials in the app.
+The Flutter client connects to the PHP API at `https://mehnatseapi.wuaze.com/api`. Database credentials and server-only secrets must remain on the backend. Configure storage access through the backend; use short-lived, scoped upload/download URLs where appropriate.
 
 ## Security notes
 
@@ -62,7 +50,3 @@ The .NET 10 backend is maintained separately in `shivani91jm/MehnatSeDotNetAPI`.
 - Never commit `.env` files or production secrets.
 - If any credential was previously shared or committed elsewhere, rotate it at its provider; deleting it from the current source does not invalidate it.
 - Review backend authorization, payment verification, file access rules, and token expiry before production deployment.
-
-## Project ownership and attribution
-
-This repository is prepared under the VaneBridge Systems GitHub organization. Confirm the project's ownership and permission to publish before describing it as a VaneBridge Systems-built client project or displaying client-owned materials publicly.
