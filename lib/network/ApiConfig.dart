@@ -6,12 +6,10 @@ class ApiConfig {
     defaultValue: bool.fromEnvironment('dart.vm.product') ? 'prod' : 'dev',
   );
  
-  /// Fixed HTTPS API root. Deliberately not configurable through Dart defines
-  /// or GitHub Actions secrets, so a LAN/HTTP URL cannot enter release builds.
-  static const String baseUrl = 'https://mehnatseapi.runasp.net/api';
+  /// Fixed HTTPS API root for the existing PHP backend.
+  static const String baseUrl = 'https://mehnatseapi.wuaze.com/api';
  
-  /// Resolves API-provided image/file paths without allowing insecure HTTP URLs
-  /// to enter an HTTPS app. Relative paths are served from the same HTTPS API.
+  /// Resolves API-provided image/file paths against the PHP API.
   static String resolveResourceUrl(String raw) {
     final value = raw.trim();
     if (value.isEmpty) return '';
