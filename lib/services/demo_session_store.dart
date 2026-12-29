@@ -95,6 +95,38 @@ class DemoSessionStore {
     try { return Map<String, dynamic>.from(jsonDecode(raw)); } catch (_) { return null; }
   }
 
+
+  static Future<Map<String, dynamic>?> updateProfile({
+    required String name,
+    required String email,
+    required String mobile,
+  }) async {
+    final current = await session();
+    if (current == null) return null;
+    final normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail.isEmpty || name.trim().isEmpty) return null;
+
+    final users = await _users();
+    final currentId = current['id']?.toString();
+    final duplicate = users.any((u) =>
+        u['id']?.toString() != currentId &&
+        (u['email'] ?? '').toString().toLowerCase() == normalizedEmail);
+    if (duplicate) return null;
+
+    current['name'] = name.trim();
+    current['email'] = normalizedEmail;
+    current['mobile'] = mobile.trim();
+    for (var i = 0; i < users.length; i++) {
+      if (users[i]['id']?.toString() == currentId) {
+        users[i] = {...users[i], ...current};
+      }
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_usersKey, jsonEncode(users));
+    await _saveSession(current);
+    return current;
+  }
+
   static Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_sessionKey);
