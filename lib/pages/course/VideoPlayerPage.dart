@@ -1214,6 +1214,30 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
   Widget _buildNextVideoBar() {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final title = Text(
+      'Continue learning',
+      style: TextStyle(
+        color: dark ? const Color(0xfff4f7ff) : const Color(0xff172554),
+        fontWeight: FontWeight.w800,
+      ),
+    );
+    final subtitle = Text(
+      'Move to the next lesson in this course',
+      style: TextStyle(
+        color: dark ? const Color(0xffcad8ee) : const Color(0xff526783),
+        fontSize: 12,
+      ),
+    );
+    final nextButton = ElevatedButton.icon(
+      onPressed: widget.onNextVideo,
+      icon: const Icon(Icons.skip_next_rounded),
+      label: const Text('Next video'),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: const Color(0xff3155d9),
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      ),
+    );
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -1224,48 +1248,38 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
           color: dark ? const Color(0xff5476a2) : const Color(0xffc7d9ff),
         ),
       ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.play_circle_outline_rounded,
-            color: dark ? const Color(0xffffd76a) : const Color(0xff3155d9),
-            size: 28,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Continue learning',
-                  style: TextStyle(
-                    color: dark ? const Color(0xfff4f7ff) : const Color(0xff172554),
-                    fontWeight: FontWeight.w800,
-                  ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 430;
+          final information = Row(
+            children: [
+              Icon(
+                Icons.play_circle_outline_rounded,
+                color: dark ? const Color(0xffffd76a) : const Color(0xff3155d9),
+                size: 28,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [title, const SizedBox(height: 3), subtitle],
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  'Move to the next lesson in this course',
-                  style: TextStyle(
-                    color: dark ? const Color(0xffcad8ee) : const Color(0xff526783),
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          ElevatedButton.icon(
-            onPressed: widget.onNextVideo,
-            icon: const Icon(Icons.skip_next_rounded),
-            label: const Text('Next video'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xff3155d9),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            ),
-          ),
-        ],
+              ),
+            ],
+          );
+          return compact
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [information, const SizedBox(height: 12), nextButton],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: information),
+                    const SizedBox(width: 12),
+                    nextButton,
+                  ],
+                );
+        },
       ),
     );
   }
@@ -1376,9 +1390,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               border: Border(
-                top: BorderSide(
-                  color: Colors.grey.shade200,
-                ),
+                top: BorderSide(color: border),
               ),
             ),
             child: Row(
@@ -1441,7 +1453,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
   Widget _buildChatMessage(ChatMessage message) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = dark ? const Color(0xff172554) : const Color(0xff172554);
+    const textColor = Color(0xff172554);
     return Align(
       alignment: message.isMe
           ? Alignment.centerRight
