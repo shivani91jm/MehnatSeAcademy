@@ -7,9 +7,9 @@ class DemoDataService {
   static const sampleVideo = 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4';
 
   static final List<Course> courses = [
-    Course(id: 1, category: 'Physics', title: 'Complete Physics Course', shortDescription: 'Concepts, numericals and exam preparation.', fullDescription: 'A complete physics learning path with structured lectures and practice.', teacherName: 'Arvind Bhadouria', price: 400, durationDays: 365, image: 'assets/images/courses/physics.png', status: 'published'),
-    Course(id: 2, category: 'Mathematics', title: 'Mathematics Foundation', shortDescription: 'Build strong mathematical foundations.', fullDescription: 'Step-by-step mathematics lessons and problem solving.', teacherName: 'Mehnat Se Faculty', price: 499, durationDays: 365, image: 'assets/images/courses/maths.png', status: 'published'),
-    Course(id: 3, category: 'Chemistry', title: 'Chemistry Complete Course', shortDescription: 'Learn chemistry with clear explanations.', fullDescription: 'Core chemistry concepts with revision lectures.', teacherName: 'Mehnat Se Faculty', price: 450, durationDays: 365, image: 'assets/images/courses/chemistry.png', status: 'published'),
+    Course(id: 1, category: 'Physics', title: 'Complete Physics Course', shortDescription: 'Concepts, numericals and exam preparation.', fullDescription: 'A complete physics learning path with structured lectures and practice.', teacherName: 'Arvind Bhadouria', price: 400, durationDays: 365, image: 'https://images.unsplash.com/photo-1636466497217-26a8cbeaf0aa?w=900', status: 'published'),
+    Course(id: 2, category: 'Mathematics', title: 'Mathematics Foundation', shortDescription: 'Build strong mathematical foundations.', fullDescription: 'Step-by-step mathematics lessons and problem solving.', teacherName: 'Mehnat Se Faculty', price: 499, durationDays: 365, image: 'https://images.unsplash.com/photo-1509228468518-180dd4864904?w=900', status: 'published'),
+    Course(id: 3, category: 'Chemistry', title: 'Chemistry Complete Course', shortDescription: 'Learn chemistry with clear explanations.', fullDescription: 'Core chemistry concepts with revision lectures.', teacherName: 'Mehnat Se Faculty', price: 450, durationDays: 365, image: 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=900', status: 'published'),
   ];
 
   static Future<CourseDetailsResponse> details(int id) async {
