@@ -9,7 +9,8 @@ class DemoSessionStore {
   static const _sessionKey = 'mehnatse_demo_session_v1';
   static Future<String> _enrollmentsKey() async {
     final user = await session();
-    return 'mehnatse_demo_enrollments_v1_user_${user?['id'] ?? 'guest'}';
+    final userId = user?['id']?.toString() ?? 'guest';
+    return 'mehnatse_demo_enrollments_v1_user_$userId';
   }
 
   static Future<List<Map<String, dynamic>>> _users() async {
