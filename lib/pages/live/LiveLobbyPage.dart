@@ -188,7 +188,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
                     ),
                   ),
                   const SizedBox(height: 7),
-                  const Text(
+                  Text(
                     'Your teacher is ready. Enter the classroom to watch the lesson and participate in the session.',
                     textAlign: TextAlign.start,
                     style: TextStyle(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffa8bcd8) : slate, height: 1.5, fontSize: 13),
