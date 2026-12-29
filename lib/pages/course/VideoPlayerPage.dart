@@ -1162,15 +1162,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
               style: TextStyle(color: dark ? Colors.white : const Color(0xff172554), fontWeight: FontWeight.w800),
             ),
           ),
-          if (widget.hasNextVideo && widget.onNextVideo != null) ...[
-            const SizedBox(width: 10),
-            ElevatedButton.icon(
-              onPressed: widget.onNextVideo,
-              icon: const Icon(Icons.skip_next_rounded),
-              label: const Text('Next Video'),
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xff3155d9), foregroundColor: Colors.white),
-            ),
-          ],
+
         ],
       ),
     );
