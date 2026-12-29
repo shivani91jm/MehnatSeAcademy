@@ -8,6 +8,7 @@ import 'package:mehnatse_product/controller/app_theme_controller.dart';
 import 'package:mehnatse_product/controller/cart_controller.dart';
 import 'package:mehnatse_product/controller/my_courses_controller.dart';
 import 'package:mehnatse_product/core/AppTheme.dart';
+import 'package:mehnatse_product/pages/widget/AnimatedBlueBackground.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
 import 'package:mehnatse_product/routes/app_pages.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
@@ -38,20 +39,33 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() => GetMaterialApp(
-      debugShowCheckedModeBanner: false,
-      initialBinding: AuthBinding(),
-      initialRoute: AppRoutes.root,
-      routingCallback: (routing) {
-        if (Get.isRegistered<HomeController>()) {
-          Get.find<HomeController>().syncSelectedNav(routing?.current ?? AppRoutes.root);
-        }
-      },
-      getPages: AppPages.pages,
-      title: 'Mehnat Se Academy',
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: Get.find<AppThemeController>().themeMode.value,
-    ));
+    return Obx(() {
+      final isDark = Get.find<AppThemeController>().themeMode.value == ThemeMode.dark;
+      return GetMaterialApp(
+        debugShowCheckedModeBanner: false,
+        initialBinding: AuthBinding(),
+        initialRoute: AppRoutes.root,
+        routingCallback: (routing) {
+          if (Get.isRegistered<HomeController>()) {
+            Get.find<HomeController>().syncSelectedNav(routing?.current ?? AppRoutes.root);
+          }
+        },
+        getPages: AppPages.pages,
+        title: 'Mehnat Se Academy',
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: Get.find<AppThemeController>().themeMode.value,
+        builder: (context, child) {
+          if (!isDark) return child ?? const SizedBox.shrink();
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              const Positioned.fill(child: AnimatedBlueBackground()),
+              if (child != null) child,
+            ],
+          );
+        },
+      );
+    });
   }
 }
