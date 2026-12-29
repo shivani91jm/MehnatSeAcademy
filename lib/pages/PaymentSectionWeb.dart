@@ -4,6 +4,8 @@ import 'dart:js_interop_unsafe';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mehnatse_product/config/payment_config.dart';
+import 'package:mehnatse_product/config/demo_mode.dart';
+import 'package:mehnatse_product/services/demo_session_store.dart';
 import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
 import 'package:mehnatse_product/repositories/payment/payment_repository.dart';
@@ -33,7 +35,7 @@ class _PaymentSectionState extends State<PaymentSection> {
 
   double get _gst => widget.product.price * .05;
   double get _total => widget.product.price + _gst;
-  bool get _demoCheckout => !PaymentConfig.enabled;
+  bool get _demoCheckout => DemoMode.enabled || !PaymentConfig.enabled;
 
   @override
   void initState() {
@@ -82,6 +84,21 @@ class _PaymentSectionState extends State<PaymentSection> {
   Future<void> startPayment() async {
     if (!acceptedTerms || loading) return;
     setState(() => loading = true);
+    if (DemoMode.enabled) {
+      try {
+        final auth = AuthRepository();
+        if (!await auth.isLoggedIn()) {
+          await Get.toNamed(AppRoutes.login, arguments: const {'returnToPrevious': true});
+        }
+        if (!await auth.isLoggedIn()) throw const PaymentAuthenticationException();
+        await DemoSessionStore.enroll([widget.product.id]);
+        if (!mounted) return;
+        _showMessage('Demo enrollment complete. No money was charged.');
+        Get.offAllNamed(AppRoutes.myCourses);
+      } catch (error) { _showMessage(error.toString()); }
+      finally { if (mounted) setState(() => loading = false); }
+      return;
+    }
     try {
       final user = await _requireUser();
       final expectedAmount = (_total * 100).round();
@@ -236,7 +253,7 @@ class _PaymentSectionState extends State<PaymentSection> {
                     Icon(Icons.lock_rounded, color: Color(0xff086fe8), size: 14),
                     SizedBox(width: 6),
                     Text(
-                      'SECURE CHECKOUT',
+                      'LOCAL DEMO CHECKOUT',
                       style: TextStyle(
                         color: Color(0xff086fe8),
                         fontSize: 10,
@@ -292,7 +309,7 @@ class _PaymentSectionState extends State<PaymentSection> {
                     SizedBox(width: 9),
                     Expanded(
                       child: Text(
-                        'Course access is activated only after the server verifies the Razorpay payment signature.',
+                        'Demo enrollment is stored on this device only. No Razorpay request or real charge is made.',
                         style: TextStyle(
                           color: Color(0xff496481),
                           fontSize: 11,
@@ -340,7 +357,7 @@ class _PaymentSectionState extends State<PaymentSection> {
                       : const Icon(Icons.arrow_forward_rounded, size: 18),
                   label: Text(
                     _demoCheckout
-                        ? 'Razorpay test checkout unavailable'
+                        ? 'Complete demo enrollment'
                         : loading
                             ? 'Preparing secure payment...'
                             : 'Pay ₹${_total.toStringAsFixed(2)}',
@@ -361,7 +378,7 @@ class _PaymentSectionState extends State<PaymentSection> {
               Center(
                 child: Text(
                   _demoCheckout
-                      ? 'Run locally with the Razorpay test key configured to open checkout.'
+                      ? 'DEMO MODE · No payment will be collected. This creates a local test enrollment.'
                       : 'UPI / QR • Cards • Net banking • Wallets • Test mode',
                   style: const TextStyle(
                     color: Color(0xff71869d),
