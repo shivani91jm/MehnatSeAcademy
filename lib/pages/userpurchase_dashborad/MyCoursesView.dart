@@ -12,6 +12,8 @@ class MyCoursesView extends GetView<MyCoursesController> {
   static const _navy = Color(0xff092b70);
   static const _blue = Color(0xff0875ee);
   static const _muted = Color(0xff647b98);
+  Color _headingColor(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? Colors.white : _navy;
+  Color _bodyColor(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? const Color(0xffcad8ee) : _muted;
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +80,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
                 const Text(
                   'Your learning space',
                   style: TextStyle(
-                    color: _navy,
+                    color: _headingColor(context),
                     fontSize: 25,
                     fontWeight: FontWeight.w900,
                   ),
@@ -88,7 +90,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
                   '${controller.enrolledCourses.length} enrolled • '
                   '${controller.inProgressCount} in progress • '
                   '${controller.completedCount} completed',
-                  style: const TextStyle(color: _muted, fontSize: 13),
+                  style: TextStyle(color: _bodyColor(context), fontSize: 13),
                 ),
               ],
             ),
@@ -100,7 +102,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
                   hintText: 'Search your courses',
                   prefixIcon: const Icon(Icons.search_rounded),
                   filled: true,
-                  fillColor: Colors.white.withOpacity(.82),
+                  fillColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white.withOpacity(.82),
                   contentPadding: const EdgeInsets.symmetric(vertical: 13),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(15),
@@ -182,7 +184,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
       decoration: BoxDecoration(
         color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white).withOpacity(.92),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xffdceaff)),
+        border: Border.all(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff42658b) : const Color(0xffdceaff)),
         boxShadow: [
           BoxShadow(
             color: const Color(0xff1b5aa6).withOpacity(.08),
@@ -386,7 +388,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
   }
 
   Widget _imageFallback() => Container(
-        color: const Color(0xffeaf3ff),
+        color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff29496c) : const Color(0xffeaf3ff),
         alignment: Alignment.center,
         child: const Icon(Icons.menu_book_rounded, size: 42, color: _blue),
       );
@@ -441,7 +443,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xffe8f0fa),
+                      color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff29496c) : const Color(0xffe8f0fa),
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
@@ -549,7 +551,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: _muted, height: 1.5, fontSize: 13),
+              style: TextStyle(color: _bodyColor(context), height: 1.5, fontSize: 13),
             ),
             const SizedBox(height: 20),
             SizedBox(
