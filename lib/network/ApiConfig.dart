@@ -39,17 +39,17 @@ class ApiConfig {
           ? AppEnvironment.dev
           : AppEnvironment.prod;
 
-  static const register = '/auth/register.php';
-  static const login = '/auth/userlogin.php';
+  static const register = '/register.php';
+  static const login = '/userlogin.php';
   static const getcourse = '/getlistcourse.php';
-  static const paymentStatus = '/course/payment_status.php';
-  static const bulkCreateOrder = '/course/create_bulk_order.php';
-  static const bulkPaymentStatus = '/course/bulk_payment_status.php';
-  static const courseDetailsUrl = '/course/course_details.php';
-  static const myCoursesUrl = '/course/my_courselist.php';
-  static const livekitUrl = '/livekit/token.php';
-  static const startEgressUrl = '/livekit/start_egress.php';
-  static const stopEgressUrl = '/livekit/stop_egress.php';
+  static const paymentStatus = '/payment_status.php';
+  static const bulkCreateOrder = '/create_bulk_order.php';
+  static const bulkPaymentStatus = '/bulk_payment_status.php';
+  static const courseDetailsUrl = '/course_details.php';
+  static const myCoursesUrl = '/my_courselist.php';
+  static const livekitUrl = '/token.php';
+  static const startEgressUrl = '/start_egress.php';
+  static const stopEgressUrl = '/stop_egress.php';
 
   static String get createOrderUrl => '$baseUrl/create_order.php';
   static String get paymentStatusUrl => '$baseUrl$paymentStatus';
