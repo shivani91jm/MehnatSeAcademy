@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mehnatse_product/pages/course/CoursePageShell.dart';
 import 'package:mehnatse_product/services/demo_session_store.dart';
+import 'package:mehnatse_product/pages/tests/CoursePracticeTestsPage.dart';
 
 class TestsPage extends StatefulWidget {
   const TestsPage({super.key});
@@ -54,6 +55,17 @@ class _TestsPageState extends State<TestsPage> {
       'percentage': (result * 100 / _questions.length).round(),
       'attempted': attempted,
       'date': DateTime.now().toIso8601String(),
+      'badgeName': _badgeFor((result * 100 / _questions.length).round()),
+      'review': _questions.asMap().entries.map((entry) {
+        final selected = answers[entry.key];
+        return {
+          'question': entry.value.prompt,
+          'selected': selected == null ? 'Not answered' : entry.value.options[selected],
+          'correct': entry.value.options[entry.value.answer],
+          'isCorrect': selected == entry.value.answer,
+          'explanation': entry.value.explanation,
+        };
+      }).toList(),
     };
     await DemoSessionStore.saveTestAttempt(attempt);
     if (!mounted) return;
@@ -71,6 +83,8 @@ class _TestsPageState extends State<TestsPage> {
         final compact = constraints.maxWidth < 700;
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _hero(compact),
+          const SizedBox(height: 16),
+          _subjectTests(compact),
           const SizedBox(height: 20),
           if (!started) _testOverview(compact)
           else if (!submitted) _questionView(compact)
@@ -82,6 +96,35 @@ class _TestsPageState extends State<TestsPage> {
         ]);
       }),
     );
+  }
+
+  Widget _subjectTests(bool compact) {
+    final tests = ['Physics Fundamentals', 'Mathematics Basics', 'Chemistry Basics'];
+    return _panel(Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Subject practice tests', style: TextStyle(color: Color(0xff172554), fontSize: 18, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 6),
+        const Text('Choose a subject to attempt a focused question set.', style: TextStyle(color: Color(0xff64748b), fontSize: 12)),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: tests.map((title) => OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => CoursePracticeTestsPage(courseId: 0, courseTitle: title),
+            )),
+            icon: const Icon(Icons.play_circle_outline_rounded),
+            label: Text(title),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xff3155d9),
+              side: const BorderSide(color: Color(0xffc7d2fe)),
+              padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16, vertical: 13),
+            ),
+          )).toList(),
+        ),
+      ],
+    ));
   }
 
   Widget _hero(bool compact) => Container(
@@ -163,6 +206,8 @@ class _TestsPageState extends State<TestsPage> {
     const SizedBox(height: 8),
     Text('$score / ${_questions.length}', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xff3155d9), fontSize: 34, fontWeight: FontWeight.w900)),
     Text('${percentage.toStringAsFixed(0)}%  •  $attempted attempted', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xff64748b), fontWeight: FontWeight.w700)),
+    const SizedBox(height: 10),
+    Center(child: _tag(_badgeFor(percentage.round()).toUpperCase())),
     const SizedBox(height: 20),
     ...List.generate(_questions.length, (i) {
       final q = _questions[i];
@@ -190,9 +235,42 @@ class _TestsPageState extends State<TestsPage> {
       final total = int.tryParse(attempt['total'].toString()) ?? 0;
       final percent = int.tryParse(attempt['percentage'].toString()) ?? 0;
       final date = DateTime.tryParse(attempt['date']?.toString() ?? '')?.toLocal();
-      return ListTile(contentPadding: EdgeInsets.zero, leading: CircleAvatar(backgroundColor: const Color(0xffeef2ff), child: Text('$percent%', style: const TextStyle(color: Color(0xff3155d9), fontSize: 11, fontWeight: FontWeight.w900))), title: Text(attempt['testTitle']?.toString() ?? 'Practice test', style: const TextStyle(color: Color(0xff172554), fontWeight: FontWeight.w800, fontSize: 13)), subtitle: Text(date == null ? 'Previous attempt' : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}  •  ${attempt['attempted'] ?? 0} attempted', style: const TextStyle(color: Color(0xff64748b), fontSize: 11)), trailing: Text('$scoreValue/$total', style: const TextStyle(color: Color(0xff3155d9), fontWeight: FontWeight.w900)));
+      return ListTile(contentPadding: EdgeInsets.zero, leading: CircleAvatar(backgroundColor: const Color(0xffeef2ff), child: Text('$percent%', style: const TextStyle(color: Color(0xff3155d9), fontSize: 11, fontWeight: FontWeight.w900))), title: Text(attempt['testTitle']?.toString() ?? 'Practice test', style: const TextStyle(color: Color(0xff172554), fontWeight: FontWeight.w800, fontSize: 13)), subtitle: Text(date == null ? 'Previous attempt' : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}  •  ${attempt['attempted'] ?? 0} attempted', style: const TextStyle(color: Color(0xff64748b), fontSize: 11)), trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [Text('$scoreValue/$total', style: const TextStyle(color: Color(0xff3155d9), fontWeight: FontWeight.w900)), Text(attempt['badgeName']?.toString() ?? 'No badge', style: const TextStyle(color: Color(0xffa16b08), fontSize: 9, fontWeight: FontWeight.w800))]), onTap: () => _showAttemptDetails(attempt));
     }),
   ]));
+
+  String _badgeFor(int percentage) {
+    if (percentage >= 90) return 'Gold Scholar';
+    if (percentage >= 75) return 'Silver Achiever';
+    if (percentage >= 50) return 'Bronze Learner';
+    return 'Keep Practising';
+  }
+
+  void _showAttemptDetails(Map<String, dynamic> attempt) {
+    final review = (attempt['review'] as List? ?? const []).whereType<Map>().toList();
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(attempt['testTitle']?.toString() ?? 'Previous test result'),
+        content: SizedBox(
+          width: 520,
+          child: SingleChildScrollView(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Score: ${attempt['score']}/${attempt['total']} • ${attempt['percentage']}%'),
+              Text('Badge: ${attempt['badgeName'] ?? 'None'}'),
+              const SizedBox(height: 12),
+              if (review.isEmpty) const Text('Detailed answer review was not saved for this older attempt.'),
+              ...review.map((item) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text('${item['question']}\nYour answer: ${item['selected']}\nCorrect: ${item['correct']}\n${item['explanation']}'),
+              )),
+            ]),
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+      ),
+    );
+  }
 
   Widget _tag(String text) => Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: const Color(0xfffff7db), borderRadius: BorderRadius.circular(30)), child: Text(text, style: const TextStyle(color: Color(0xff946200), fontSize: 10, fontWeight: FontWeight.w900)));
   Widget _panel(Widget child) {
