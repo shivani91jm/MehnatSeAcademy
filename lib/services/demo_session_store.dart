@@ -68,10 +68,15 @@ class DemoSessionStore {
       return matches.first;
     }
     // Convenient local-only demo credentials. Not accepted by API mode.
-    if ((value == 'demo@mehnatse.com' || value == 'demo') &&
+    final prefs = await SharedPreferences.getInstance();
+    final savedProfile = prefs.getString('mehnatse_demo_profile_900000');
+    final savedUser = savedProfile == null
+        ? null
+        : Map<String, dynamic>.from(jsonDecode(savedProfile));
+    final savedEmail = savedUser?['email']?.toString().toLowerCase();
+    if ((value == 'demo@mehnatse.com' || value == 'demo' ||
+         (savedEmail != null && value == savedEmail)) &&
         password == 'demo123') {
-      final prefs = await SharedPreferences.getInstance();
-      final savedProfile = prefs.getString('mehnatse_demo_profile_900000');
       final user = savedProfile == null
           ? <String, dynamic>{
               'id': 900000,
