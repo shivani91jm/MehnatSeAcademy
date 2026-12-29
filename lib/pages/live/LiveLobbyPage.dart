@@ -142,7 +142,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.video_camera_front_rounded,
                   color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white,
                   size: 48,
@@ -359,7 +359,7 @@ class _SectionHeading extends StatelessWidget {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             color: dark ? const Color(0xfff4f7ff) : Color(0xff092b70),
             fontSize: 23,
             fontWeight: FontWeight.w900,
