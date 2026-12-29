@@ -94,7 +94,7 @@ class _CoursePageState extends State<CoursePage> {
                           Text(
                             'Find your next course',
                             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                  color: AppColors.navy,
+                                  color: dark ? Colors.white : AppColors.navy,
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: -.3,
                                 ),
@@ -103,7 +103,7 @@ class _CoursePageState extends State<CoursePage> {
                           Text(
                             '${controller.courses.length} learning paths • Expert-led lessons',
                             style: const TextStyle(
-                              color: AppColors.muted,
+                              color: dark ? const Color(0xffcad8ee) : AppColors.muted,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
@@ -296,7 +296,7 @@ class _CourseCardState extends State<CourseCard>
               offset: const Offset(0, 10),
             ),
             BoxShadow(
-              color: Colors.white.withOpacity(.55),
+              color: dark ? const Color(0xff0b1c33).withOpacity(.45) : Colors.white.withOpacity(.55),
               blurRadius: 8,
               offset: const Offset(-2, -2),
             ),
@@ -311,14 +311,13 @@ class _CourseCardState extends State<CourseCard>
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    Colors.white.withOpacity(.96),
-                    const Color(0xFFEAF5FF).withOpacity(.94),
-                  ],
+                  colors: dark
+                      ? const [Color(0xff173454), Color(0xff102b4b)]
+                      : [Colors.white.withOpacity(.96), const Color(0xFFEAF5FF).withOpacity(.94)],
                 ),
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
-                  color: Colors.white.withOpacity(.95),
+                  color: dark ? const Color(0xff42658b) : Colors.white.withOpacity(.95),
                   width: 1.4,
                 ),
               ),
@@ -472,7 +471,7 @@ class _CourseCardState extends State<CourseCard>
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: dark ? AppColors.navy : AppColors.dark,
+                              color: dark ? Colors.white : AppColors.dark,
                               fontSize: compact ? 17 : 18,
                               height: 1.22,
                               fontWeight: FontWeight.w900,
