@@ -122,8 +122,8 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
   Future<void> _openVideo() async {
     try {
       final url = isLiveMode
-          ? widget.liveUrl
-          : widget.archiveUrl;
+          ? (widget.liveUrl.isNotEmpty ? widget.liveUrl : widget.videoUrl)
+          : (widget.archiveUrl.isNotEmpty ? widget.archiveUrl : widget.videoUrl);
 
       if (!url.startsWith('http')) {
         throw Exception("Valid video URL not found");
@@ -174,8 +174,8 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
     if (isSwitchingStream) return;
 
     final targetUrl = live
-        ? widget.liveUrl
-        : widget.archiveUrl;
+        ? (widget.liveUrl.isNotEmpty ? widget.liveUrl : widget.videoUrl)
+        : (widget.archiveUrl.isNotEmpty ? widget.archiveUrl : widget.videoUrl);
 
     if (!targetUrl.startsWith('http')) {
       ScaffoldMessenger.of(context).showSnackBar(
