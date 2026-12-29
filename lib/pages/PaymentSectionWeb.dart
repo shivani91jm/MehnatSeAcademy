@@ -4,6 +4,7 @@ import 'dart:js_interop_unsafe';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mehnatse_product/config/payment_config.dart';
+import 'package:mehnatse_product/controller/my_courses_controller.dart';
 import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/services/demo_session_store.dart';
 import 'package:mehnatse_product/models/course/Course.dart';
@@ -92,6 +93,9 @@ class _PaymentSectionState extends State<PaymentSection> {
         }
         if (!await auth.isLoggedIn()) throw const PaymentAuthenticationException();
         await DemoSessionStore.enroll([widget.product.id]);
+        if (Get.isRegistered<MyCoursesController>()) {
+          await Get.find<MyCoursesController>().refreshCourses();
+        }
         if (!mounted) return;
         _showMessage('Demo enrollment complete. No money was charged.');
         Get.offAllNamed(AppRoutes.myCourses);
