@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mehnatse_product/config/payment_config.dart';
+import 'package:mehnatse_product/config/demo_mode.dart';
+import 'package:mehnatse_product/services/demo_session_store.dart';
 import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
 import 'package:mehnatse_product/repositories/payment/payment_repository.dart';
@@ -171,6 +173,31 @@ class CartController extends GetxController {
   Future<void> startBulkCheckout() async {
     await _ready();
     if (items.isEmpty || isCheckingOut.value) return;
+
+    if (DemoMode.enabled) {
+      isCheckingOut.value = true;
+      checkoutMessage.value = '';
+      try {
+        if (!await _auth.isLoggedIn()) {
+          await Get.toNamed(AppRoutes.login, arguments: const {'returnToPrevious': true});
+          if (!await _auth.isLoggedIn()) throw const PaymentAuthenticationException();
+          await restoreCart();
+        }
+        final courseIds = items.map((course) => course.id).toList(growable: false);
+        await DemoSessionStore.enroll(courseIds);
+        await _removePurchased(courseIds);
+        isCheckingOut.value = false;
+        _showMessage('Demo checkout complete. No money was charged. Your demo enrollments are available in My Courses.');
+        if (Get.isRegistered<MyCoursesController>()) {
+          await Get.find<MyCoursesController>().refreshCourses();
+        }
+        Get.offAllNamed(AppRoutes.myCourses);
+      } catch (error) {
+        isCheckingOut.value = false;
+        _showMessage('Demo checkout could not be completed: $error');
+      }
+      return;
+    }
 
     if (!PaymentConfig.enabled) {
       _showMessage(
