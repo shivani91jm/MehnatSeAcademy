@@ -48,6 +48,11 @@ class AcademyHeader extends StatefulWidget {
 class _AcademyHeaderState extends State<AcademyHeader> {
   static const navy = Color(0xff092b70);
   static const blue = Color(0xff0066ff);
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _surface => _isDark ? const Color(0xcc071a35) : Colors.white.withOpacity(.88);
+  Color get _primaryText => _isDark ? const Color(0xfff4f7ff) : navy;
+  Color get _secondaryText => _isDark ? const Color(0xffcad8ee) : blue;
+  Color get _border => _isDark ? const Color(0x665e91c8) : Colors.white.withOpacity(.95);
 
   late final HomeController controller;
   late final HeaderAuthController authController;
@@ -82,9 +87,9 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                 vertical: 8,
               ),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(.88),
+                color: _surface,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: Colors.white.withOpacity(.95), width: 1.4),
+                border: Border.all(color: _border, width: 1.4),
                 boxShadow: [
                   BoxShadow(
                     color: blue.withOpacity(.10),
@@ -151,7 +156,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
             errorBuilder: (_, __, ___) => CircleAvatar(
               radius: logoSize / 2,
               backgroundColor: const Color(0xffeaf3ff),
-              child: const Icon(Icons.school_rounded, color: navy, size: 20),
+              child: Icon(Icons.school_rounded, color: _primaryText, size: 20),
             ),
           ),
         ),
@@ -170,7 +175,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: navy,
+                    color: _primaryText,
                     fontSize: mobile ? 13 : tablet ? 12 : 15,
                     fontWeight: FontWeight.w900,
                     letterSpacing: mobile ? .35 : 1,
@@ -182,7 +187,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: blue,
+                      color: _secondaryText,
                       fontSize: 9,
                       fontWeight: FontWeight.w600,
                     ),
@@ -202,9 +207,9 @@ class _AcademyHeaderState extends State<AcademyHeader> {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: const Color(0xffedf6ff),
+        color: _isDark ? const Color(0xff173454) : const Color(0xffedf6ff),
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: Colors.white),
+        border: Border.all(color: _isDark ? const Color(0xff5e91c8) : Colors.white),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -230,7 +235,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                     item,
                     maxLines: 1,
                     style: TextStyle(
-                      color: selected ? Colors.white : navy,
+                      color: selected ? Colors.white : _primaryText,
                       fontWeight: FontWeight.w700,
                       fontSize: tablet ? 10 : 12,
                     ),
@@ -251,7 +256,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
       return Tooltip(
         message: 'Shopping cart',
         child: Material(
-          color: Colors.white,
+          color: _isDark ? const Color(0xff173454) : Colors.white,
           shape: const CircleBorder(),
           child: InkWell(
             onTap: () => Get.toNamed(AppRoutes.checkout),
@@ -264,7 +269,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                 alignment: Alignment.center,
                 children: [
                   Icon(Icons.shopping_cart_outlined,
-                      color: navy, size: size <= 34 ? 19 : 21),
+                      color: _primaryText, size: size <= 34 ? 19 : 21),
                   if (count > 0)
                     Positioned(
                       right: 0,
@@ -313,7 +318,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
           child: SizedBox(
             width: size,
             height: size,
-            child: Icon(icon, color: navy, size: size <= 34 ? 19 : 21),
+            child: Icon(icon, color: _primaryText, size: size <= 34 ? 19 : 21),
           ),
         ),
       ),
@@ -321,7 +326,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
   }
 
   Widget _menuButton(double size) => Material(
-        color: const Color(0xffedf6ff),
+        color: _isDark ? const Color(0xff173454) : const Color(0xffedf6ff),
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: _openNavigationSheet,
@@ -329,7 +334,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
           child: SizedBox(
             width: size,
             height: size,
-            child: const Icon(Icons.menu_rounded, color: navy, size: 24),
+            child: Icon(Icons.menu_rounded, color: _primaryText, size: 24),
           ),
         ),
       );
@@ -371,7 +376,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
             const CircleAvatar(
               radius: 16,
               backgroundColor: Color(0xffdcecff),
-              child: Icon(Icons.person, color: navy, size: 19),
+              child: Icon(Icons.person, color: _primaryText, size: 19),
             ),
             if (!compact) ...[
               const SizedBox(width: 7),
@@ -381,8 +386,8 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                   'Welcome, ${name.isEmpty ? 'Student' : name}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: navy,
+                  style: TextStyle(
+                    color: _primaryText,
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                   ),
@@ -449,8 +454,8 @@ class _AcademyHeaderState extends State<AcademyHeader> {
             maxHeight: MediaQuery.sizeOf(Get.context!).height * .82,
           ),
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: _isDark ? const Color(0xff102b4b) : Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: SingleChildScrollView(
@@ -620,8 +625,8 @@ class _AcademyHeaderState extends State<AcademyHeader> {
       SafeArea(
         child: Container(
           padding: const EdgeInsets.all(20),
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: _isDark ? const Color(0xff102b4b) : Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: const Column(
