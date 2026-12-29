@@ -68,15 +68,24 @@ class DemoSessionStore {
       return matches.first;
     }
     // Convenient local-only demo credentials. Not accepted by API mode.
-    if ((value == 'demo@mehnatse.com' || value == 'demo') &&
+    final prefs = await SharedPreferences.getInstance();
+    final savedProfile = prefs.getString('mehnatse_demo_profile_900000');
+    final savedUser = savedProfile == null
+        ? null
+        : Map<String, dynamic>.from(jsonDecode(savedProfile));
+    final savedEmail = savedUser?['email']?.toString().toLowerCase();
+    if ((value == 'demo@mehnatse.com' || value == 'demo' ||
+         (savedEmail != null && value == savedEmail)) &&
         password == 'demo123') {
-      final user = <String, dynamic>{
-        'id': 900000,
-        'name': 'Demo Student',
-        'email': 'demo@mehnatse.com',
-        'mobile': '9999999999',
-        'user_type': 'student',
-      };
+      final user = savedProfile == null
+          ? <String, dynamic>{
+              'id': 900000,
+              'name': 'Demo Student',
+              'email': 'demo@mehnatse.com',
+              'mobile': '9999999999',
+              'user_type': 'student',
+            }
+          : Map<String, dynamic>.from(jsonDecode(savedProfile));
       await _saveSession(user);
       return user;
     }
@@ -93,6 +102,41 @@ class DemoSessionStore {
     final raw = prefs.getString(_sessionKey);
     if (raw == null) return null;
     try { return Map<String, dynamic>.from(jsonDecode(raw)); } catch (_) { return null; }
+  }
+
+
+  static Future<Map<String, dynamic>?> updateProfile({
+    required String name,
+    required String email,
+    required String mobile,
+  }) async {
+    final current = await session();
+    if (current == null) return null;
+    final normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail.isEmpty || name.trim().isEmpty) return null;
+
+    final users = await _users();
+    final currentId = current['id']?.toString();
+    final duplicate = users.any((u) =>
+        u['id']?.toString() != currentId &&
+        (u['email'] ?? '').toString().toLowerCase() == normalizedEmail);
+    if (duplicate) return null;
+
+    current['name'] = name.trim();
+    current['email'] = normalizedEmail;
+    current['mobile'] = mobile.trim();
+    for (var i = 0; i < users.length; i++) {
+      if (users[i]['id']?.toString() == currentId) {
+        users[i] = {...users[i], ...current};
+      }
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_usersKey, jsonEncode(users));
+    if (currentId == '900000') {
+      await prefs.setString('mehnatse_demo_profile_900000', jsonEncode(current));
+    }
+    await _saveSession(current);
+    return current;
   }
 
   static Future<void> logout() async {

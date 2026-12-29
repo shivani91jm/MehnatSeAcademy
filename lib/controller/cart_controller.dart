@@ -188,9 +188,6 @@ class CartController extends GetxController {
         await _removePurchased(courseIds);
         isCheckingOut.value = false;
         _showMessage('Demo checkout complete. No money was charged. Your demo enrollments are available in My Courses.');
-        if (Get.isRegistered<MyCoursesController>()) {
-          await Get.find<MyCoursesController>().refreshCourses();
-        }
         Get.offAllNamed(AppRoutes.myCourses);
       } catch (error) {
         isCheckingOut.value = false;

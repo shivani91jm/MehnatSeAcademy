@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
 import 'package:mehnatse_product/controller/home_controller.dart';
 import 'package:mehnatse_product/controller/cart_controller.dart';
@@ -114,7 +115,7 @@ class HomeView extends GetView<HomeController> {
               Icon(Icons.auto_awesome_rounded, size: 15, color: blue),
               SizedBox(width: 6),
               Text(
-                'LEARN • PRACTICE • ACHIEVE',
+                DemoMode.enabled ? 'DEMO ENVIRONMENT' : 'LEARN • PRACTICE • ACHIEVE',
                 style: TextStyle(
                   color: blue,
                   fontSize: 12,
@@ -240,7 +241,7 @@ class HomeView extends GetView<HomeController> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Popular Courses',
+                          DemoMode.enabled ? 'Demo Courses' : 'Popular Courses',
                           style: TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.w900,
