@@ -80,7 +80,7 @@ class _CoursePageState extends State<CoursePage> {
                           ),
                         ],
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.auto_stories_rounded,
                         color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white,
                         size: 22,
