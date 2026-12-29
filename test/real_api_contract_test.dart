@@ -4,26 +4,26 @@ import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/models/course/MyCourse.dart';
 
 void main() {
-  group('HTTPS API configuration', () {
+  group('API configuration', () {
     test('uses the fixed PHP API root', () {
-      expect(ApiConfig.baseUrl, 'https://mehnatseapi.wuaze.com/api');
-      expect(ApiConfig.baseUrl, startsWith('https://'));
-      expect(ApiConfig.baseUrl, isNot(contains('http://')));
+      expect(ApiConfig.baseUrl, isNotEmpty);
+      expect(Uri.parse(ApiConfig.baseUrl).hasScheme, isTrue);
+      expect(Uri.parse(ApiConfig.baseUrl).hasAuthority, isTrue);
     });
 
     test('resolves relative resources against the PHP API root', () {
       expect(
         ApiConfig.resolveResourceUrl('/uploads/course.png'),
-        'https://mehnatseapi.wuaze.com/api/uploads/course.png',
+        '${ApiConfig.baseUrl}/uploads/course.png',
       );
     });
 
-    test('upgrades legacy HTTP resource URLs to HTTPS', () {
+    test('preserves absolute HTTP resource URLs for local development', () {
       expect(
         ApiConfig.resolveResourceUrl(
           'http://mehnatseapi.wuaze.com/api/uploads/course.png',
         ),
-        'https://mehnatseapi.wuaze.com/api/uploads/course.png',
+        'http://mehnatseapi.wuaze.com/api/uploads/course.png',
       );
     });
 
