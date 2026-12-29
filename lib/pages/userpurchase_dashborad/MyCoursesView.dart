@@ -40,7 +40,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
                 ),
                 child: Obx(() {
                   if (controller.isLoading.value) {
-                    return _loadingState(width);
+                    return _loadingState(context, width);
                   }
                   if (!controller.isAuthenticated.value) {
                     return _signInState(context);
@@ -410,7 +410,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
         ),
       );
 
-  Widget _loadingState(double width) {
+  Widget _loadingState(BuildContext context, double width) {
     final columns = width < 600 ? 1 : width < 1024 ? 2 : 3;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
