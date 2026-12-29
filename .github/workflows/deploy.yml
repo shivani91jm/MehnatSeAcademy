@@ -16,7 +16,8 @@ permissions:
 
 concurrency:
   group: github-pages
-  cancel-in-progress: false
+  # Newer main commits supersede queued/in-flight builds for older snapshots.
+  cancel-in-progress: true
 
 jobs:
   build:
