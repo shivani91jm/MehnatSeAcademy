@@ -1,141 +1,131 @@
 import 'package:flutter/material.dart';
-import 'package:mehnatse_product/pages/BottomBar.dart';
-import 'package:mehnatse_product/pages/ContactSection.dart';
-import 'package:mehnatse_product/pages/CoursesSection.dart';
 import 'package:mehnatse_product/core/url_launcher_helper.dart';
 import 'package:mehnatse_product/core/widget/app_logo.dart';
+import 'package:mehnatse_product/pages/BottomBar.dart';
 
+/// Intentionally compact site footer. Academy information belongs on AboutPage.
 class WebsiteFooter extends StatelessWidget {
   const WebsiteFooter({super.key});
+
+  static final Uri instagramUrl =
+      Uri.parse('https://www.instagram.com/mehnatse36/');
+  static final Uri facebookUrl =
+      Uri.parse('https://www.facebook.com/profile.php?id=61591003143933');
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final width = MediaQuery.sizeOf(context).width;
-    final mobile = width < 650;
-    final horizontal = width < 650 ? 16.0 : width < 1050 ? 24.0 : 48.0;
+    final mobile = MediaQuery.sizeOf(context).width < 650;
+    final foreground = dark ? const Color(0xffeaf2ff) : const Color(0xff24436b);
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: dark ? const [Color(0xff071a35), Color(0xff102b4b)] : const [Color(0xfff4f9ff), Color(0xffe7f2ff)],
+        color: dark ? const Color(0xff071a35) : const Color(0xffedf5ff),
+        border: Border(
+          top: BorderSide(
+            color: dark ? const Color(0xff35577d) : const Color(0xffc5dff8),
+          ),
         ),
-        border: Border(top: BorderSide(color: dark ? const Color(0x665e91c8) : const Color(0xffc5e3ff), width: 1.2)),
+      ),
+      padding: EdgeInsets.symmetric(
+        horizontal: mobile ? 16 : 40,
+        vertical: mobile ? 16 : 12,
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(horizontal, mobile ? 38 : 54, horizontal, 34),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1280),
-                child: mobile
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const _FooterBrand(),
-                          const SizedBox(height: 34),
-                          const CoursesFooterSection(),
-                          const SizedBox(height: 34),
-                          const ContactSection(),
-                        ],
-                      )
-                    : const Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(flex: 4, child: _FooterBrand()),
-                          SizedBox(width: 32),
-                          Expanded(flex: 3, child: CoursesFooterSection()),
-                          SizedBox(width: 32),
-                          Expanded(flex: 3, child: ContactSection()),
-                        ],
-                      ),
-              ),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1180),
+              child: mobile
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const AppLogo(width: 118),
+                        const SizedBox(height: 8),
+                        Text(
+                          'परिश्रम और लगन से सफलता दिलाने वाले संस्थान',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: foreground,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        _FooterSocialLinks(
+                          foreground: foreground,
+                          instagramUrl: instagramUrl,
+                          facebookUrl: facebookUrl,
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        const AppLogo(width: 118),
+                        const SizedBox(width: 18),
+                        Expanded(
+                          child: Text(
+                            'परिश्रम और लगन से सफलता दिलाने वाले संस्थान',
+                            style: TextStyle(
+                              color: foreground,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        _FooterSocialLinks(
+                          foreground: foreground,
+                          instagramUrl: instagramUrl,
+                          facebookUrl: facebookUrl,
+                        ),
+                      ],
+                    ),
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.only(bottom: 24),
-            child: _SocialLinks(),
+          const SizedBox(height: 10),
+          Text(
+            '© 2026 MehnatSe Academy. All rights reserved.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: dark ? const Color(0xffb8c9df) : const Color(0xff526783),
+              fontSize: 11,
+            ),
           ),
-          const BottomBar(),
         ],
       ),
     );
   }
 }
 
-class _SocialLinks extends StatelessWidget {
-  const _SocialLinks();
+class _FooterSocialLinks extends StatelessWidget {
+  final Color foreground;
+  final Uri instagramUrl;
+  final Uri facebookUrl;
 
-  static final Uri instagramUrl = Uri.parse('https://www.instagram.com/mehnatse36/');
-  static final Uri facebookUrl = Uri.parse('https://www.facebook.com/profile.php?id=61591003143933');
+  const _FooterSocialLinks({
+    required this.foreground,
+    required this.instagramUrl,
+    required this.facebookUrl,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 12,
-      runSpacing: 10,
+      spacing: 6,
       children: [
-        OutlinedButton.icon(
+        IconButton(
+          tooltip: 'Instagram',
+          visualDensity: VisualDensity.compact,
           onPressed: () => openExternalUrl(instagramUrl),
-          icon: const Icon(Icons.camera_alt_outlined),
-          label: const Text('Instagram'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: dark ? const Color(0xfff4f7ff) : const Color(0xff092b70),
-            side: BorderSide(color: dark ? const Color(0x665e91c8) : const Color(0xffc5e3ff)),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          ),
+          icon: Icon(Icons.camera_alt_outlined, color: foreground, size: 20),
         ),
-        OutlinedButton.icon(
+        IconButton(
+          tooltip: 'Facebook',
+          visualDensity: VisualDensity.compact,
           onPressed: () => openExternalUrl(facebookUrl),
-          icon: const Icon(Icons.facebook_rounded),
-          label: const Text('Facebook'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: dark ? const Color(0xfff4f7ff) : const Color(0xff092b70),
-            side: BorderSide(color: dark ? const Color(0x665e91c8) : const Color(0xffc5e3ff)),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-
-class _FooterBrand extends StatelessWidget {
-  const _FooterBrand();
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const AppLogo(width: 150),
-        const SizedBox(height: 12),
-        Text(
-          'परिश्रम और लगन से सफलता दिलाने वाले संस्थान',
-          style: TextStyle(
-            color: dark ? const Color(0xffcad8ee) : const Color(0xff496481),
-            fontSize: 13,
-            height: 1.55,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Learn • Practice • Achieve',
-          style: TextStyle(
-            color: dark ? const Color(0xffb9c5ff) : const Color(0xff3155d9),
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            letterSpacing: .4,
-          ),
+          icon: Icon(Icons.facebook_rounded, color: foreground, size: 20),
         ),
       ],
     );
