@@ -1003,14 +1003,17 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
       color: menuBackground,
       onSelected: _changeQuality,
       itemBuilder: (context) {
-        return const [
+        return [
           PopupMenuItem(
             value: "Auto",
-            child: Text("Auto (adaptive source quality)"),
+            child: Text("Auto (adaptive source quality)", style: TextStyle(color: menuForeground)),
           ),
           PopupMenuItem<String>(
             enabled: false,
-            child: Text("Manual quality requires a multi-rendition HLS stream"),
+            child: Text(
+              "Manual quality requires a multi-rendition HLS stream",
+              style: TextStyle(color: menuForeground.withOpacity(.72)),
+            ),
           ),
         ];
       },
@@ -1084,31 +1087,31 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
       },
       itemBuilder: (context) {
         return [
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 0.5,
             child: Text("0.5x - Slow", style: TextStyle(color: menuForeground)),
           ),
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 0.75,
             child: Text("0.75x", style: TextStyle(color: menuForeground)),
           ),
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 1.0,
             child: Text("1.0x - Normal", style: TextStyle(color: menuForeground)),
           ),
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 1.25,
             child: Text("1.25x", style: TextStyle(color: menuForeground)),
           ),
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 1.5,
             child: Text("1.5x", style: TextStyle(color: menuForeground)),
           ),
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 1.75,
             child: Text("1.75x", style: TextStyle(color: menuForeground)),
           ),
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 2.0,
             child: Text("2.0x", style: TextStyle(color: menuForeground)),
           ),
