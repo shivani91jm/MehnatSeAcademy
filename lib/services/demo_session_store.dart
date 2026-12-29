@@ -157,17 +157,20 @@ class DemoSessionStore {
     return 'mehnatse_demo_test_attempts_v1_user_$userId';
   }
 
-  static Future<List<Map<String, dynamic>>> testAttempts() async {
+  static Future<List<Map<String, dynamic>>> testAttempts({int? courseId}) async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(await _testAttemptsKey());
     if (raw == null) return <Map<String, dynamic>>[];
     try {
-      return (jsonDecode(raw) as List)
+      final attempts = (jsonDecode(raw) as List)
           .whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
           .toList()
           .reversed
           .toList();
+      if (courseId == null) return attempts;
+      return attempts.where((attempt) =>
+          int.tryParse(attempt['courseId']?.toString() ?? '') == courseId).toList();
     } catch (_) {
       return <Map<String, dynamic>>[];
     }
