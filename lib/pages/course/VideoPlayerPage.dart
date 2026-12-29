@@ -995,9 +995,12 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 // ============================================================
 
   Widget _qualityMenu() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final menuBackground = dark ? const Color(0xff102b4b) : Colors.white;
+    final menuForeground = dark ? const Color(0xfff4f7ff) : const Color(0xff172554);
     return PopupMenuButton<String>(
       tooltip: "Quality",
-      color: Colors.white,
+      color: menuBackground,
       onSelected: _changeQuality,
       itemBuilder: (context) {
         return const [
@@ -1045,17 +1048,20 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
 
   Widget _fitMenu() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final menuBackground = dark ? const Color(0xff102b4b) : Colors.white;
+    final menuForeground = dark ? const Color(0xfff4f7ff) : const Color(0xff172554);
     return PopupMenuButton<BoxFit>(
       tooltip: 'Video display mode',
-      color: Colors.white,
+      color: menuBackground,
       onSelected: (fit) {
         setState(() => _videoFit = fit);
         _showControlsTemporarily();
       },
-      itemBuilder: (context) => const [
-        PopupMenuItem(value: BoxFit.contain, child: Text('Fit to screen')),
-        PopupMenuItem(value: BoxFit.cover, child: Text('Fill screen')),
-        PopupMenuItem(value: BoxFit.fill, child: Text('Stretch video')),
+      itemBuilder: (context) => [
+        PopupMenuItem(value: BoxFit.contain, child: Text('Fit to screen', style: TextStyle(color: menuForeground))),
+        PopupMenuItem(value: BoxFit.cover, child: Text('Fill screen', style: TextStyle(color: menuForeground))),
+        PopupMenuItem(value: BoxFit.fill, child: Text('Stretch video', style: TextStyle(color: menuForeground))),
       ],
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
@@ -1066,9 +1072,12 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
   }
 
   Widget _speedMenu() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final menuBackground = dark ? const Color(0xff102b4b) : Colors.white;
+    final menuForeground = dark ? const Color(0xfff4f7ff) : const Color(0xff172554);
     return PopupMenuButton<double>(
       tooltip: "Playback Speed",
-      color: Colors.white,
+      color: menuBackground,
       initialValue: playbackSpeed,
       onSelected: (speed) {
         _changeSpeed(speed);
@@ -1077,31 +1086,31 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
         return [
           const PopupMenuItem(
             value: 0.5,
-            child: Text("0.5x - Slow"),
+            child: Text("0.5x - Slow", style: TextStyle(color: menuForeground)),
           ),
           const PopupMenuItem(
             value: 0.75,
-            child: Text("0.75x"),
+            child: Text("0.75x", style: TextStyle(color: menuForeground)),
           ),
           const PopupMenuItem(
             value: 1.0,
-            child: Text("1.0x - Normal"),
+            child: Text("1.0x - Normal", style: TextStyle(color: menuForeground)),
           ),
           const PopupMenuItem(
             value: 1.25,
-            child: Text("1.25x"),
+            child: Text("1.25x", style: TextStyle(color: menuForeground)),
           ),
           const PopupMenuItem(
             value: 1.5,
-            child: Text("1.5x"),
+            child: Text("1.5x", style: TextStyle(color: menuForeground)),
           ),
           const PopupMenuItem(
             value: 1.75,
-            child: Text("1.75x"),
+            child: Text("1.75x", style: TextStyle(color: menuForeground)),
           ),
           const PopupMenuItem(
             value: 2.0,
-            child: Text("2.0x"),
+            child: Text("2.0x", style: TextStyle(color: menuForeground)),
           ),
         ];
       },
