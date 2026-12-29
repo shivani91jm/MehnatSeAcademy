@@ -1,11 +1,14 @@
-/// Razorpay sandbox-only configuration. This app intentionally refuses live keys,
-/// including keys returned by the backend, so release builds cannot charge real money.
+/// Razorpay configuration for local development.
+///
+/// Debug/local runs enable the Razorpay test checkout by default. Release
+/// builds remain disabled unless explicitly configured, and live keys are
+/// rejected in every environment.
 class PaymentConfig {
   PaymentConfig._();
 
   static const bool enabled = bool.fromEnvironment(
     'ENABLE_RAZORPAY',
-    defaultValue: bool.fromEnvironment('dart.vm.product'),
+    defaultValue: !bool.fromEnvironment('dart.vm.product'),
   );
 
   static const String razorpayKeyId = String.fromEnvironment(

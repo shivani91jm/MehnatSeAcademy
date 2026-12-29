@@ -223,7 +223,7 @@ class _PaymentSectionState extends State<PaymentSection> {
                   : const Icon(Icons.lock_outline_rounded),
               label: Text(
                 _demoCheckout
-                    ? 'Payments disabled in demo'
+                    ? 'Razorpay test checkout unavailable'
                     : 'Pay ₹${_total.toStringAsFixed(2)}',
               ),
             ),
@@ -232,8 +232,8 @@ class _PaymentSectionState extends State<PaymentSection> {
           Center(
             child: Text(
               _demoCheckout
-                  ? 'Enable Razorpay with build-time configuration for real checkout.'
-                  : 'Powered by Razorpay • Secure one-time payment',
+                  ? 'Run locally with the Razorpay test key configured to open checkout.'
+                  : 'UPI / QR • Cards • Net banking • Wallets • Test mode',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),
