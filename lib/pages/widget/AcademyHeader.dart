@@ -364,13 +364,12 @@ class _AcademyHeaderState extends State<AcademyHeader> {
         padding: EdgeInsets.zero,
         onSelected: _onProfileAction,
         color: _isDark ? const Color(0xff102b4b) : Colors.white,
-        textStyle: TextStyle(color: _primaryText),
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'profile', child: Text('My Profile')),
-          PopupMenuItem(value: 'settings', child: Text('Profile Settings')),
-          PopupMenuItem(value: 'myCourses', child: Text('My Courses')),
-          PopupMenuItem(value: 'live', child: Text('Live Classes')),
-          PopupMenuItem(value: 'logout', child: Text('Logout')),
+        itemBuilder: (_) => [
+          PopupMenuItem(value: 'profile', child: Text('My Profile', style: TextStyle(color: _primaryText))),
+          PopupMenuItem(value: 'settings', child: Text('Profile Settings', style: TextStyle(color: _primaryText))),
+          PopupMenuItem(value: 'myCourses', child: Text('My Courses', style: TextStyle(color: _primaryText))),
+          PopupMenuItem(value: 'live', child: Text('Live Classes', style: TextStyle(color: _primaryText))),
+          PopupMenuItem(value: 'logout', child: Text('Logout', style: TextStyle(color: _primaryText))),
         ],
         child: Row(
           mainAxisSize: MainAxisSize.min,
