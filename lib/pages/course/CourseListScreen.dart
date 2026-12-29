@@ -48,6 +48,7 @@ class _CoursePageState extends State<CoursePage> {
 
       return LayoutBuilder(
         builder: (context, constraints) {
+          final dark = Theme.of(context).brightness == Brightness.dark;
           final width = constraints.maxWidth;
           final columns = width < 650
               ? 1
@@ -82,7 +83,7 @@ class _CoursePageState extends State<CoursePage> {
                       ),
                       child: Icon(
                         Icons.auto_stories_rounded,
-                        color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white,
+                        color: Colors.white,
                         size: 22,
                       ),
                     ),
@@ -102,7 +103,7 @@ class _CoursePageState extends State<CoursePage> {
                           const SizedBox(height: 3),
                           Text(
                             '${controller.courses.length} learning paths • Expert-led lessons',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: dark ? const Color(0xffcad8ee) : AppColors.muted,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -159,6 +160,7 @@ class _EmptyCourses extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 64),
       child: Center(
@@ -168,7 +170,7 @@ class _EmptyCourses extends StatelessWidget {
           decoration: BoxDecoration(
             color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white).withOpacity(.86),
             borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: AppColors.borderBlue),
+            border: Border.all(color: dark ? const Color(0xff42658b) : AppColors.borderBlue),
             boxShadow: [
               BoxShadow(
                 color: AppColors.blue.withOpacity(.10),
@@ -193,20 +195,20 @@ class _EmptyCourses extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              const Text(
+              Text(
                 'Courses are on the way',
                 style: TextStyle(
-                  color: AppColors.navy,
+                  color: dark ? Colors.white : AppColors.navy,
                   fontSize: 20,
                   fontWeight: FontWeight.w900,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'We could not find any courses right now. Please try again in a moment.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: AppColors.muted,
+                  color: dark ? const Color(0xffcad8ee) : AppColors.muted,
                   height: 1.5,
                   fontSize: 13,
                 ),
@@ -429,11 +431,8 @@ class _CourseCardState extends State<CourseCard>
                                     color: AppColors.blue.withOpacity(.12),
                                   ),
                                 ),
-                                child: const Icon(
-                                  Icons.person_rounded,
-                                  size: 17,
-                                  color: AppColors.navy,
-                                ),
+                                child: Icon(Icons.person_rounded, size: 17,
+                                  color: dark ? const Color(0xffcad8ee) : AppColors.navy),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -443,8 +442,8 @@ class _CourseCardState extends State<CourseCard>
                                       : course.teacherName,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppColors.navy,
+                                  style: TextStyle(
+                                    color: dark ? const Color(0xffcad8ee) : AppColors.navy,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 12,
                                   ),
@@ -458,7 +457,7 @@ class _CourseCardState extends State<CourseCard>
                               const Text(
                                 '4.7',
                                 style: TextStyle(
-                                  color: AppColors.navy,
+                                  color: dark ? const Color(0xffcad8ee) : AppColors.navy,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 12,
                                 ),
@@ -484,8 +483,8 @@ class _CourseCardState extends State<CourseCard>
                               course.shortDescription,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.muted,
+                              style: TextStyle(
+                                color: dark ? const Color(0xffcad8ee) : AppColors.muted,
                                 height: 1.35,
                                 fontSize: 11,
                               ),
@@ -507,8 +506,8 @@ class _CourseCardState extends State<CourseCard>
                                       : 'Lifetime learning',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppColors.muted,
+                                  style: TextStyle(
+                                    color: dark ? const Color(0xffcad8ee) : AppColors.muted,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -516,8 +515,8 @@ class _CourseCardState extends State<CourseCard>
                               ),
                               Text(
                                 '₹${course.price.toStringAsFixed(0)}',
-                                style: const TextStyle(
-                                  color: AppColors.navy,
+                                style: TextStyle(
+                                  color: dark ? const Color(0xffffd76a) : AppColors.navy,
                                   fontSize: 19,
                                   fontWeight: FontWeight.w900,
                                 ),
