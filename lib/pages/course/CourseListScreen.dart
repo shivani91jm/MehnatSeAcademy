@@ -454,7 +454,7 @@ class _CourseCardState extends State<CourseCard>
                                 size: 17,
                                 color: AppColors.secondary,
                               ),
-                              const Text(
+                              Text(
                                 '4.7',
                                 style: TextStyle(
                                   color: dark ? const Color(0xffcad8ee) : AppColors.navy,
