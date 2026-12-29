@@ -93,7 +93,7 @@ class _TestsPageState extends State<TestsPage> {
       const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Practice. Review. Improve.', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
         SizedBox(height: 5),
-        Text('Attempt a short timed-style practice set and keep track of your results.', style: TextStyle(color: Colors.white70, height: 1.45, fontSize: 13)),
+        Text('Attempt a short practice set and keep track of your results.', style: TextStyle(color: Colors.white70, height: 1.45, fontSize: 13)),
       ])),
     ]),
   );
