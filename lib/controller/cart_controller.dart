@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mehnatse_product/config/payment_config.dart';
 import 'package:mehnatse_product/config/demo_mode.dart';
+import 'package:mehnatse_product/controller/my_courses_controller.dart';
 import 'package:mehnatse_product/services/demo_session_store.dart';
 import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
