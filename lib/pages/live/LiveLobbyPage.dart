@@ -93,6 +93,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     if (Get.isRegistered<HomeController>()) Get.find<HomeController>().syncSelectedNav('/live');
     return CoursePageShell(
       title: 'Live Classes',
@@ -143,7 +144,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
                 ),
                 child: const Icon(
                   Icons.video_camera_front_rounded,
-                  color: Colors.white,
+                  color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white,
                   size: 48,
                 ),
               );
@@ -190,7 +191,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
                   const Text(
                     'Your teacher is ready. Enter the classroom to watch the lesson and participate in the session.',
                     textAlign: TextAlign.start,
-                    style: TextStyle(color: slate, height: 1.5, fontSize: 13),
+                    style: TextStyle(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffa8bcd8) : slate, height: 1.5, fontSize: 13),
                   ),
                 ],
               );
@@ -341,6 +342,7 @@ class _SectionHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       children: [
         const SizedBox(height: 6),
@@ -358,7 +360,7 @@ class _SectionHeading extends StatelessWidget {
           title,
           textAlign: TextAlign.center,
           style: const TextStyle(
-            color: Color(0xff092b70),
+            color: dark ? const Color(0xfff4f7ff) : Color(0xff092b70),
             fontSize: 23,
             fontWeight: FontWeight.w900,
           ),
@@ -367,8 +369,8 @@ class _SectionHeading extends StatelessWidget {
         Text(
           subtitle,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: Color(0xff496481),
+          style: TextStyle(
+            color: dark ? const Color(0xffa8bcd8) : const Color(0xff496481),
             fontSize: 13,
             height: 1.5,
           ),
@@ -385,6 +387,7 @@ class _GlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: BackdropFilter(
@@ -393,9 +396,9 @@ class _GlassPanel extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(.76),
+            color: (dark ? const Color(0xff102b4b) : Colors.white).withOpacity(.82),
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white.withOpacity(.95), width: 1.3),
+            border: Border.all(color: dark ? const Color(0x665e91c8) : Colors.white.withOpacity(.95), width: 1.3),
             boxShadow: [
               BoxShadow(
                 color: const Color(0xff086fe8).withOpacity(.08),
@@ -419,12 +422,13 @@ class _InfoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(.72),
+        color: (dark ? const Color(0xff173454) : Colors.white).withOpacity(.82),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xffc5e3ff)),
+        border: Border.all(color: dark ? const Color(0x665e91c8) : const Color(0xffc5e3ff)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -433,8 +437,8 @@ class _InfoTile extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             label,
-            style: const TextStyle(
-              color: Color(0xff092b70),
+            style: TextStyle(
+              color: dark ? const Color(0xfff4f7ff) : const Color(0xff092b70),
               fontSize: 12,
               fontWeight: FontWeight.w700,
             ),

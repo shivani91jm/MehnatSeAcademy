@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:mehnatse_product/pages/WebsiteFooter.dart';
 import 'package:mehnatse_product/pages/widget/AcademyHeader.dart';
+import 'package:mehnatse_product/pages/widget/AnimatedBlueBackground.dart';
 
 /// Shared public-page layout. The HomeView is the visual reference:
 /// home_bg, AcademyHeader, soft blue glass surfaces and the same footer.
@@ -33,24 +34,27 @@ class AcademyPageShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: surfaceTint,
+      backgroundColor: Colors.transparent,
       body: Stack(
         children: [
           Positioned.fill(
-            child: Image.asset(
-              'assets/images/home_bg.png',
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [surfaceTint, surfaceTintEnd],
+            child: isDark
+                ? const AnimatedBlueBackground()
+                : Image.asset(
+                    'assets/images/home_bg.png',
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [surfaceTint, surfaceTintEnd],
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            ),
           ),
           Positioned.fill(
             child: DecoratedBox(
@@ -59,9 +63,9 @@ class AcademyPageShell extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Colors.white.withOpacity(.10),
-                    surfaceTint.withOpacity(.34),
-                    surfaceTintEnd.withOpacity(.52),
+                    (isDark ? const Color(0xff06152d) : Colors.white).withOpacity(isDark ? .08 : .10),
+                    (isDark ? const Color(0xff06152d) : surfaceTint).withOpacity(isDark ? .22 : .34),
+                    (isDark ? const Color(0xff06152d) : surfaceTintEnd).withOpacity(isDark ? .32 : .52),
                   ],
                 ),
               ),
@@ -103,6 +107,7 @@ class AcademyPageShell extends StatelessWidget {
                                     subtitle: subtitle,
                                     quote: motivationalQuote,
                                     compact: mobile,
+                                    isDark: isDark,
                                   ),
                                   SizedBox(height: mobile ? 20 : 28),
                                 ],
@@ -120,13 +125,13 @@ class AcademyPageShell extends StatelessWidget {
                                             begin: Alignment.topLeft,
                                             end: Alignment.bottomRight,
                                             colors: [
-                                              Colors.white.withOpacity(.88),
-                                              surfaceTint.withOpacity(.82),
+                                              (isDark ? const Color(0xff102b4b) : Colors.white).withOpacity(.88),
+                                              (isDark ? const Color(0xff071a35) : surfaceTint).withOpacity(.82),
                                             ],
                                           ),
                                           borderRadius: BorderRadius.circular(28),
                                           border: Border.all(
-                                            color: Colors.white.withOpacity(.95),
+                                            color: (isDark ? const Color(0xff5e91c8) : Colors.white).withOpacity(.55),
                                             width: 1.5,
                                           ),
                                           boxShadow: [
@@ -167,12 +172,14 @@ class _PageHero extends StatelessWidget {
   final String subtitle;
   final String? quote;
   final bool compact;
+  final bool isDark;
 
   const _PageHero({
     required this.title,
     required this.subtitle,
     required this.quote,
     required this.compact,
+    required this.isDark,
   });
 
   @override
@@ -192,12 +199,12 @@ class _PageHero extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Colors.white.withOpacity(.90),
-                const Color(0xffe7f2ff).withOpacity(.84),
+                (isDark ? const Color(0xff102b4b) : Colors.white).withOpacity(.90),
+                (isDark ? const Color(0xff071a35) : const Color(0xffe7f2ff)).withOpacity(.84),
               ],
             ),
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: Colors.white.withOpacity(.96), width: 1.5),
+            border: Border.all(color: (isDark ? const Color(0xff5e91c8) : Colors.white).withOpacity(.65), width: 1.5),
             boxShadow: [
               BoxShadow(
                 color: const Color(0xff086fe8).withOpacity(.12),
@@ -213,12 +220,12 @@ class _PageHero extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: const Color(0xff086fe8).withOpacity(.09),
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: const Color(0xffc5e3ff)),
+                  border: Border.all(color: isDark ? const Color(0xff5e91c8) : const Color(0xffc5e3ff)),
                 ),
                 child: const Text(
                   'MEHNAT SE ACADEMY',
                   style: TextStyle(
-                    color: Color(0xff086fe8),
+                    color: isDark ? const Color(0xffb9c5ff) : const Color(0xff086fe8),
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 1.4,
@@ -230,7 +237,7 @@ class _PageHero extends StatelessWidget {
                 title,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: const Color(0xff092b70),
+                  color: isDark ? const Color(0xfff4f7ff) : const Color(0xff092b70),
                   fontSize: compact ? 27 : 38,
                   height: 1.12,
                   fontWeight: FontWeight.w900,
@@ -244,7 +251,7 @@ class _PageHero extends StatelessWidget {
                   subtitle,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: const Color(0xff496481),
+                    color: isDark ? const Color(0xffcad8ee) : const Color(0xff496481),
                     fontSize: compact ? 13 : 15,
                     height: 1.55,
                     fontWeight: FontWeight.w500,
@@ -256,15 +263,15 @@ class _PageHero extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(.70),
+                    color: (isDark ? const Color(0xff1a3556) : Colors.white).withOpacity(.70),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xffc5e3ff)),
+                    border: Border.all(color: isDark ? const Color(0xff5e91c8) : const Color(0xffc5e3ff)),
                   ),
                   child: Text(
                     quote!,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: Color(0xff092b70),
+                      color: isDark ? const Color(0xfff4f7ff) : const Color(0xff092b70),
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       fontStyle: FontStyle.italic,

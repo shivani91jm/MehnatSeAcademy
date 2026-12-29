@@ -82,7 +82,7 @@ class _CoursePageState extends State<CoursePage> {
                       ),
                       child: const Icon(
                         Icons.auto_stories_rounded,
-                        color: Colors.white,
+                        color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white,
                         size: 22,
                       ),
                     ),
@@ -166,7 +166,7 @@ class _EmptyCourses extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 440),
           padding: const EdgeInsets.all(30),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(.82),
+            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white).withOpacity(.86),
             borderRadius: BorderRadius.circular(26),
             border: Border.all(color: AppColors.borderBlue),
             boxShadow: [
@@ -383,7 +383,7 @@ class _CourseCardState extends State<CourseCard>
                                 height: 38,
                                 width: 38,
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(.92),
+                                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white).withOpacity(.92),
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: Colors.white.withOpacity(.8),

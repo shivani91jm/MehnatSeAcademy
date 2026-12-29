@@ -525,10 +525,11 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: const Color(0xfff5f6f8),
+      backgroundColor: dark ? const Color(0xff06152d) : const Color(0xfff5f6f8),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: dark ? const Color(0xff102b4b) : Colors.white,
         elevation: 1,
         title: Text(
           widget.title,

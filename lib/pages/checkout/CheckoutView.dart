@@ -14,15 +14,16 @@ class CheckoutView extends GetView<CartController> {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: const Color(0xfff3f8ff),
+      backgroundColor: dark ? const Color(0xff06152d) : const Color(0xfff3f8ff),
       appBar: AppBar(
-        backgroundColor: Colors.white.withOpacity(.96),
-        foregroundColor: navy,
+        backgroundColor: dark ? const Color(0xcc071a35) : Colors.white.withOpacity(.96),
+        foregroundColor: dark ? const Color(0xfff4f7ff) : navy,
         elevation: 0,
         title: const Text(
           'Checkout',
-          style: TextStyle(fontWeight: FontWeight.w900, color: navy),
+          style: TextStyle(fontWeight: FontWeight.w900, color: dark ? const Color(0xfff4f7ff) : navy),
         ),
         actions: [
           Obx(() => Padding(
@@ -31,7 +32,7 @@ class CheckoutView extends GetView<CartController> {
                   child: Text(
                     '${controller.itemCount} ${controller.itemCount == 1 ? 'course' : 'courses'}',
                     style: const TextStyle(
-                      color: slate,
+                      color: dark ? const Color(0xffcad8ee) : slate,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -47,7 +48,7 @@ class CheckoutView extends GetView<CartController> {
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xfff8fbff), Color(0xffeaf3ff)],
+                  colors: dark ? [Color(0xff071a35), Color(0xff102b4b)] : [Color(0xfff8fbff), Color(0xffeaf3ff)],
                 ),
               ),
             ),

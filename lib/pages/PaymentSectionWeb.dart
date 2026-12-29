@@ -213,6 +213,7 @@ class _PaymentSectionState extends State<PaymentSection> {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final price = widget.product.price;
     return Container(
       width: double.infinity,
@@ -235,11 +236,11 @@ class _PaymentSectionState extends State<PaymentSection> {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Colors.white.withOpacity(.94),
-                const Color(0xffe7f2ff).withOpacity(.88),
+                (dark ? const Color(0xff173454) : Colors.white).withOpacity(.94),
+                (dark ? const Color(0xff102b4b) : const Color(0xffe7f2ff)).withOpacity(.88),
               ],
             ),
-            border: Border.all(color: const Color(0xffc5e3ff), width: 1.4),
+            border: Border.all(color: dark ? const Color(0x665e91c8) : const Color(0xffc5e3ff), width: 1.4),
             borderRadius: BorderRadius.circular(26),
           ),
           child: Column(
@@ -248,7 +249,7 @@ class _PaymentSectionState extends State<PaymentSection> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 decoration: BoxDecoration(
-                  color: const Color(0xffe0efff),
+                  color: dark ? const Color(0xff29496c) : const Color(0xffe0efff),
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: const Row(
@@ -272,7 +273,7 @@ class _PaymentSectionState extends State<PaymentSection> {
               const Text(
                 'Payment summary',
                 style: TextStyle(
-                  color: Color(0xff092b70),
+                  color: dark ? Color(0xfff4f7ff) : Color(0xff092b70),
                   fontSize: 21,
                   fontWeight: FontWeight.w900,
                 ),
@@ -280,7 +281,7 @@ class _PaymentSectionState extends State<PaymentSection> {
               const SizedBox(height: 5),
               const Text(
                 'Review your order before continuing.',
-                style: TextStyle(color: Color(0xff496481), fontSize: 12),
+                style: TextStyle(color: dark ? Color(0xffa8bcd8) : Color(0xff496481), fontSize: 12),
               ),
               const SizedBox(height: 20),
               _summaryRow('Course price', '₹${price.toStringAsFixed(2)}'),
@@ -298,9 +299,9 @@ class _PaymentSectionState extends State<PaymentSection> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(.72),
+                  color: (dark ? const Color(0xff102b4b) : Colors.white).withOpacity(.82),
                   borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: const Color(0xffd5e8fb)),
+                  border: Border.all(color: dark ? const Color(0x665e91c8) : const Color(0xffd5e8fb)),
                 ),
                 child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -419,7 +420,7 @@ class _PaymentSectionState extends State<PaymentSection> {
           Text(
             value,
             style: TextStyle(
-              color: const Color(0xff092b70),
+              color: Theme.of(context).brightness == Brightness.dark ? const Color(0xfff4f7ff) : const Color(0xff092b70),
               fontSize: strong ? 19 : 13,
               fontWeight: strong ? FontWeight.w900 : FontWeight.w700,
             ),
