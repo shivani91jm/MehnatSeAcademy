@@ -222,7 +222,7 @@ class _PageHero extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(color: isDark ? const Color(0xff5e91c8) : const Color(0xffc5e3ff)),
                 ),
-                child: const Text(
+                child: Text(
                   'MEHNAT SE ACADEMY',
                   style: TextStyle(
                     color: isDark ? const Color(0xffb9c5ff) : const Color(0xff086fe8),
@@ -270,7 +270,7 @@ class _PageHero extends StatelessWidget {
                   child: Text(
                     quote!,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: isDark ? const Color(0xfff4f7ff) : const Color(0xff092b70),
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
