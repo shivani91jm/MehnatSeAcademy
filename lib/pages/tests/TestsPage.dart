@@ -195,7 +195,15 @@ class _TestsPageState extends State<TestsPage> {
   ]));
 
   Widget _tag(String text) => Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: const Color(0xfffff7db), borderRadius: BorderRadius.circular(30)), child: Text(text, style: const TextStyle(color: Color(0xff946200), fontSize: 10, fontWeight: FontWeight.w900)));
-  Widget _panel(Widget child) => Container(width: double.infinity, padding: const EdgeInsets.all(22), decoration: BoxDecoration(color: Colors.white.withOpacity(.92), borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xffdbeafe)), boxShadow: [BoxShadow(color: const Color(0xff3155d9).withOpacity(.06), blurRadius: 22, offset: const Offset(0, 8))]), child: child);
+  Widget _panel(Widget child) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(width: double.infinity, padding: const EdgeInsets.all(22), decoration: BoxDecoration(
+      color: (dark ? const Color(0xcc102b4b) : Colors.white).withOpacity(.94),
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: dark ? const Color(0x665e91c8) : const Color(0xffdbeafe)),
+      boxShadow: [BoxShadow(color: const Color(0xff3155d9).withOpacity(.06), blurRadius: 22, offset: const Offset(0, 8))],
+    ), child: child);
+  }
   ButtonStyle get _primaryStyle => ElevatedButton.styleFrom(backgroundColor: const Color(0xff3155d9), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)));
 }
 
