@@ -93,7 +93,6 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     if (Get.isRegistered<HomeController>()) Get.find<HomeController>().syncSelectedNav('/live');
     return CoursePageShell(
       title: 'Live Classes',
