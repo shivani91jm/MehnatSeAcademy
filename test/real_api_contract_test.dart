@@ -5,25 +5,25 @@ import 'package:mehnatse_product/models/course/MyCourse.dart';
 
 void main() {
   group('HTTPS API configuration', () {
-    test('uses one fixed HTTPS API root', () {
-      expect(ApiConfig.baseUrl, 'https://mehnatseapi.runasp.net/api');
+    test('uses the fixed PHP API root', () {
+      expect(ApiConfig.baseUrl, 'https://mehnatseapi.wuaze.com/api');
       expect(ApiConfig.baseUrl, startsWith('https://'));
       expect(ApiConfig.baseUrl, isNot(contains('http://')));
     });
 
-    test('resolves relative resources against the HTTPS API root', () {
+    test('resolves relative resources against the PHP API root', () {
       expect(
         ApiConfig.resolveResourceUrl('/uploads/course.png'),
-        'https://mehnatseapi.runasp.net/api/uploads/course.png',
+        'https://mehnatseapi.wuaze.com/api/uploads/course.png',
       );
     });
 
     test('upgrades legacy HTTP resource URLs to HTTPS', () {
       expect(
         ApiConfig.resolveResourceUrl(
-          'http://mehnatseapi.runasp.net/api/uploads/course.png',
+          'http://mehnatseapi.wuaze.com/api/uploads/course.png',
         ),
-        'https://mehnatseapi.runasp.net/api/uploads/course.png',
+        'https://mehnatseapi.wuaze.com/api/uploads/course.png',
       );
     });
 
