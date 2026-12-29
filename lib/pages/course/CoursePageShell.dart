@@ -22,7 +22,7 @@ class CoursePageShell extends StatelessWidget {
     final subtitle = switch (title) {
       'Courses' => 'Explore structured learning paths designed to help you learn, practice and achieve.',
       'Live Classes' => 'Join expert-led sessions and learn with your academy in real time.',
-      'Mock Tests & Practice Quizzes' => 'Practice regularly, build confidence and track your preparation.',
+      'Mock Tests & Practice' || 'Mock Tests & Practice Quizzes' => 'Practice regularly, build confidence and track your preparation.',
       _ => 'Learn, practice and move closer to your goals with Mehnat Se Academy.',
     };
 
