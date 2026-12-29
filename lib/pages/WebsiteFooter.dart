@@ -10,19 +10,20 @@ class WebsiteFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final width = MediaQuery.sizeOf(context).width;
     final mobile = width < 650;
     final horizontal = width < 650 ? 16.0 : width < 1050 ? 24.0 : 48.0;
 
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xfff4f9ff), Color(0xffe7f2ff)],
+          colors: dark ? const [Color(0xff071a35), Color(0xff102b4b)] : const [Color(0xfff4f9ff), Color(0xffe7f2ff)],
         ),
-        border: Border(top: BorderSide(color: Color(0xffc5e3ff), width: 1.2)),
+        border: Border(top: BorderSide(color: dark ? const Color(0x665e91c8) : const Color(0xffc5e3ff), width: 1.2)),
       ),
       child: Column(
         children: [
@@ -74,6 +75,7 @@ class _SocialLinks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Wrap(
       alignment: WrapAlignment.center,
       spacing: 12,
@@ -84,8 +86,8 @@ class _SocialLinks extends StatelessWidget {
           icon: const Icon(Icons.camera_alt_outlined),
           label: const Text('Instagram'),
           style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xff092b70),
-            side: const BorderSide(color: Color(0xffc5e3ff)),
+            foregroundColor: dark ? const Color(0xfff4f7ff) : const Color(0xff092b70),
+            side: BorderSide(color: dark ? const Color(0x665e91c8) : const Color(0xffc5e3ff)),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
