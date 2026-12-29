@@ -46,7 +46,7 @@ class WebsiteFooter extends StatelessWidget {
                     : const Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(flex: 4, child: AboutSection()),
+                          Expanded(flex: 4, child: _FooterBrand()),
                           SizedBox(width: 32),
                           Expanded(flex: 3, child: CoursesFooterSection()),
                           SizedBox(width: 32),
@@ -96,8 +96,8 @@ class _SocialLinks extends StatelessWidget {
           icon: const Icon(Icons.facebook_rounded),
           label: const Text('Facebook'),
           style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xff092b70),
-            side: const BorderSide(color: Color(0xffc5e3ff)),
+            foregroundColor: dark ? const Color(0xfff4f7ff) : const Color(0xff092b70),
+            side: BorderSide(color: dark ? const Color(0x665e91c8) : const Color(0xffc5e3ff)),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
