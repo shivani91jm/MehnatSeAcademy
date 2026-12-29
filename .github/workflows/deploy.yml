@@ -1,4 +1,4 @@
-name: Deploy Mehnat Se Academy to GitHub Pages
+name: Deploy Mehnat Se Academy demo to GitHub Pages
 
 on:
   pull_request:
@@ -34,28 +34,20 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Validate Razorpay sandbox configuration
-        env:
-          RAZORPAY_TEST_KEY_ID: ${{ secrets.RAZORPAY_TEST_KEY_ID }}
-        run: |
-          test -n "$RAZORPAY_TEST_KEY_ID" || (echo "::error::Configure the RAZORPAY_TEST_KEY_ID repository secret." && exit 1)
-          case "$RAZORPAY_TEST_KEY_ID" in rzp_test_*) ;; *) echo "::error::RAZORPAY_TEST_KEY_ID must be a Razorpay sandbox key (rzp_test_...)."; exit 1 ;; esac
-
       - name: Analyze Flutter project
         run: flutter analyze --no-pub --no-fatal-infos
 
       - name: Run Flutter tests
         run: flutter test --no-pub
 
-      - name: Build Flutter web app (fixed HTTPS API + Razorpay sandbox)
-        env:
-          RAZORPAY_TEST_KEY_ID: ${{ secrets.RAZORPAY_TEST_KEY_ID }}
+      # This public Pages deployment is the local-data demo environment.
+      # No API or Razorpay payment is required to test the main student journey.
+      - name: Build Flutter web app (local demo mode)
         run: |
           flutter build web --release --base-href "/" \
-            --dart-define=DEMO_MODE=false \
-            --dart-define=APP_ENV=prod \
-            --dart-define=ENABLE_RAZORPAY=true \
-            --dart-define=RAZORPAY_KEY_ID="$RAZORPAY_TEST_KEY_ID"
+            --dart-define=DEMO_MODE=true \
+            --dart-define=APP_ENV=demo \
+            --dart-define=ENABLE_RAZORPAY=false
 
       - name: Preserve custom domain and SPA fallback
         run: |
