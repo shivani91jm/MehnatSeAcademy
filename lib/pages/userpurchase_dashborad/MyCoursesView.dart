@@ -77,7 +77,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Your learning space',
                   style: TextStyle(
                     color: _headingColor(context),
@@ -202,7 +202,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
               children: [
                 AspectRatio(
                   aspectRatio: 2.15,
-                  child: _courseImage(course.image),
+                  child: _courseImage(context, course.image),
                 ),
                 Positioned(
                   top: 12,
@@ -225,7 +225,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
                       course.title ?? 'Course',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _headingColor(context),
                         fontSize: 16,
                         height: 1.25,
@@ -375,19 +375,19 @@ class MyCoursesView extends GetView<MyCoursesController> {
         ],
       );
 
-  Widget _courseImage(String? image) {
+  Widget _courseImage(BuildContext context, String? image) {
     final source = (image ?? '').trim();
-    if (source.isEmpty) return _imageFallback();
+    if (source.isEmpty) return _imageFallback(context);
     final url = ApiConfig.resolveResourceUrl(source);
-    if (url.isEmpty) return _imageFallback();
+    if (url.isEmpty) return _imageFallback(context);
     return Image.network(
       url,
       fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => _imageFallback(),
+      errorBuilder: (_, __, ___) => _imageFallback(context),
     );
   }
 
-  Widget _imageFallback() => Container(
+  Widget _imageFallback(BuildContext context) => Container(
         color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff29496c) : const Color(0xffeaf3ff),
         alignment: Alignment.center,
         child: const Icon(Icons.menu_book_rounded, size: 42, color: _blue),
