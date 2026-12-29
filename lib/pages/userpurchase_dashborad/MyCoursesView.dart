@@ -45,7 +45,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
                   }
                   if (controller.errorMessage.value.isNotEmpty &&
                       controller.enrolledCourses.isEmpty) {
-                    return _errorState();
+                    return _errorState(context);
                   }
                   if (controller.enrolledCourses.isEmpty) {
                     return _emptyState(context);
@@ -146,7 +146,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
         ),
         const SizedBox(height: 22),
         if (courses.isEmpty)
-          _noMatches()
+          _noMatches(context)
         else
           GridView.builder(
             shrinkWrap: true,
@@ -158,13 +158,13 @@ class MyCoursesView extends GetView<MyCoursesController> {
               mainAxisSpacing: 18,
               mainAxisExtent: 408,
             ),
-            itemBuilder: (context, index) => _courseCard(courses[index]),
+            itemBuilder: (context, index) => _courseCard(context, courses[index]),
           ),
       ],
     );
   }
 
-  Widget _courseCard(PurchaseCourses course) {
+  Widget _courseCard(BuildContext context, PurchaseCourses course) {
     final progress = MyCoursesController.progressOf(course);
     final isCompleted = progress >= 100;
     final isExpired = course.expired == true;
@@ -206,6 +206,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
                   top: 12,
                   left: 12,
                   child: _statusPill(
+                    context,
                     'PURCHASED',
                     const Color(0xff087443),
                   ),
@@ -390,7 +391,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
         child: const Icon(Icons.menu_book_rounded, size: 42, color: _blue),
       );
 
-  Widget _statusPill(String text, Color color) => Container(
+  Widget _statusPill(BuildContext context, String text, Color color) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white).withOpacity(.94),
@@ -460,6 +461,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
   }
 
   Widget _signInState(BuildContext context) => _statePanel(
+        context,
         icon: Icons.lock_person_outlined,
         title: 'Sign in to view your courses',
         message: 'Your purchased and enrolled courses will appear here after you sign in.',
@@ -468,6 +470,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
       );
 
   Widget _emptyState(BuildContext context) => _statePanel(
+        context,
         icon: Icons.menu_book_outlined,
         title: "You haven't purchased any courses yet",
         message: 'Explore the course library and choose a learning path to get started.',
@@ -475,7 +478,8 @@ class MyCoursesView extends GetView<MyCoursesController> {
         onPressed: () => Get.toNamed(AppRoutes.courses),
       );
 
-  Widget _errorState() => _statePanel(
+  Widget _errorState(BuildContext context) => _statePanel(
+        context,
         icon: Icons.cloud_off_outlined,
         title: 'Could not load your courses',
         message: controller.errorMessage.value,
@@ -483,7 +487,8 @@ class MyCoursesView extends GetView<MyCoursesController> {
         onPressed: controller.refreshCourses,
       );
 
-  Widget _noMatches() => _statePanel(
+  Widget _noMatches(BuildContext context) => _statePanel(
+        context,
         icon: Icons.search_off_rounded,
         title: 'No matching courses',
         message: 'Try another search term or choose a different status filter.',
@@ -494,7 +499,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
         },
       );
 
-  Widget _statePanel({
+  Widget _statePanel(BuildContext context, {
     required IconData icon,
     required String title,
     required String message,
