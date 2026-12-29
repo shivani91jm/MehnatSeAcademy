@@ -61,40 +61,6 @@ class ApiClient {
     }
   }
 
-  /// Sends a URL-encoded form POST. This is CORS-safelisted in browsers
-  /// and matches the legacy PHP-style authentication endpoints.
-  static Future<ApiResponse<T>> postForm<T>(
-    String endpoint, {
-    required Map<String, String> body,
-    required T Function(Map<String, dynamic> json) fromJson,
-  }) async {
-    try {
-      final response = await http
-          .post(
-            Uri.parse('${ApiConfig.baseUrl}$endpoint'),
-            headers: const {
-              'Accept': 'application/json',
-              'Content-Type': 'application/x-www-form-urlencoded',
-            },
-            body: body,
-          )
-          .timeout(requestTimeout);
-      return _handleResponse(response, fromJson);
-    } on TimeoutException {
-      return const ApiResponse(
-        statusCode: 408,
-        success: false,
-        message: 'The server took too long to respond. Please try again.',
-      );
-    } catch (error) {
-      return ApiResponse(
-        statusCode: 0,
-        success: false,
-        message: 'Network request failed: $error',
-      );
-    }
-  }
-
   static Future<ApiResponse<T>> get<T>(
     String endpoint, {
     Map<String, String>? queryParameters,
