@@ -180,7 +180,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(.92),
+        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white).withOpacity(.92),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: const Color(0xffdceaff)),
         boxShadow: [
