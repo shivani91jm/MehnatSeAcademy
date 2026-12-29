@@ -310,7 +310,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: Colors.white,
+        color: _surface,
         shape: const CircleBorder(),
         child: InkWell(
           onTap: onTap,
@@ -363,6 +363,8 @@ class _AcademyHeaderState extends State<AcademyHeader> {
         tooltip: 'Student profile',
         padding: EdgeInsets.zero,
         onSelected: _onProfileAction,
+        color: _isDark ? const Color(0xff102b4b) : Colors.white,
+        textStyle: TextStyle(color: _primaryText),
         itemBuilder: (_) => const [
           PopupMenuItem(value: 'profile', child: Text('My Profile')),
           PopupMenuItem(value: 'settings', child: Text('Profile Settings')),
@@ -393,7 +395,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                   ),
                 ),
               ),
-              const Icon(Icons.keyboard_arrow_down_rounded, color: navy, size: 18),
+              Icon(Icons.keyboard_arrow_down_rounded, color: _secondaryText, size: 18),
             ],
           ],
         ),
@@ -499,10 +501,10 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                 ])
                   Obx(() => ListTile(
                         minLeadingWidth: 28,
-                        leading: const Icon(Icons.school_outlined, color: blue),
+                        leading: Icon(Icons.school_outlined, color: _secondaryText),
                         title: Text(item),
                         trailing: controller.selectedNav.value == item
-                            ? const Icon(Icons.check_circle, color: blue)
+                            ? Icon(Icons.check_circle, color: _secondaryText)
                             : null,
                         onTap: () {
                           Get.back();
@@ -511,7 +513,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                       )),
                 ListTile(
                   minLeadingWidth: 28,
-                  leading: const Icon(Icons.shopping_cart_outlined, color: blue),
+                  leading: Icon(Icons.shopping_cart_outlined, color: _secondaryText),
                   title: Obx(() => Text('Cart (${Get.find<CartController>().itemCount})')),
                   onTap: () {
                     Get.back();
@@ -521,7 +523,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                 Obx(() => authController.isLoggedIn.value
                     ? ListTile(
                         minLeadingWidth: 28,
-                        leading: const Icon(Icons.menu_book_outlined, color: blue),
+                        leading: Icon(Icons.menu_book_outlined, color: _secondaryText),
                         title: const Text('My Courses'),
                         onTap: () {
                           Get.back();
@@ -535,9 +537,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                         authController.isLoggedIn.value
                             ? Icons.logout
                             : Icons.login,
-                        color: authController.isLoggedIn.value
-                            ? Colors.redAccent
-                            : blue,
+                        color: authController.isLoggedIn.value ? Colors.redAccent : _secondaryText,
                       ),
                       title: Text(authController.isLoggedIn.value
                           ? 'Logout'
@@ -629,29 +629,14 @@ class _AcademyHeaderState extends State<AcademyHeader> {
             color: _isDark ? const Color(0xff102b4b) : Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
-          child: const Column(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Notifications',
-                style: TextStyle(
-                  color: navy,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              SizedBox(height: 12),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.notifications_active_outlined, color: blue),
-                title: Text('Mathematics class starts at 5 PM'),
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.quiz_outlined, color: blue),
-                title: Text('New General Studies quiz published'),
-              ),
+              Text('Notifications', style: TextStyle(color: _primaryText, fontSize: 20, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 12),
+              ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.notifications_active_outlined, color: _secondaryText), title: Text('Mathematics class starts at 5 PM', style: TextStyle(color: _primaryText))),
+              ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.quiz_outlined, color: _secondaryText), title: Text('New General Studies quiz published', style: TextStyle(color: _primaryText))),
             ],
           ),
         ),
