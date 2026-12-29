@@ -639,14 +639,17 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
         _buildLectureInfo(),
 
+        if (widget.hasNextVideo && widget.onNextVideo != null) ...[
+          const SizedBox(height: 12),
+          _buildNextVideoBar(),
+        ],
+
         if (_videoCompleted) ...[
           const SizedBox(height: 12),
           _buildCompletionAction(),
         ],
 
         const SizedBox(height: 12),
-
-        // _buildNavigation(),
       ],
     );
   }
@@ -1174,31 +1177,92 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
   }
 
   Widget _buildLectureInfo() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        color: dark ? const Color(0xff102b4b) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: dark ? const Color(0xff42658b) : const Color(0xffdbeafe),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             widget.title,
-            style: const TextStyle(
+            style: TextStyle(
+              color: dark ? const Color(0xfff4f7ff) : const Color(0xff172554),
               fontSize: 19,
               fontWeight: FontWeight.bold,
             ),
           ),
-
           const SizedBox(height: 6),
-
           Text(
             "Lecture ${widget.lectureId}",
             style: TextStyle(
-              color: Colors.grey.shade600,
+              color: dark ? const Color(0xffcad8ee) : const Color(0xff64748b),
               fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNextVideoBar() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xff172f55) : const Color(0xffeef4ff),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: dark ? const Color(0xff5476a2) : const Color(0xffc7d9ff),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.play_circle_outline_rounded,
+            color: dark ? const Color(0xffffd76a) : const Color(0xff3155d9),
+            size: 28,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Continue learning',
+                  style: TextStyle(
+                    color: dark ? const Color(0xfff4f7ff) : const Color(0xff172554),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Move to the next lesson in this course',
+                  style: TextStyle(
+                    color: dark ? const Color(0xffcad8ee) : const Color(0xff526783),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton.icon(
+            onPressed: widget.onNextVideo,
+            icon: const Icon(Icons.skip_next_rounded),
+            label: const Text('Next video'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xff3155d9),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             ),
           ),
         ],
@@ -1212,13 +1276,16 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 // ============================================================
 
   Widget _buildChat() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final panel = dark ? const Color(0xff102b4b) : Colors.white;
+    final border = dark ? const Color(0xff42658b) : const Color(0xffe2e8f0);
+    final primaryText = dark ? const Color(0xfff4f7ff) : const Color(0xff172554);
+    final secondaryText = dark ? const Color(0xffcad8ee) : const Color(0xff64748b);
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: panel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.grey.shade200,
-        ),
+        border: Border.all(color: border),
       ),
       child: Column(
         children: [
@@ -1231,7 +1298,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
             decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(
-                  color: Colors.grey.shade200,
+                  color: border,
                 ),
               ),
             ),
@@ -1241,18 +1308,19 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: const Color(0xffeef2ff),
+                    color: dark ? const Color(0xff29496c) : const Color(0xffeef2ff),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.chat_bubble_outline,
                     size: 20,
+                    color: dark ? const Color(0xffdce8ff) : const Color(0xff3155d9),
                   ),
                 ),
 
                 const SizedBox(width: 10),
 
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment:
                     CrossAxisAlignment.start,
@@ -1262,6 +1330,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
+                          color: primaryText,
                         ),
                       ),
                       SizedBox(height: 2),
@@ -1269,7 +1338,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
                         "Ask your doubt",
                         style: TextStyle(
                           fontSize: 11,
-                          color: Colors.grey,
+                          color: secondaryText,
                         ),
                       ),
                     ],
@@ -1278,9 +1347,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
                 Text(
                   "${messages.length}",
-                  style: TextStyle(
-                    color: Colors.grey.shade600,
-                  ),
+                  style: TextStyle(color: secondaryText),
                 ),
               ],
             ),
@@ -1289,10 +1356,8 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 // MESSAGES
           Expanded(
             child: messages.isEmpty
-                ? const Center(
-              child: Text(
-                "No messages yet",
-              ),
+                ? Center(
+              child: Text("No messages yet", style: TextStyle(color: secondaryText)),
             )
                 : ListView.builder(
               controller: chatScrollController,
@@ -1326,11 +1391,13 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
                     onSubmitted: (_) {
                       _sendMessage();
                     },
+                    style: TextStyle(color: primaryText),
                     decoration: InputDecoration(
                       hintText: "Type message...",
                       filled: true,
-                      fillColor:
-                      const Color(0xfff5f6f8),
+                      fillColor: dark ? const Color(0xff1a3556) : const Color(0xfff5f6f8),
+                      hintStyle: TextStyle(color: secondaryText),
+                      prefixIconColor: secondaryText,
                       border: OutlineInputBorder(
                         borderRadius:
                         BorderRadius.circular(22),
@@ -1373,6 +1440,8 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 // ============================================================
 
   Widget _buildChatMessage(ChatMessage message) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = dark ? const Color(0xff172554) : const Color(0xff172554);
     return Align(
       alignment: message.isMe
           ? Alignment.centerRight
@@ -1389,9 +1458,9 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
           vertical: 9,
         ),
         decoration: BoxDecoration(
-          color: message.isMe
-              ? const Color(0xffe8f0fe)
-              : const Color(0xfff1f3f4),
+          color: dark
+              ? (message.isMe ? const Color(0xffc9dcff) : const Color(0xffdce8f5))
+              : (message.isMe ? const Color(0xffe8f0fe) : const Color(0xfff1f3f4)),
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(12),
             topRight: const Radius.circular(12),
@@ -1414,6 +1483,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
               style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
+                color: textColor,
               ),
             ),
             const SizedBox(height: 3),
@@ -1421,6 +1491,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
               message.message,
               style: const TextStyle(
                 fontSize: 14,
+                color: textColor,
               ),
             ),
           ],
