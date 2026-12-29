@@ -144,7 +144,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
                 ),
                 child: const Icon(
                   Icons.video_camera_front_rounded,
-                  color: dark ? const Color(0xff173454) : Colors.white,
+                  color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white,
                   size: 48,
                 ),
               );
@@ -191,7 +191,7 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
                   const Text(
                     'Your teacher is ready. Enter the classroom to watch the lesson and participate in the session.',
                     textAlign: TextAlign.start,
-                    style: TextStyle(color: dark ? const Color(0xffa8bcd8) : slate, height: 1.5, fontSize: 13),
+                    style: TextStyle(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffa8bcd8) : slate, height: 1.5, fontSize: 13),
                   ),
                 ],
               );
