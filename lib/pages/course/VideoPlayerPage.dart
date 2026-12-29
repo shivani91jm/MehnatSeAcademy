@@ -13,6 +13,8 @@ class StudentCourseVideoPage extends StatefulWidget {
   final String liveUrl;
   final String archiveUrl;
   final bool isLive;
+  final bool hasNextVideo;
+  final VoidCallback? onNextVideo;
 
   const StudentCourseVideoPage({
     super.key,
@@ -22,6 +24,8 @@ class StudentCourseVideoPage extends StatefulWidget {
     required this.liveUrl,
     required this.archiveUrl,
     required this.isLive,
+    this.hasNextVideo = false,
+    this.onNextVideo,
   });
 
   @override
@@ -45,12 +49,16 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
   StreamSubscription<Duration>? _positionSubscription;
   StreamSubscription<Duration>? _durationSubscription;
   StreamSubscription<bool>? _playingSubscription;
+  StreamSubscription<bool>? _completedSubscription;
 
   Duration position = Duration.zero;
   Duration duration = Duration.zero;
 
   bool isPlaying = false;
   bool isMuted = false;
+  bool _videoCompleted = false;
+  double volume = 100;
+  BoxFit _videoFit = BoxFit.contain;
 
   double playbackSpeed = 1.0;
   int _lastSavedDemoSecond = -10;
@@ -149,6 +157,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
       setState(() {
         isPlaying = true;
         isSwitchingStream = false;
+        _videoCompleted = false;
       });
 
       _startControlsTimer();
@@ -241,6 +250,16 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
             isPlaying = value;
           });
         });
+
+    _completedSubscription = player.stream.completed.listen((completed) async {
+      if (!mounted) return;
+      setState(() => _videoCompleted = completed);
+      if (completed && DemoMode.enabled) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt('mehnatse_demo_progress_${widget.lectureId}', duration.inSeconds);
+        _lastSavedDemoSecond = duration.inSeconds;
+      }
+    });
   }
 
 // ============================================================
@@ -360,12 +379,14 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
       setState(() {
         isMuted = false;
+        volume = 100;
       });
     } else {
       await player.setVolume(0);
 
       setState(() {
         isMuted = true;
+        volume = 0;
       });
     }
   }
@@ -379,6 +400,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
     if (mounted) {
       setState(() {
+        volume = value;
         isMuted = value == 0;
       });
     }
@@ -483,21 +505,8 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 // ============================================================
 
   Future<void> _changeQuality(String quality) async {
-    setState(() {
-      selectedQuality = quality;
-    });
-
-/*
-      IMPORTANT:
-
-      master.m3u8 me multiple variants hone chahiye.
-
-      Actual HLS quality switching ko hum next step me
-      master playlist ke variants ke according connect karenge.
-
-      Filhaal menu UI ready hai.
-    */
-
+    if (quality != 'Auto') return;
+    setState(() => selectedQuality = 'Auto');
     _showControlsTemporarily();
   }
 
@@ -510,6 +519,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
     _positionSubscription?.cancel();
     _durationSubscription?.cancel();
     _playingSubscription?.cancel();
+    _completedSubscription?.cancel();
 
     chatController.dispose();
     chatScrollController.dispose();
@@ -629,6 +639,11 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
         _buildLectureInfo(),
 
+        if (_videoCompleted) ...[
+          const SizedBox(height: 12),
+          _buildCompletionAction(),
+        ],
+
         const SizedBox(height: 12),
 
         // _buildNavigation(),
@@ -657,7 +672,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
               children: [
                 Video(
                   controller: videoController,
-                  fit: BoxFit.contain,
+                  fit: _videoFit,
                   controls: NoVideoControls,
                 ),
 
@@ -726,7 +741,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
                     borderRadius: BorderRadius.circular(5),
                   ),
                   child: const Text(
-                    "RECORDED",
+                    isLiveMode ? "LIVE" : "RECORDED",
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 10,
@@ -875,7 +890,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
                           ),
                         ),
                         child: Slider(
-                          value: isMuted ? 0 : 100,
+                          value: volume,
                           min: 0,
                           max: 100,
                           onChanged: _setVolume,
@@ -886,6 +901,10 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
                     const Spacer(),
 
                     _qualityMenu(),
+
+                    const SizedBox(width: 5),
+
+                    _fitMenu(),
 
                     const SizedBox(width: 5),
 
@@ -981,23 +1000,11 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
         return const [
           PopupMenuItem(
             value: "Auto",
-            child: Text("Auto"),
+            child: Text("Auto (adaptive source quality)"),
           ),
-          PopupMenuItem(
-            value: "360p",
-            child: Text("360p"),
-          ),
-          PopupMenuItem(
-            value: "480p",
-            child: Text("480p"),
-          ),
-          PopupMenuItem(
-            value: "720p",
-            child: Text("720p HD"),
-          ),
-          PopupMenuItem(
-            value: "1080p",
-            child: Text("1080p Full HD"),
+          PopupMenuItem<String>(
+            enabled: false,
+            child: Text("Manual quality requires a multi-rendition HLS stream"),
           ),
         ];
       },
@@ -1033,6 +1040,27 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
 
 
+
+  Widget _fitMenu() {
+    return PopupMenuButton<BoxFit>(
+      tooltip: 'Video display mode',
+      color: Colors.white,
+      onSelected: (fit) {
+        setState(() => _videoFit = fit);
+        _showControlsTemporarily();
+      },
+      itemBuilder: (context) => const [
+        PopupMenuItem(value: BoxFit.contain, child: Text('Fit to screen')),
+        PopupMenuItem(value: BoxFit.cover, child: Text('Fill screen')),
+        PopupMenuItem(value: BoxFit.fill, child: Text('Stretch video')),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+        decoration: BoxDecoration(color: Colors.black.withOpacity(.4), borderRadius: BorderRadius.circular(5)),
+        child: const Icon(Icons.aspect_ratio_rounded, color: Colors.white, size: 18),
+      ),
+    );
+  }
 
   Widget _speedMenu() {
     return PopupMenuButton<double>(
@@ -1110,6 +1138,40 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 // ============================================================
 // LECTURE INFO
 // ============================================================
+
+  Widget _buildCompletionAction() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xff102b4b) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: dark ? const Color(0xff42658b) : const Color(0xffdbeafe)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.check_circle_rounded, color: Color(0xff16a36a), size: 26),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              widget.hasNextVideo ? 'Lesson completed. Ready for the next lesson?' : 'Lesson completed. You have reached the end of this course playlist.',
+              style: TextStyle(color: dark ? Colors.white : const Color(0xff172554), fontWeight: FontWeight.w800),
+            ),
+          ),
+          if (widget.hasNextVideo && widget.onNextVideo != null) ...[
+            const SizedBox(width: 10),
+            ElevatedButton.icon(
+              onPressed: widget.onNextVideo,
+              icon: const Icon(Icons.skip_next_rounded),
+              label: const Text('Next Video'),
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xff3155d9), foregroundColor: Colors.white),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 
   Widget _buildLectureInfo() {
     return Container(
