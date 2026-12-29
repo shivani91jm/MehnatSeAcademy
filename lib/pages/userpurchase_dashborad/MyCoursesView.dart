@@ -127,7 +127,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
                 selected: selected,
                 onSelected: (_) => controller.setFilter(filter),
                 selectedColor: _blue,
-                backgroundColor: Colors.white,
+                backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white,
                 labelStyle: TextStyle(
                   color: selected ? Colors.white : _navy,
                   fontWeight: FontWeight.w800,
@@ -302,7 +302,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
                       child: LinearProgressIndicator(
                         value: progress / 100,
                         minHeight: 7,
-                        backgroundColor: const Color(0xffe7eff9),
+                        backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xff29496c) : const Color(0xffe7eff9),
                         valueColor: AlwaysStoppedAnimation<Color>(
                           isCompleted ? const Color(0xff16a36a) : _blue,
                         ),
@@ -393,7 +393,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
   Widget _statusPill(String text, Color color) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(.94),
+          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white).withOpacity(.94),
           borderRadius: BorderRadius.circular(30),
         ),
         child: Text(
@@ -507,7 +507,7 @@ class MyCoursesView extends GetView<MyCoursesController> {
         width: double.infinity,
         padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(.86),
+          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white).withOpacity(.86),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: const Color(0xffdceaff)),
           boxShadow: [
