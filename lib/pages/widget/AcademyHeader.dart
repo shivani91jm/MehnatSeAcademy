@@ -182,7 +182,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
                   ),
                 ),
                 if (!mobile)
-                  const Text(
+                  Text(
                     'परिश्रम और लगन से सफलता दिलाने वाले संस्थान',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -373,7 +373,7 @@ class _AcademyHeaderState extends State<AcademyHeader> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircleAvatar(
+            CircleAvatar(
               radius: 16,
               backgroundColor: Color(0xffdcecff),
               child: Icon(Icons.person, color: _primaryText, size: 19),
