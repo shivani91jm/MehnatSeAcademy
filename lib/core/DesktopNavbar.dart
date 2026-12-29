@@ -16,6 +16,7 @@ import 'package:mehnatse_product/pages/RgisterPage.dart';
 import 'package:mehnatse_product/controller/my_courses_controller.dart';
 import 'package:mehnatse_product/controller/cart_controller.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
+import 'package:mehnatse_product/services/demo_session_store.dart';
 
 class ResponsiveNavbar extends StatefulWidget {
   const ResponsiveNavbar({super.key});
@@ -51,6 +52,7 @@ class _ResponsiveNavbarState extends State<ResponsiveNavbar> {
     if (Get.isRegistered<CartController>()) {
       await Get.find<CartController>().clearForLogout();
     }
+    await DemoSessionStore.logout();
     const storage = FlutterSecureStorage();
     await storage.deleteAll();
 
