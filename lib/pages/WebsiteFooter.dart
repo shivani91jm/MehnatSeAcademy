@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:mehnatse_product/pages/AboutSection.dart';
 import 'package:mehnatse_product/pages/BottomBar.dart';
 import 'package:mehnatse_product/pages/ContactSection.dart';
 import 'package:mehnatse_product/pages/CoursesSection.dart';
 import 'package:mehnatse_product/core/url_launcher_helper.dart';
+import 'package:mehnatse_product/core/widget/app_logo.dart';
 
 class WebsiteFooter extends StatelessWidget {
   const WebsiteFooter({super.key});
@@ -36,7 +36,7 @@ class WebsiteFooter extends StatelessWidget {
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const AboutSection(),
+                          const _FooterBrand(),
                           const SizedBox(height: 34),
                           const CoursesFooterSection(),
                           const SizedBox(height: 34),
@@ -99,6 +99,42 @@ class _SocialLinks extends StatelessWidget {
             foregroundColor: const Color(0xff092b70),
             side: const BorderSide(color: Color(0xffc5e3ff)),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+
+class _FooterBrand extends StatelessWidget {
+  const _FooterBrand();
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const AppLogo(width: 150),
+        const SizedBox(height: 12),
+        Text(
+          'परिश्रम और लगन से सफलता दिलाने वाले संस्थान',
+          style: TextStyle(
+            color: dark ? const Color(0xffcad8ee) : const Color(0xff496481),
+            fontSize: 13,
+            height: 1.55,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Learn • Practice • Achieve',
+          style: TextStyle(
+            color: dark ? const Color(0xffb9c5ff) : const Color(0xff3155d9),
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            letterSpacing: .4,
           ),
         ),
       ],
