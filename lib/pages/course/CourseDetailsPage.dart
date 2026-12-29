@@ -493,6 +493,23 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
   Widget _courseTestsCard(CourseDetails course) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final title = Text(
+      'Course practice tests',
+      style: TextStyle(color: dark ? Colors.white : const Color(0xff092b70), fontSize: 16, fontWeight: FontWeight.w900),
+    );
+    final description = Text(
+      'Attempt topic questions, review your answers and earn achievement badges.',
+      style: TextStyle(color: dark ? const Color(0xffcad8ee) : const Color(0xff496481), fontSize: 12, height: 1.4),
+    );
+    final button = ElevatedButton.icon(
+      onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => CoursePracticeTestsPage(courseId: course.id, courseTitle: course.title),
+      )),
+      icon: const Icon(Icons.play_arrow_rounded),
+      label: const Text('Start test'),
+      style: ElevatedButton.styleFrom(backgroundColor: const Color(0xff3155d9), foregroundColor: Colors.white),
+    );
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -501,30 +518,27 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: dark ? const Color(0xff42658b) : const Color(0xffc5e3ff)),
       ),
-      child: Row(
-        children: [
-          const Icon(Icons.fact_check_rounded, color: Color(0xff4f63d8), size: 32),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Course practice tests', style: TextStyle(color: dark ? Colors.white : const Color(0xff092b70), fontSize: 16, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 4),
-                Text('Attempt topic questions, review your answers and earn achievement badges.', style: TextStyle(color: dark ? const Color(0xffcad8ee) : const Color(0xff496481), fontSize: 12, height: 1.4)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          ElevatedButton.icon(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => CoursePracticeTestsPage(courseId: course.id, courseTitle: course.title),
-            )),
-            icon: const Icon(Icons.play_arrow_rounded),
-            label: const Text('Start test'),
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xff3155d9), foregroundColor: Colors.white),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 520;
+          final information = Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.fact_check_rounded, color: Color(0xff4f63d8), size: 30),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [title, const SizedBox(height: 4), description])),
+            ],
+          );
+          if (compact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [information, const SizedBox(height: 14), Align(alignment: Alignment.centerLeft, child: button)],
+            );
+          }
+          return Row(
+            children: [Expanded(child: information), const SizedBox(width: 14), button],
+          );
+        },
       ),
     );
   }
