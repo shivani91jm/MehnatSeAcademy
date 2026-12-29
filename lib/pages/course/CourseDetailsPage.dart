@@ -188,7 +188,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
           : 315.0,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white,
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
@@ -326,7 +326,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
           ),
           child: ExpansionTile(
             leading: CircleAvatar(
-              backgroundColor: Colors.blue.shade50,
+              backgroundColor: (Theme.of(context).brightness == Brightness.dark ? const Color(0xff29496c) : Colors.blue.shade50),
               child: const Icon(Icons.folder_outlined, color: Colors.blue),
             ),
 
