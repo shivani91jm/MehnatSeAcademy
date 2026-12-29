@@ -6,14 +6,15 @@ class AboutSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return LayoutBuilder(builder: (context, constraints) {
       final compact = constraints.maxWidth < 720;
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Center(child: AppLogo(width: 230)),
         const SizedBox(height: 18),
-        const Text('Learning with purpose. Growing with effort.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xff172554), fontSize: 25, height: 1.2, fontWeight: FontWeight.w900)),
+        const Text('Learning with purpose. Growing with effort.', textAlign: TextAlign.center, style: TextStyle(color: dark ? Color(0xfff4f7ff) : Color(0xff172554), fontSize: 25, height: 1.2, fontWeight: FontWeight.w900)),
         const SizedBox(height: 10),
-        const Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 820), child: Text('Mehnat Se Academy is built around a simple belief: consistent effort, the right guidance and a supportive learning experience can help every learner move forward. Our application brings important learning activities together in one accessible place.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xff64748b), fontSize: 14, height: 1.75)))),
+        const Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 820), child: Text('Mehnat Se Academy is built around a simple belief: consistent effort, the right guidance and a supportive learning experience can help every learner move forward. Our application brings important learning activities together in one accessible place.', textAlign: TextAlign.center, style: TextStyle(color: dark ? Color(0xffa8bcd8) : Color(0xff64748b), fontSize: 14, height: 1.75)))),
         const SizedBox(height: 28),
         const _Heading('OUR VISION', 'A confident, capable and lifelong-learning community.'),
         const SizedBox(height: 12),
@@ -74,7 +75,7 @@ class _InfoCard extends StatelessWidget {
   final IconData icon; final String title, body; final Color accent;
   const _InfoCard({required this.icon, required this.title, required this.body, required this.accent});
   @override
-  Widget build(BuildContext context) => Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(color: Colors.white.withOpacity(.88), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xffdbeafe))), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget build(BuildContext context) => Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(color: (dark ? const Color(0xff173454) : Colors.white).withOpacity(.88), borderRadius: BorderRadius.circular(20), border: Border.all(color: dark ? const Color(0x665e91c8) : const Color(0xffdbeafe))), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Container(width: 48, height: 48, decoration: BoxDecoration(color: accent.withOpacity(.11), borderRadius: BorderRadius.circular(15)), child: Icon(icon, color: accent)),
     const SizedBox(width: 16),
     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -89,8 +90,8 @@ class _FacilityCard extends StatelessWidget {
   final IconData icon; final String title, body; final bool compact;
   const _FacilityCard({required this.icon, required this.title, required this.body, required this.compact});
   @override
-  Widget build(BuildContext context) => SizedBox(width: compact ? double.infinity : 290, child: Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white.withOpacity(.84), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xffdbeafe))), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Icon(icon, color: const Color(0xff3155d9), size: 25), const SizedBox(height: 12),
+  Widget build(BuildContext context) => SizedBox(width: compact ? double.infinity : 290, child: Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: (dark ? const Color(0xff173454) : Colors.white).withOpacity(.84), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xffdbeafe))), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Icon(icon, color: dark ? const Color(0xffb9c5ff) : const Color(0xff3155d9), size: 25), const SizedBox(height: 12),
     Text(title, style: const TextStyle(color: Color(0xff172554), fontWeight: FontWeight.w900)),
     const SizedBox(height: 6), Text(body, style: const TextStyle(color: Color(0xff64748b), fontSize: 12, height: 1.55)),
   ])));
