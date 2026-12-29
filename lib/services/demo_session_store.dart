@@ -7,7 +7,10 @@ class DemoSessionStore {
   DemoSessionStore._();
   static const _usersKey = 'mehnatse_demo_users_v1';
   static const _sessionKey = 'mehnatse_demo_session_v1';
-  static const _enrollmentsKey = 'mehnatse_demo_enrollments_v1';
+  static Future<String> _enrollmentsKey() async {
+    final user = await session();
+    return 'mehnatse_demo_enrollments_v1_user_${user?['id'] ?? 'guest'}';
+  }
 
   static Future<List<Map<String, dynamic>>> _users() async {
     final prefs = await SharedPreferences.getInstance();
@@ -98,7 +101,7 @@ class DemoSessionStore {
 
   static Future<List<int>> enrolledIds() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_enrollmentsKey);
+    final raw = prefs.getString(await _enrollmentsKey());
     if (raw == null) return <int>[];
     try { return (jsonDecode(raw) as List).map((e) => int.parse(e.toString())).toList(); } catch (_) { return <int>[]; }
   }
@@ -106,6 +109,6 @@ class DemoSessionStore {
   static Future<void> enroll(Iterable<int> ids) async {
     final prefs = await SharedPreferences.getInstance();
     final all = (await enrolledIds()).toSet()..addAll(ids);
-    await prefs.setString(_enrollmentsKey, jsonEncode(all.toList()));
+    await prefs.setString(await _enrollmentsKey(), jsonEncode(all.toList()));
   }
 }
