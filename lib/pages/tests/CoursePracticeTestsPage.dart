@@ -140,7 +140,6 @@ class _CoursePracticeTestsPageState extends State<CoursePracticeTestsPage> {
   Widget build(BuildContext context) {
     return CoursePageShell(
       title: 'Course Practice Test',
-      subtitle: widget.courseTitle,
       glassContent: false,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
