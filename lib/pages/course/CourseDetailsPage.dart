@@ -25,6 +25,7 @@ class CourseDetailsPage extends StatefulWidget {
 
 class _CourseDetailsPageState extends State<CourseDetailsPage> {
   late CourseController viewModel;
+  int _selectedTab = 0;
 
   @override
   void initState() {
@@ -104,42 +105,150 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
               const SizedBox(height: 25),
 
-              // TABS
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.blueGrey.withOpacity(.05),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Row(
-                  children: [
-                    _TabItem(title: 'Description', active: true),
-                    _TabItem(title: 'Video'),
-                    _TabItem(title: 'Test'),
-                  ],
-                ),
+              _buildTabs(),
+
+              const SizedBox(height: 20),
+
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: _selectedTab == 0
+                    ? _buildDescriptionTab(course)
+                    : _selectedTab == 1
+                        ? _buildVideoTab(data)
+                        : _buildTestTab(course),
               ),
-
-              const SizedBox(height: 25),
-
-              // COURSE CONTENT
-              const Text(
-                'Course Content',
-                style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
-              ),
-
-              const SizedBox(height: 15),
-
-              _buildSections(data),
-              if (course.enrolled && !course.expired) ...[
-                const SizedBox(height: 22),
-                _courseTestsCard(course),
-              ],
             ],
           ),
         );
       },
     );
   }
+
+  Widget _buildTabs() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    const labels = ['Description', 'Video', 'Test'];
+    const icons = [Icons.info_outline_rounded, Icons.play_circle_outline_rounded, Icons.quiz_outlined];
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xff0b203a) : const Color(0xffedf4fc),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: dark ? const Color(0xff365779) : const Color(0xffd9e7f6)),
+      ),
+      child: Row(
+        children: List.generate(labels.length, (index) {
+          final selected = _selectedTab == index;
+          return Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => setState(() => _selectedTab = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 5),
+                decoration: BoxDecoration(
+                  color: selected ? (dark ? const Color(0xff315b88) : Colors.white) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: selected && !dark
+                      ? [BoxShadow(color: Colors.black.withOpacity(.07), blurRadius: 8, offset: const Offset(0, 2))]
+                      : null,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icons[index], size: 17, color: selected
+                        ? (dark ? const Color(0xffffd76a) : const Color(0xff3155d9))
+                        : (dark ? const Color(0xffcad8ee) : const Color(0xff64748b))),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(labels[index], maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: selected
+                              ? (dark ? Colors.white : const Color(0xff172554))
+                              : (dark ? const Color(0xffcad8ee) : const Color(0xff64748b)),
+                          fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                          fontSize: 13,
+                        )),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildDescriptionTab(CourseDetails course) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return _contentPanel(
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('About this course', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900,
+          color: dark ? Colors.white : const Color(0xff172554))),
+        const SizedBox(height: 10),
+        Text(
+          (course.description ?? '').trim().isEmpty ? 'Course description will be available soon.' : course.description!,
+          style: TextStyle(height: 1.65, fontSize: 14,
+            color: dark ? const Color(0xffd2def0) : const Color(0xff475569)),
+        ),
+        const SizedBox(height: 18),
+        _infoLine(Icons.menu_book_rounded, 'Structured lessons', dark),
+        const SizedBox(height: 10),
+        _infoLine(Icons.ondemand_video_rounded, 'On-demand video lectures', dark),
+        const SizedBox(height: 10),
+        _infoLine(Icons.quiz_outlined, 'Practice tests and progress review', dark),
+      ]),
+    );
+  }
+
+  Widget _buildVideoTab(CourseDetailsResponse data) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final total = data.course.sections.fold<int>(0, (sum, section) => sum + section.lectures.length);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Course videos', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900,
+        color: dark ? Colors.white : const Color(0xff172554))),
+      const SizedBox(height: 5),
+      Text('$total lectures • Select a lesson to start watching',
+        style: TextStyle(fontSize: 13, color: dark ? const Color(0xffcad8ee) : const Color(0xff64748b))),
+      const SizedBox(height: 14),
+      _buildSections(data),
+    ]);
+  }
+
+  Widget _buildTestTab(CourseDetails course) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    if (!course.enrolled || course.expired) {
+      return _contentPanel(Row(children: [
+        Icon(Icons.lock_outline_rounded, color: dark ? const Color(0xffffd76a) : const Color(0xff3155d9), size: 28),
+        const SizedBox(width: 12),
+        Expanded(child: Text(
+          course.expired ? 'Your course access has expired. Renew access to attempt tests.' : 'Purchase this course to unlock its practice tests.',
+          style: TextStyle(color: dark ? const Color(0xffd2def0) : const Color(0xff475569), height: 1.5),
+        )),
+      ]));
+    }
+    return _courseTestsCard(course);
+  }
+
+  Widget _contentPanel(Widget child) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xff102b4b) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: dark ? const Color(0xff42658b) : const Color(0xffdbe7f5)),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _infoLine(IconData icon, String label, bool dark) => Row(children: [
+    Icon(icon, size: 19, color: dark ? const Color(0xff9fb8ff) : const Color(0xff3155d9)),
+    const SizedBox(width: 10),
+    Expanded(child: Text(label, style: TextStyle(color: dark ? const Color(0xffd2def0) : const Color(0xff475569), fontWeight: FontWeight.w600))),
+  ]);
 
   Widget _courseInfo(CourseDetails course) {
     return Column(
@@ -174,7 +283,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
             course.description.toString(),
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Colors.black87, height: 1.5),
+            style: TextStyle(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffd2def0) : const Color(0xff334155), height: 1.5),
           ),
       ],
     );
@@ -324,7 +433,8 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff102b4b) : Colors.white,
+            border: Border.all(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff42658b) : const Color(0xffdbe7f5)),
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(color: Colors.black.withOpacity(.07), blurRadius: 8),
@@ -333,12 +443,12 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
           child: ExpansionTile(
             leading: CircleAvatar(
               backgroundColor: (Theme.of(context).brightness == Brightness.dark ? const Color(0xff29496c) : Colors.blue.shade50),
-              child: const Icon(Icons.folder_outlined, color: Colors.blue),
+              child: Icon(Icons.folder_outlined, color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffa9c5ff) : Colors.blue),
             ),
 
             title: Text(
               section.title,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).brightness == Brightness.dark ? Colors.white : const Color(0xff172554)),
             ),
 
             subtitle: Text('${section.lectures.length} Lectures'),
@@ -410,12 +520,14 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   // }
 
   Widget _lectureTile(Lecture lecture, List<Lecture> playlist) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final videoUrl = _lectureUrl(lecture);
     final hasVideo = videoUrl.isNotEmpty;
     final isRecording = (lecture.recordingStatus ?? '').toLowerCase() == 'recording';
 
     return ListTile(
       leading: CircleAvatar(
+        backgroundColor: dark ? const Color(0xff29496c) : const Color(0xffe8f1ff),
         child: Icon(
           lecture.completed == true
               ? Icons.check
@@ -424,11 +536,12 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                   : Icons.lock,
         ),
       ),
-      title: Text(lecture.title ?? ''),
+      title: Text(lecture.title ?? '', style: TextStyle(color: dark ? Colors.white : const Color(0xff172554), fontWeight: FontWeight.w700)),
       subtitle: Text(
         isRecording
             ? 'LIVE CLASS • ${_formatDuration(lecture.duration ?? 0)}'
             : _formatDuration(lecture.duration ?? 0),
+        style: TextStyle(color: dark ? const Color(0xffcad8ee) : const Color(0xff64748b)),
       ),
       trailing: isRecording
           ? const Icon(Icons.circle, color: Colors.red, size: 13)
@@ -559,28 +672,3 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   }
 }
 
-class _TabItem extends StatelessWidget {
-  final String title;
-  final bool active;
-
-  const _TabItem({required this.title, this.active = false});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-      decoration: BoxDecoration(
-        border: active
-            ? const Border(bottom: BorderSide(color: Colors.blue, width: 3))
-            : null,
-      ),
-      child: Text(
-        title,
-        style: TextStyle(
-          color: active ? Colors.blue : Colors.black87,
-          fontWeight: active ? FontWeight.bold : FontWeight.normal,
-        ),
-      ),
-    );
-  }
-}
