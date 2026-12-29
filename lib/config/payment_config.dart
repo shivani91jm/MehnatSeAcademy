@@ -10,7 +10,7 @@ class PaymentConfig {
 
   static const String razorpayKeyId = String.fromEnvironment(
     'RAZORPAY_KEY_ID',
-    defaultValue: '',
+    defaultValue: 'rzp_test_TZbEQ9ojyZ6So8',
   );
 
   static const bool testMode = true;
