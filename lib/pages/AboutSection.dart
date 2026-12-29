@@ -64,48 +64,60 @@ class _Heading extends StatelessWidget {
   final String eyebrow, title;
   const _Heading(this.eyebrow, this.title);
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(eyebrow, style: const TextStyle(color: Color(0xff3155d9), fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w900)),
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(eyebrow, style: TextStyle(color: dark ? const Color(0xffb9c5ff) : const Color(0xff3155d9), fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w900)),
     const SizedBox(height: 6),
-    Text(title, style: const TextStyle(color: Color(0xff172554), fontSize: 20, height: 1.25, fontWeight: FontWeight.w900)),
+    Text(title, style: TextStyle(color: dark ? const Color(0xfff4f7ff) : const Color(0xff172554), fontSize: 20, height: 1.25, fontWeight: FontWeight.w900)),
   ]);
+  }
 }
 
 class _InfoCard extends StatelessWidget {
   final IconData icon; final String title, body; final Color accent;
   const _InfoCard({required this.icon, required this.title, required this.body, required this.accent});
   @override
-  Widget build(BuildContext context) => Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(color: (dark ? const Color(0xff173454) : Colors.white).withOpacity(.88), borderRadius: BorderRadius.circular(20), border: Border.all(color: dark ? const Color(0x665e91c8) : const Color(0xffdbeafe))), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(color: (dark ? const Color(0xff173454) : Colors.white).withOpacity(.88), borderRadius: BorderRadius.circular(20), border: Border.all(color: dark ? const Color(0x665e91c8) : const Color(0xffdbeafe))), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Container(width: 48, height: 48, decoration: BoxDecoration(color: accent.withOpacity(.11), borderRadius: BorderRadius.circular(15)), child: Icon(icon, color: accent)),
     const SizedBox(width: 16),
     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, style: const TextStyle(color: Color(0xff172554), fontWeight: FontWeight.w900, fontSize: 17)),
+      Text(title, style: TextStyle(color: dark ? const Color(0xfff4f7ff) : const Color(0xff172554), fontWeight: FontWeight.w900, fontSize: 17)),
       const SizedBox(height: 7),
-      Text(body, style: const TextStyle(color: Color(0xff64748b), height: 1.65, fontSize: 13)),
+      Text(body, style: TextStyle(color: dark ? const Color(0xffa8bcd8) : const Color(0xff64748b), height: 1.65, fontSize: 13)),
     ])),
   ]));
+  }
 }
 
 class _FacilityCard extends StatelessWidget {
   final IconData icon; final String title, body; final bool compact;
   const _FacilityCard({required this.icon, required this.title, required this.body, required this.compact});
   @override
-  Widget build(BuildContext context) => SizedBox(width: compact ? double.infinity : 290, child: Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: (dark ? const Color(0xff173454) : Colors.white).withOpacity(.84), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xffdbeafe))), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return SizedBox(width: compact ? double.infinity : 290, child: Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: (dark ? const Color(0xff173454) : Colors.white).withOpacity(.84), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xffdbeafe))), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Icon(icon, color: dark ? const Color(0xffb9c5ff) : const Color(0xff3155d9), size: 25), const SizedBox(height: 12),
-    Text(title, style: const TextStyle(color: Color(0xff172554), fontWeight: FontWeight.w900)),
-    const SizedBox(height: 6), Text(body, style: const TextStyle(color: Color(0xff64748b), fontSize: 12, height: 1.55)),
+    Text(title, style: TextStyle(color: dark ? const Color(0xfff4f7ff) : const Color(0xff172554), fontWeight: FontWeight.w900)),
+    const SizedBox(height: 6), Text(body, style: TextStyle(color: dark ? const Color(0xffa8bcd8) : const Color(0xff64748b), fontSize: 12, height: 1.55)),
   ])));
+  }
 }
 
 class _ValueTile extends StatelessWidget {
   final IconData icon; final String title, body;
   const _ValueTile({required this.icon, required this.title, required this.body});
   @override
-  Widget build(BuildContext context) => Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: Colors.white.withOpacity(.84), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xffdbeafe))), child: Row(children: [
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: (dark ? const Color(0xff173454) : Colors.white).withOpacity(.84), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xffdbeafe))), child: Row(children: [
     Icon(icon, color: const Color(0xff3155d9), size: 25), const SizedBox(width: 13),
     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-      Text(title, style: const TextStyle(color: Color(0xff172554), fontWeight: FontWeight.w900)),
-      const SizedBox(height: 4), Text(body, style: const TextStyle(color: Color(0xff64748b), fontSize: 12, height: 1.4)),
+      Text(title, style: TextStyle(color: dark ? const Color(0xfff4f7ff) : const Color(0xff172554), fontWeight: FontWeight.w900)),
+      const SizedBox(height: 4), Text(body, style: TextStyle(color: dark ? const Color(0xffa8bcd8) : const Color(0xff64748b), fontSize: 12, height: 1.4)),
     ])),
   ]));
+  }
 }
