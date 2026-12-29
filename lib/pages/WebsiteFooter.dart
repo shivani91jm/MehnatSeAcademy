@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mehnatse_product/core/url_launcher_helper.dart';
 import 'package:mehnatse_product/core/widget/app_logo.dart';
-import 'package:mehnatse_product/pages/BottomBar.dart';
 
 /// Intentionally compact site footer. Academy information belongs on AboutPage.
 class WebsiteFooter extends StatelessWidget {
