@@ -90,6 +90,7 @@ class _ProfileSettingsPageState extends State<ProfileSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return CoursePageShell(
       title: 'Profile Settings',
       content: Center(
