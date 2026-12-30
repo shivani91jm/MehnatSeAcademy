@@ -44,7 +44,7 @@ class DemoDataService {
       final lectureIds = [c.id! * 100 + 1, c.id! * 100 + 2, c.id! * 100 + 3];
       final progress = await Future.wait(lectureIds.map(DemoSessionStore.lectureProgress));
       final completed = List.generate(3, (index) => progress[index] >= _lectureDurations[index]).where((value) => value).length;
-      final watched = List.generate(3, (index) => progress[index].clamp(0, _lectureDurations[index])).fold<int>(0, (sum, seconds) => sum + seconds);
+      final watched = List.generate(3, (index) => progress[index].clamp(0, _lectureDurations[index]).toInt()).fold<int>(0, (sum, seconds) => sum + seconds);
       final totalSeconds = _lectureDurations.fold<int>(0, (sum, seconds) => sum + seconds);
       enrolled.add(PurchaseCourses(
         id: c.id, title: c.title, description: c.fullDescription, image: c.image,
