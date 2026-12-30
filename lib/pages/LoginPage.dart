@@ -171,6 +171,7 @@ class _LoginPageState extends State<LoginPage>
           ],
         );
       }),
+      barrierDismissible: false,
     );
     identifier.dispose();
     mobile.dispose();
@@ -375,7 +376,7 @@ class _LoginPageState extends State<LoginPage>
                     DemoSessionStore.saveRememberMe(
                       enabled: enabled,
                       identifier: emailController.text.trim(),
-                    );
+                    ).catchError((_) {});
                   },
                 ),
               ),
