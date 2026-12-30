@@ -119,7 +119,7 @@ class _LoginPageState extends State<LoginPage>
                   controller: identifier,
                   keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(labelText: 'Registered email'),
-                  validator: (v) => v == null || !RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$').hasMatch(v.trim()) ? 'Enter a valid email' : null,
+                  validator: (v) => v == null || !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v.trim()) ? 'Enter a valid email' : null,
                 ),
                 TextFormField(
                   controller: mobile,
@@ -315,7 +315,7 @@ class _LoginPageState extends State<LoginPage>
             validator: (value) {
               final input = value?.trim() ?? '';
               if (input.isEmpty) return 'Please enter your email or mobile number';
-              final isEmail = RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$').hasMatch(input);
+              final isEmail = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(input);
               final isMobile = RegExp(r'^[0-9]{10}$').hasMatch(input);
               if (!isEmail && !isMobile) return 'Enter a valid email or 10-digit mobile';
               return null;
@@ -370,9 +370,12 @@ class _LoginPageState extends State<LoginPage>
                   checkColor: Colors.white,
                   side: const BorderSide(color: Colors.white70),
                   onChanged: (value) {
-                    setState(() {
-                      rememberMe = value ?? false;
-                    });
+                    final enabled = value ?? false;
+                    setState(() => rememberMe = enabled);
+                    DemoSessionStore.saveRememberMe(
+                      enabled: enabled,
+                      identifier: emailController.text.trim(),
+                    );
                   },
                 ),
               ),
