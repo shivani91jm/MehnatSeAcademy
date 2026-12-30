@@ -68,7 +68,17 @@ abstract final class AppPages {
         final role = args is Map
             ? (args['role']?.toString() ?? 'student')
             : 'student';
-        return LiveClassPage(title: title, roomName: roomName, role: role);
+        final courseId = args is Map ? int.tryParse(args['courseId']?.toString() ?? '') : null;
+        final sectionId = args is Map ? int.tryParse(args['sectionId']?.toString() ?? '') : null;
+        final lectureId = args is Map ? int.tryParse(args['lectureId']?.toString() ?? '') : null;
+        return LiveClassPage(
+          title: title,
+          roomName: roomName,
+          role: role,
+          courseId: courseId,
+          sectionId: sectionId,
+          lectureId: lectureId,
+        );
       },
     ),
     GetPage(
