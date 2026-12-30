@@ -159,16 +159,17 @@ class MyCoursesController extends GetxController {
     if (filters.contains(value)) selectedFilter.value = value;
   }
 
-  void openCourse(PurchaseCourses course) {
+  Future<void> openCourse(PurchaseCourses course) async {
     final id = course.id;
     if (id == null || id <= 0 || userId.value <= 0) {
       errorMessage.value = 'Course information is incomplete. Please refresh.';
       return;
     }
-    Get.toNamed(
+    await Get.toNamed(
       AppRoutes.courseDetails,
       arguments: {'courseId': id, 'userId': userId.value},
     );
+    await refreshCourses();
   }
 
   Future<void> openLogin() async {
