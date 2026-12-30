@@ -7,6 +7,71 @@ class DemoSessionStore {
   DemoSessionStore._();
   static const _usersKey = 'mehnatse_demo_users_v1';
   static const _sessionKey = 'mehnatse_demo_session_v1';
+  static const _rememberMeKey = 'mehnatse_demo_remember_me_v1';
+  static const _rememberedIdentifierKey = 'mehnatse_demo_remembered_identifier_v1';
+
+  static Future<bool> rememberMeEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_rememberMeKey) ?? false;
+  }
+
+  static Future<String?> rememberedIdentifier() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_rememberedIdentifierKey);
+  }
+
+  static Future<void> saveRememberMe({
+    required bool enabled,
+    required String identifier,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_rememberMeKey, enabled);
+    if (enabled) {
+      await prefs.setString(_rememberedIdentifierKey, identifier.trim());
+    } else {
+      await prefs.remove(_rememberedIdentifierKey);
+    }
+  }
+
+  /// Local-only password reset. Identity is checked using the registered
+  /// email/mobile pair; no email or API request is sent in demo mode.
+  static Future<bool> resetPassword({
+    required String identifier,
+    required String mobile,
+    required String newPassword,
+  }) async {
+    final value = identifier.trim().toLowerCase();
+    final phone = mobile.trim();
+    final users = await _users();
+    final index = users.indexWhere((user) =>
+        (user['email'] ?? '').toString().toLowerCase() == value &&
+        (user['mobile'] ?? '').toString() == phone);
+    final prefs = await SharedPreferences.getInstance();
+
+    if (index >= 0) {
+      users[index]['password'] = newPassword;
+      await prefs.setString(_usersKey, jsonEncode(users));
+      return true;
+    }
+
+    final rawProfile = prefs.getString('mehnatse_demo_profile_900000');
+    final profile = rawProfile == null
+        ? <String, dynamic>{
+            'id': 900000,
+            'name': 'Demo Student',
+            'email': 'demo@mehnatse.com',
+            'mobile': '9999999999',
+            'user_type': 'student',
+          }
+        : Map<String, dynamic>.from(jsonDecode(rawProfile));
+    if (value == (profile['email'] ?? '').toString().toLowerCase() &&
+        phone == (profile['mobile'] ?? '').toString()) {
+      profile['password'] = newPassword;
+      await prefs.setString('mehnatse_demo_profile_900000', jsonEncode(profile));
+      return true;
+    }
+    return false;
+  }
   static Future<String> _enrollmentsKey() async {
     final user = await session();
     final userId = user?['id']?.toString() ?? 'guest';
@@ -76,7 +141,7 @@ class DemoSessionStore {
     final savedEmail = savedUser?['email']?.toString().toLowerCase();
     if ((value == 'demo@mehnatse.com' || value == 'demo' ||
          (savedEmail != null && value == savedEmail)) &&
-        password == 'demo123') {
+        password == ((savedUser?['password'] ?? 'demo123').toString())) {
       final user = savedProfile == null
           ? <String, dynamic>{
               'id': 900000,
