@@ -20,17 +20,17 @@ class DemoDataService {
     }
     final c = matches.first;
     final enrolled = (await DemoSessionStore.enrolledIds()).contains(c.id);
-    final lectureIds = [c.id! * 100 + 1, c.id! * 100 + 2, c.id! * 100 + 3];
+    final lectureIds = [c.id * 100 + 1, c.id * 100 + 2, c.id * 100 + 3];
     final progress = await Future.wait(lectureIds.map(DemoSessionStore.lectureProgress));
     return CourseDetailsResponse(success: true, course: CourseDetails(
       id: c.id, title: c.title, description: c.fullDescription,
       thumbnail: c.image, price: c.price, enrolled: enrolled, expired: false,
       sections: [
-        CourseSection(id: c.id! * 10, title: 'Getting Started', lectures: [
+        CourseSection(id: c.id * 10, title: 'Getting Started', lectures: [
           Lecture(id: lectureIds[0], title: 'Introduction to ${c.category}', videoUrl: sampleVideo, duration: _lectureDurations[0], completed: progress[0] >= _lectureDurations[0], watchedSeconds: progress[0]),
           Lecture(id: lectureIds[1], title: 'Core Concepts', videoUrl: sampleVideo, duration: _lectureDurations[1], completed: progress[1] >= _lectureDurations[1], watchedSeconds: progress[1]),
         ]),
-        CourseSection(id: c.id! * 10 + 1, title: 'Practice and Revision', lectures: [
+        CourseSection(id: c.id * 10 + 1, title: 'Practice and Revision', lectures: [
           Lecture(id: lectureIds[2], title: 'Solved Examples', videoUrl: sampleVideo, duration: _lectureDurations[2], completed: progress[2] >= _lectureDurations[2], watchedSeconds: progress[2]),
         ]),
       ],
@@ -41,7 +41,7 @@ class DemoDataService {
     final ids = await DemoSessionStore.enrolledIds();
     final enrolled = <PurchaseCourses>[];
     for (final c in courses.where((course) => ids.contains(course.id))) {
-      final lectureIds = [c.id! * 100 + 1, c.id! * 100 + 2, c.id! * 100 + 3];
+      final lectureIds = [c.id * 100 + 1, c.id * 100 + 2, c.id * 100 + 3];
       final progress = await Future.wait(lectureIds.map(DemoSessionStore.lectureProgress));
       final completed = List.generate(3, (index) => progress[index] >= _lectureDurations[index]).where((value) => value).length;
       final watched = List.generate(3, (index) => progress[index].clamp(0, _lectureDurations[index]).toInt()).fold<int>(0, (sum, seconds) => sum + seconds);
