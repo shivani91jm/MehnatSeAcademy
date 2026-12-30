@@ -512,6 +512,9 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
   @override
   void dispose() {
     controlsTimer?.cancel();
+    if (DemoMode.enabled && position.inSeconds > 0) {
+      DemoSessionStore.saveLectureProgress(widget.lectureId, position.inSeconds);
+    }
 
     _positionSubscription?.cancel();
     _durationSubscription?.cancel();
