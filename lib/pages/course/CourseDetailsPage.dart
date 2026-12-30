@@ -26,17 +26,30 @@ class CourseDetailsPage extends StatefulWidget {
 class _CourseDetailsPageState extends State<CourseDetailsPage> {
   late CourseController viewModel;
   int _selectedTab = 0;
+  late final String _controllerTag;
 
   @override
   void initState() {
     super.initState();
 
-    viewModel = Get.put(CourseController(repository: CourseRepository()));
+    _controllerTag = 'course-details-${widget.courseId}-${widget.userId}-${identityHashCode(this)}';
+    viewModel = Get.put(
+      CourseController(repository: CourseRepository()),
+      tag: _controllerTag,
+    );
 
     viewModel.getCourseDetails(
       courseId: widget.courseId,
       userId: widget.userId,
     );
+  }
+
+  @override
+  void dispose() {
+    if (Get.isRegistered<CourseController>(tag: _controllerTag)) {
+      Get.delete<CourseController>(tag: _controllerTag, force: true);
+    }
+    super.dispose();
   }
 
   @override
@@ -52,9 +65,32 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
         }
         final course = viewModel.courseDetails.value;
         if (course == null) {
-          return const Padding(
-            padding: EdgeInsets.all(32),
-            child: Center(child: Text('No content available')),
+          final message = viewModel.errordetailMessage.value;
+          return Padding(
+            padding: const EdgeInsets.all(32),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.menu_book_outlined, size: 42, color: Color(0xff64748b)),
+                  const SizedBox(height: 12),
+                  Text(
+                    message.isEmpty ? 'Course details are not available.' : message,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                  ),
+                  const SizedBox(height: 14),
+                  OutlinedButton.icon(
+                    onPressed: () => viewModel.getCourseDetails(
+                      courseId: widget.courseId,
+                      userId: widget.userId,
+                    ),
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Try again'),
+                  ),
+                ],
+              ),
+            ),
           );
         }
         return _buildCourse(course);
@@ -203,6 +239,26 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
   Widget _buildVideoTab(CourseDetailsResponse data) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    if (!data.course.enrolled || data.course.expired) {
+      return _contentPanel(Row(
+        children: [
+          Icon(Icons.lock_outline_rounded,
+              color: dark ? const Color(0xffffd76a) : const Color(0xff3155d9), size: 28),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              data.course.expired
+                  ? 'Your course access has expired. Renew access to watch the lectures.'
+                  : 'Purchase this course to unlock its video lectures.',
+              style: TextStyle(
+                color: dark ? const Color(0xffd2def0) : const Color(0xff475569),
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
+      ));
+    }
     final total = data.course.sections.fold<int>(0, (sum, section) => sum + section.lectures.length);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('Course videos', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900,
@@ -451,7 +507,10 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
               style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).brightness == Brightness.dark ? Colors.white : const Color(0xff172554)),
             ),
 
-            subtitle: Text('${section.lectures.length} Lectures'),
+            subtitle: Text(
+              '${section.lectures.length} Lectures',
+              style: TextStyle(color: dark ? const Color(0xffcad8ee) : const Color(0xff64748b)),
+            ),
 
             children: section.lectures
                 .map((lecture) => _lectureTile(lecture, allLectures))
