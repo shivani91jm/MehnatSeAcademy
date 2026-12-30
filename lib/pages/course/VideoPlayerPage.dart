@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mehnatse_product/config/demo_mode.dart';
+import 'package:mehnatse_product/services/demo_session_store.dart';
 class StudentCourseVideoPage extends StatefulWidget {
   final int lectureId;
   final String title;
@@ -144,8 +144,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
       await player.setRate(playbackSpeed);
       if (DemoMode.enabled) {
-        final prefs = await SharedPreferences.getInstance();
-        final savedSecond = prefs.getInt('mehnatse_demo_progress_${widget.lectureId}') ?? 0;
+        final savedSecond = await DemoSessionStore.lectureProgress(widget.lectureId);
         if (savedSecond > 0) {
           await player.seek(Duration(seconds: savedSecond));
           _lastSavedDemoSecond = savedSecond;
@@ -228,8 +227,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
           if (DemoMode.enabled &&
               value.inSeconds - _lastSavedDemoSecond >= 10) {
             _lastSavedDemoSecond = value.inSeconds;
-            SharedPreferences.getInstance().then((prefs) =>
-                prefs.setInt('mehnatse_demo_progress_${widget.lectureId}', value.inSeconds));
+            DemoSessionStore.saveLectureProgress(widget.lectureId, value.inSeconds);
           }
         });
 
@@ -255,8 +253,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
       if (!mounted) return;
       setState(() => _videoCompleted = completed);
       if (completed && DemoMode.enabled) {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setInt('mehnatse_demo_progress_${widget.lectureId}', duration.inSeconds);
+        await DemoSessionStore.saveLectureProgress(widget.lectureId, duration.inSeconds);
         _lastSavedDemoSecond = duration.inSeconds;
       }
     });
