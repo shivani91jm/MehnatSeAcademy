@@ -6,6 +6,11 @@ class StartEgressResponse {
   final String? roomName;
   final String? status;
   final String? recordingPath;
+  final String? hlsLiveUrl;
+  final String? hlsArchiveUrl;
+  final String? mp4Url;
+  final String? recordingStatus;
+  final int? recordingId;
   final String? livekitError;
   final int? httpCode;
   final Map<String, dynamic>? livekitResponse;
@@ -17,6 +22,11 @@ class StartEgressResponse {
     this.roomName,
     this.status,
     this.recordingPath,
+    this.hlsLiveUrl,
+    this.hlsArchiveUrl,
+    this.mp4Url,
+    this.recordingStatus,
+    this.recordingId,
     this.livekitError,
     this.httpCode,
     this.livekitResponse,
@@ -32,6 +42,11 @@ class StartEgressResponse {
       roomName: json['room_name']?.toString(),
       status: json['status']?.toString(),
       recordingPath: json['recording_path']?.toString(),
+      hlsLiveUrl: json['hls_live_url']?.toString(),
+      hlsArchiveUrl: json['hls_archive_url']?.toString(),
+      mp4Url: json['mp4_url']?.toString(),
+      recordingStatus: (json['recording_status'] ?? json['status'])?.toString(),
+      recordingId: int.tryParse(json['recording_id']?.toString() ?? ''),
       livekitError: json['livekit_error']?.toString(),
       httpCode: int.tryParse(
         json['http_code']?.toString() ?? '',
