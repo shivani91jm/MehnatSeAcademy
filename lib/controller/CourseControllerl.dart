@@ -153,25 +153,29 @@ class CourseController extends GetxController {
     required int courseId,
     required int userId,
   }) async {
+    isLoadingDetials.value = true;
+    courseDetails.value = null;
+    errordetailMessage.value = '';
     try {
-      isLoadingDetials.value = true;
-
-      errordetailMessage.value = '';
-
       final response = await repository.getCourseDetails(
         courseId: courseId,
         userId: userId,
       );
 
-      if (response.success && response.data != null) {
+      if (response.success &&
+          response.data != null &&
+          response.data!.course.id == courseId) {
         courseDetails.value = response.data;
       } else {
-        errordetailMessage.value = response.message.isNotEmpty
-            ? response.message
-            : 'Course details not found';
+        errordetailMessage.value = response.data != null &&
+                response.data!.course.id != courseId
+            ? 'The returned course did not match the selected course.'
+            : response.message.isNotEmpty
+                ? response.message
+                : 'Course details not found';
       }
     } catch (e) {
-      errordetailMessage.value = e.toString();
+      errordetailMessage.value = e.toString().replaceFirst('Bad state: ', '');
     } finally {
       isLoadingDetials.value = false;
     }
