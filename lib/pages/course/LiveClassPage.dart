@@ -14,12 +14,18 @@ class LiveClassPage extends StatefulWidget {
   final String title;
   final String roomName;
   final String role;
+  final int? courseId;
+  final int? sectionId;
+  final int? lectureId;
 
   const LiveClassPage({
     super.key,
     required this.title,
     required this.roomName,
     this.role = 'student',
+    this.courseId,
+    this.sectionId,
+    this.lectureId,
   });
 
   @override
@@ -181,6 +187,43 @@ class _LiveClassPageState extends State<LiveClassPage> {
     );
   }
 
+  Future<void> _toggleRecording() async {
+    final courseId = widget.courseId;
+    final sectionId = widget.sectionId;
+    final lectureId = widget.lectureId;
+    if (courseId == null || sectionId == null || lectureId == null ||
+        courseId <= 0 || sectionId <= 0 || lectureId <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Select a course lecture before starting its recording.')),
+      );
+      return;
+    }
+    if (viewModel.isRecording.value) {
+      final stopped = await viewModel.stopRecording();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(stopped ? 'Recording stopped. Replay is being finalized.' : viewModel.egressError.value),
+      ));
+      return;
+    }
+    final started = await viewModel.startRecording(
+      roomName: widget.roomName,
+      courseId: courseId,
+      sectionId: sectionId,
+      lectureId: lectureId,
+      title: widget.title,
+    );
+    if (!mounted) return;
+    final response = viewModel.egressResponse.value;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(started
+          ? (response?.hlsLiveUrl?.isNotEmpty == true
+              ? 'Live DVR recording started.'
+              : 'Recording started. Waiting for the live playlist.')
+          : viewModel.egressError.value),
+    ));
+  }
+
   Future<void> _endClass() async {
     await _publishControl('class_end');
     await _disconnect();
@@ -252,6 +295,18 @@ class _LiveClassPageState extends State<LiveClassPage> {
         backgroundColor: AppColors.navy,
         foregroundColor: Colors.white,
         actions: [
+          if (role == 'teacher')
+            Obx(() => IconButton(
+              tooltip: viewModel.isRecording.value ? 'Stop recording' : 'Start live DVR recording',
+              onPressed: viewModel.isRecordingLoading.value ||
+                      widget.courseId == null || widget.sectionId == null || widget.lectureId == null
+                  ? null
+                  : _toggleRecording,
+              icon: Icon(
+                viewModel.isRecording.value ? Icons.stop_circle_rounded : Icons.fiber_manual_record_rounded,
+                color: viewModel.isRecording.value ? Colors.red : Colors.white,
+              ),
+            )),
           if (role == 'teacher')
             IconButton(
               tooltip: 'Mute all',
