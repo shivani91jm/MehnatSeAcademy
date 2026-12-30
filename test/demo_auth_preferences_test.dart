@@ -63,4 +63,22 @@ void main() {
       'reset@example.test',
     );
   });
+  
+  test('duplicate email registration is rejected case-insensitively', () async {
+    final first = await DemoSessionStore.register(
+      name: 'First Student',
+      email: 'same@example.test',
+      mobile: '9876543210',
+      password: 'Strong!Pass1',
+    );
+    expect(first, isNotNull);
+
+    final duplicate = await DemoSessionStore.register(
+      name: 'Second Student',
+      email: 'SAME@example.test',
+      mobile: '9123456780',
+      password: 'Strong!Pass2',
+    );
+    expect(duplicate, isNull);
+  });
 }
