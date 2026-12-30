@@ -1,3 +1,4 @@
+
 /// App-wide local demo mode.
 ///
 /// Real API mode is the default in both debug and release builds.
@@ -10,3 +11,5 @@ class DemoMode {
     defaultValue: false,
   );
 }
+
+
