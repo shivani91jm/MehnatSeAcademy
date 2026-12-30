@@ -97,4 +97,23 @@ void main() {
     await expectLater(DemoDataService.details(999999), throwsStateError);
   });
 
+  test('demo course details and My Courses reflect saved lesson progress', () async {
+    await DemoSessionStore.register(
+      name: 'Progress Student',
+      email: 'progress@example.test',
+      mobile: '9876543212',
+      password: 'password3',
+    );
+    await DemoSessionStore.enroll([1]);
+    await DemoSessionStore.saveLectureProgress(101, 600);
+
+    final details = await DemoDataService.details(1);
+    expect(details.course.sections.first.lectures.first.completed, isTrue);
+
+    final myCourses = await DemoDataService.myCourses(900001);
+    expect(myCourses.courses, hasLength(1));
+    expect(myCourses.courses!.first.completedLectures, 1);
+    expect(myCourses.courses!.first.completionPercentage, greaterThan(0));
+  });
+
 }
