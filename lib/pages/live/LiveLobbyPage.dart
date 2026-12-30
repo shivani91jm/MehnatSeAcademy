@@ -7,6 +7,7 @@ import 'package:mehnatse_product/pages/course/CoursePageShell.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
 import 'package:mehnatse_product/controller/home_controller.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
+import 'package:mehnatse_product/models/course/CourseDetails.dart';
 
 class LiveLobbyPage extends StatefulWidget {
   const LiveLobbyPage({super.key});
@@ -20,6 +21,9 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
   bool active = false;
   String activeTitle = '';
   String activeRoom = '';
+  String activeRole = 'student';
+  int activeCourseId = 0;
+  List<CourseSection> activeSections = [];
   String status = '';
 
   static const navy = Color(0xff092b70);
@@ -80,14 +84,91 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
     final validToken =
         token != null && token.token.isNotEmpty && token.livekitUrl.isNotEmpty;
 
+    final role = token?.role.toLowerCase() == 'teacher' ? 'teacher' : 'student';
+    List<CourseSection> sections = [];
+    if (validToken && role == 'teacher' && (token?.user?.id ?? 0) > 0) {
+      await controller.getCourseDetails(
+        courseId: course.id,
+        userId: token!.user!.id,
+      );
+      sections = controller.courseDetails.value?.course.sections ?? [];
+    }
+    if (!mounted) return;
     setState(() {
       active = validToken;
       activeTitle = course.title;
       activeRoom = room;
+      activeRole = role;
+      activeCourseId = course.id;
+      activeSections = sections;
       checking = false;
       status = validToken ? '' : controller.liveKitError.value.isNotEmpty
           ? controller.liveKitError.value
           : 'The live session is currently unavailable';
+    });
+  }
+
+  Future<void> _openLiveClass() async {
+    if (activeRole != 'teacher') {
+      await Get.toNamed(AppRoutes.liveClass, arguments: {
+        'title': activeTitle,
+        'roomName': activeRoom,
+        'role': 'student',
+      });
+      return;
+    }
+    if (activeSections.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No course lectures are available to attach this live recording.')),
+      );
+      return;
+    }
+    final selection = await showDialog<Map<String, int>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Choose the lecture for this live class'),
+        content: SizedBox(
+          width: 460,
+          height: 420,
+          child: ListView(
+            children: [
+              for (final section in activeSections)
+                ExpansionTile(
+                  initiallyExpanded: activeSections.length == 1,
+                  title: Text(section.title),
+                  children: [
+                    for (final lecture in section.lectures)
+                      ListTile(
+                        leading: const Icon(Icons.play_circle_outline_rounded),
+                        title: Text(lecture.title ?? 'Untitled lecture'),
+                        onTap: lecture.id == null || lecture.id! <= 0
+                            ? null
+                            : () => Navigator.of(dialogContext).pop({
+                                  'sectionId': section.id,
+                                  'lectureId': lecture.id!,
+                                }),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+    if (selection == null || !mounted) return;
+    await Get.toNamed(AppRoutes.liveClass, arguments: {
+      'title': activeTitle,
+      'roomName': activeRoom,
+      'role': 'teacher',
+      'courseId': activeCourseId,
+      'sectionId': selection['sectionId'],
+      'lectureId': selection['lectureId'],
     });
   }
 
@@ -197,16 +278,13 @@ class _LiveLobbyPageState extends State<LiveLobbyPage> {
               final joinButton = SizedBox(
                 width: compact ? double.infinity : null,
                 child: ElevatedButton.icon(
-                  onPressed: () => Get.toNamed(
-                    AppRoutes.liveClass,
-                    arguments: {
-                      'title': activeTitle,
-                      'roomName': activeRoom,
-                      'role': 'student',
-                    },
-                  ),
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: const Text('Join live class'),
+                  onPressed: _openLiveClass,
+                  icon: Icon(activeRole == 'teacher'
+                      ? Icons.video_call_rounded
+                      : Icons.play_arrow_rounded),
+                  label: Text(activeRole == 'teacher'
+                      ? 'Host live class'
+                      : 'Join live class'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: blue,
                     foregroundColor: Colors.white,
