@@ -216,6 +216,25 @@ class DemoSessionStore {
     try { return (jsonDecode(raw) as List).map((e) => int.parse(e.toString())).toList(); } catch (_) { return <int>[]; }
   }
 
+  static Future<String> _lectureProgressKey(int lectureId) async {
+    final user = await session();
+    final userId = user?['id']?.toString() ?? 'guest';
+    return 'mehnatse_demo_progress_v1_user_${userId}_lecture_${lectureId}';
+  }
+
+  static Future<int> lectureProgress(int lectureId) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(await _lectureProgressKey(lectureId)) ?? 0;
+  }
+
+  static Future<void> saveLectureProgress(int lectureId, int seconds) async {
+    if (lectureId <= 0 || seconds < 0) return;
+    final prefs = await SharedPreferences.getInstance();
+    final key = await _lectureProgressKey(lectureId);
+    final previous = prefs.getInt(key) ?? 0;
+    if (seconds > previous) await prefs.setInt(key, seconds);
+  }
+
   static Future<String> _testAttemptsKey() async {
     final user = await session();
     final userId = user?['id']?.toString() ?? 'guest';
