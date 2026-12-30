@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:get/get.dart';\nimport 'package:mehnatse_product/services/demo_session_store.dart';
 import 'package:mehnatse_product/controller/auth/register_controller.dart';
 import 'package:mehnatse_product/pages/RgisterPage.dart';
 import 'package:mehnatse_product/pages/widget/AnimatedBlueBackground.dart';
@@ -15,7 +15,7 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage>
     with SingleTickerProviderStateMixin {
   final emailController = TextEditingController();
-  final passwordController = TextEditingController();
+  final passwordController = TextEditingController();\n  final _formKey = GlobalKey<FormState>();
 
   late RegisterController controller;
 
@@ -55,7 +55,7 @@ class _LoginPageState extends State<LoginPage>
           ),
         );
 
-    animationController.forward();
+    _loadRememberedLogin();\n    animationController.forward();
   }
 
   @override
@@ -243,7 +243,7 @@ class _LoginPageState extends State<LoginPage>
                 ),
               ),
             ),
-            onFieldSubmitted: (_) => loginUser(),
+            validator: (value) => value == null || value.isEmpty ? 'Please enter your password' : null,\n            onFieldSubmitted: (_) => loginUser(),
           ),
 
           const SizedBox(height: 9),
@@ -307,7 +307,7 @@ class _LoginPageState extends State<LoginPage>
                 ],
               ),
               child: ElevatedButton(
-                onPressed: controller.islogin.value ? null : loginUser,
+                onPressed: controller.islogin.value ? null : () => loginUser(),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.transparent,
                   disabledBackgroundColor: Colors.transparent,
