@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mehnatse_product/services/demo_session_store.dart';
+import 'package:mehnatse_product/services/demo_data_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -63,4 +64,37 @@ void main() {
       'reset@example.test',
     );
   });
+  test('lecture progress is isolated between demo student accounts', () async {
+    final first = await DemoSessionStore.register(
+      name: 'First Student',
+      email: 'first@example.test',
+      mobile: '9876543210',
+      password: 'password1',
+    );
+    expect(first, isNotNull);
+    await DemoSessionStore.saveLectureProgress(101, 240);
+    expect(await DemoSessionStore.lectureProgress(101), 240);
+
+    await DemoSessionStore.logout();
+    final second = await DemoSessionStore.register(
+      name: 'Second Student',
+      email: 'second@example.test',
+      mobile: '9876543211',
+      password: 'password2',
+    );
+    expect(second, isNotNull);
+    expect(await DemoSessionStore.lectureProgress(101), 0);
+
+    await DemoSessionStore.logout();
+    await DemoSessionStore.login(
+      identifier: 'first@example.test',
+      password: 'password1',
+    );
+    expect(await DemoSessionStore.lectureProgress(101), 240);
+  });
+
+  test('unknown demo course id is rejected instead of showing another course', () async {
+    await expectLater(DemoDataService.details(999999), throwsStateError);
+  });
+
 }
