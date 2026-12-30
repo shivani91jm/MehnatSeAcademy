@@ -29,6 +29,7 @@ class CheckoutPage extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final mobile = constraints.maxWidth < 650;
+                final stacked = constraints.maxWidth < 900;
                 final horizontal = mobile ? 16.0 : constraints.maxWidth < 1050 ? 24.0 : 48.0;
                 return SingleChildScrollView(
                   child: Column(
@@ -41,16 +42,29 @@ class CheckoutPage extends StatelessWidget {
                           children: [
                             const AcademyHeader(),
                             const SizedBox(height: 30),
-                            const Text('Complete your enrollment',
-                              style: TextStyle(color: _navy, fontSize: 30, fontWeight: FontWeight.w900)),
+                            Text(
+                              'Complete your enrollment',
+                              style: TextStyle(
+                                color: dark ? const Color(0xfff4f7ff) : _navy,
+                                fontSize: 30,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
                             const SizedBox(height: 7),
-                            const Text('You are one step away from starting your learning journey.',
-                              style: TextStyle(color: Color(0xff496481), fontSize: 14)),
+                            Text(
+                              'You are one step away from starting your learning journey.',
+                              style: TextStyle(
+                                color: dark
+                                    ? const Color(0xffcad8ee)
+                                    : const Color(0xff496481),
+                                fontSize: 14,
+                              ),
+                            ),
                             const SizedBox(height: 22),
                             Center(
                               child: ConstrainedBox(
                                 constraints: const BoxConstraints(maxWidth: 1280),
-                                child: mobile
+                                child: stacked
                                   ? Column(
                                       crossAxisAlignment: CrossAxisAlignment.stretch,
                                       children: [

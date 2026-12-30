@@ -263,7 +263,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
         Row(
           children: [
-            const Icon(
+             Icon(
               Icons.calendar_today_outlined,
               size: 17,
               color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffcad8ee) : Colors.grey,
@@ -346,7 +346,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.calendar_today_outlined,
                 size: 14,
                 color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffcad8ee) : Colors.grey,

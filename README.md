@@ -24,7 +24,9 @@ The Flutter app uses the existing PHP API on every platform and build mode:
 
 `https://mehnatseapi.wuaze.com/api`
 
-The API URL is defined in `lib/network/ApiConfig.dart`. Course discovery uses:
+The default API URL is defined in `lib/network/ApiConfig.dart`. Override it at
+build time with `--dart-define=API_BASE_URL=<url>`. Local HTTP endpoints require
+`--dart-define=APP_ENV=dev`; production API URLs must use HTTPS. Course discovery uses:
 
 `GET https://mehnatseapi.wuaze.com/api/getlistcourse.php`
 

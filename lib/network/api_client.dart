@@ -3,159 +3,262 @@ import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+
 import 'package:mehnatse_product/models/ApiResponse.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
 
 class ApiClient {
-  static const _storage = FlutterSecureStorage();
-  static const requestTimeout = Duration(seconds: 30);
+  static const FlutterSecureStorage _storage = FlutterSecureStorage();
 
-  static Future<Map<String, String>> _headers({
-    bool includeContentType = true,
-    bool includeAuth = true,
-  }) async {
-    final headers = <String, String>{'Accept': 'application/json'};
-    if (includeContentType) {
-      headers['Content-Type'] = 'application/json';
-    }
-    if (!includeAuth) return headers;
+  static const Duration requestTimeout = Duration(seconds: 30);
 
-    String? token;
+  // =================================
+  // TOKEN
+  // =================================
+
+  static Future<String?> _readToken() async {
     try {
-      token = await _storage.read(key: 'auth_token');
+      return await _storage.read(key: 'auth_token');
     } catch (_) {
-      token = null;
+      return null;
     }
+  }
+
+  // =================================
+  // GET HEADERS
+  // Public GET APIs do not need token
+  // =================================
+
+  static Map<String, String> _getHeaders() {
+    return {'Accept': 'application/json'};
+  }
+
+  // =================================
+  // POST HEADERS
+  // =================================
+
+  static Future<Map<String, String>> _postHeaders() async {
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+    };
+
+    final token = await _readToken();
+
     if (token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
     }
+
     return headers;
   }
 
-  static Future<ApiResponse<T>> post<T>(
-    String endpoint, {
-    Map<String, dynamic>? body,
-    required T Function(Map<String, dynamic> json) fromJson,
-  }) async {
-    try {
-      final response = await http
-          .post(
-            Uri.parse('${ApiConfig.baseUrl}$endpoint'),
-            headers: await _headers(),
-            body: jsonEncode(body ?? {}),
-          )
-          .timeout(requestTimeout);
-      return _handleResponse(response, fromJson);
-    } on TimeoutException {
-      return const ApiResponse(
-        statusCode: 408,
-        success: false,
-        message: 'The server took too long to respond. Please try again.',
-      );
-    } catch (error) {
-      return ApiResponse(
-        statusCode: 0,
-        success: false,
-        message: 'Network request failed: $error',
-      );
-    }
-  }
+  // =================================
+  // GET REQUEST
+  // =================================
 
   static Future<ApiResponse<T>> get<T>(
     String endpoint, {
     Map<String, String>? queryParameters,
     required T Function(dynamic json) fromJson,
   }) async {
+    Uri? uri;
+
     try {
-      var uri = Uri.parse('${ApiConfig.baseUrl}$endpoint');
+      final baseUrl = ApiConfig.baseUrl;
+
+      uri = Uri.parse('$baseUrl$endpoint');
+
       if (queryParameters != null) {
         uri = uri.replace(queryParameters: queryParameters);
       }
+
       final response = await http
           .get(
             uri,
-            // The public course catalogue does not support OPTIONS preflight.
-            // Keep this GET CORS-simple: no JSON Content-Type or Authorization.
-            headers: await _headers(
-              includeContentType: false,
-              includeAuth: false,
-            ),
+            // Public GET APIs stay CORS-simple: no content type or auth header.
+            headers: _getHeaders(),
           )
           .timeout(requestTimeout);
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        return ApiResponse(
-          statusCode: response.statusCode,
-          success: false,
-          message: 'Server returned HTTP ${response.statusCode}.',
-        );
-      }
-      final dynamic decoded = jsonDecode(response.body);
-      if (decoded is Map<String, dynamic> && decoded.containsKey('success') &&
-          decoded['success'] != true) {
-        final message = decoded['message']?.toString().trim();
-        return ApiResponse(
-          statusCode: response.statusCode,
-          success: false,
-          message: message?.isNotEmpty == true
-              ? message!
-              : 'The server did not return the requested data.',
-        );
-      }
-      final message = decoded is Map<String, dynamic>
-          ? decoded['message']?.toString() ?? 'Success'
-          : 'Success';
-      return ApiResponse(
-        statusCode: response.statusCode,
-        success: true,
-        message: message,
-        data: fromJson(decoded),
-      );
+
+      return _handleGetResponse<T>(response, fromJson);
     } on TimeoutException {
       return const ApiResponse(
         statusCode: 408,
         success: false,
-        message: 'The server took too long to respond. Please try again.',
+        message: 'Request timed out.',
       );
-    } catch (error) {
+    } on http.ClientException catch (e) {
       return ApiResponse(
         statusCode: 0,
         success: false,
-        message: 'Network request failed: $error',
+        message: 'ClientException: $e',
+      );
+    } catch (e) {
+      return ApiResponse(
+        statusCode: 0,
+        success: false,
+        message: 'Network error: $e',
       );
     }
   }
 
-  static ApiResponse<T> _handleResponse<T>(
+  // =================================
+  // HANDLE GET RESPONSE
+  // =================================
+
+  static ApiResponse<T> _handleGetResponse<T>(
+    http.Response response,
+    T Function(dynamic json) fromJson,
+  ) {
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      return ApiResponse(
+        statusCode: response.statusCode,
+        success: false,
+        message: 'HTTP ${response.statusCode}: ${response.body}',
+      );
+    }
+
+    try {
+      if (response.body.trim().isEmpty) {
+        return ApiResponse(
+          statusCode: response.statusCode,
+          success: false,
+          message: 'Empty API response.',
+        );
+      }
+
+      final dynamic decoded = jsonDecode(response.body);
+
+      // API may return direct array or object.
+
+      if (decoded is Map && decoded['success'] == false) {
+        return ApiResponse(
+          statusCode: response.statusCode,
+          success: false,
+          message:
+              decoded['message']?.toString() ??
+              decoded['error']?.toString() ??
+              'API failed.',
+        );
+      }
+
+      final data = fromJson(decoded);
+
+      return ApiResponse<T>(
+        statusCode: response.statusCode,
+        success: true,
+        message: 'Success',
+        data: data,
+      );
+    } on FormatException catch (e) {
+      return ApiResponse(
+        statusCode: response.statusCode,
+        success: false,
+        message: 'Invalid JSON: ${e.message}',
+      );
+    } catch (e) {
+      return ApiResponse(
+        statusCode: response.statusCode,
+        success: false,
+        message: 'Parsing error: $e',
+      );
+    }
+  }
+
+  // =================================
+  // POST REQUEST
+  // =================================
+
+  static Future<ApiResponse<T>> post<T>(
+    String endpoint, {
+    Map<String, dynamic>? body,
+    required T Function(Map<String, dynamic> json) fromJson,
+  }) async {
+    Uri? uri;
+
+    try {
+      uri = Uri.parse('${ApiConfig.baseUrl}$endpoint');
+
+      final response = await http
+          .post(
+            uri,
+            headers: await _postHeaders(),
+            body: jsonEncode(body ?? {}),
+          )
+          .timeout(requestTimeout);
+
+      return _handlePostResponse<T>(response, fromJson);
+    } on TimeoutException {
+      return const ApiResponse(
+        statusCode: 408,
+        success: false,
+        message: 'Server timeout.',
+      );
+    } on http.ClientException catch (e) {
+      return ApiResponse(
+        statusCode: 0,
+        success: false,
+        message: 'ClientException: $e',
+      );
+    } catch (e) {
+      return ApiResponse(
+        statusCode: 0,
+        success: false,
+        message: 'Network error: $e',
+      );
+    }
+  }
+
+  // =================================
+  // HANDLE POST RESPONSE
+  // =================================
+
+  static ApiResponse<T> _handlePostResponse<T>(
     http.Response response,
     T Function(Map<String, dynamic> json) fromJson,
   ) {
     try {
-      final decoded = jsonDecode(response.body);
-      if (decoded is! Map<String, dynamic>) {
+      if (response.body.trim().isEmpty) {
+        return ApiResponse(
+          statusCode: response.statusCode,
+          success: false,
+          message: 'Empty server response.',
+        );
+      }
+
+      final dynamic decoded = jsonDecode(response.body);
+
+      if (decoded is! Map) {
         return ApiResponse(
           statusCode: response.statusCode,
           success: false,
           message: 'Invalid server response.',
         );
       }
-      final success = response.statusCode >= 200 &&
-          response.statusCode < 300 && decoded['success'] == true;
-      final message = decoded['message']?.toString().trim().isNotEmpty == true
-          ? decoded['message'].toString()
-          : success
-              ? 'Success'
-              : 'The server rejected the request (HTTP ${response.statusCode}).';
-      return ApiResponse(
+
+      final json = Map<String, dynamic>.from(decoded);
+
+      final bool success =
+          response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          json['success'] == true;
+
+      final message =
+          json['message']?.toString() ??
+          json['error']?.toString() ??
+          'HTTP ${response.statusCode}';
+
+      return ApiResponse<T>(
         statusCode: response.statusCode,
         success: success,
         message: message,
-        data: success ? fromJson(decoded) : null,
+        data: success ? fromJson(json) : null,
       );
-    } catch (_) {
+    } catch (e) {
       return ApiResponse(
         statusCode: response.statusCode,
         success: false,
-        message: 'Invalid server response.',
+        message: 'Response error: $e',
       );
     }
   }

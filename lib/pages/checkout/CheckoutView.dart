@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/controller/cart_controller.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
@@ -244,6 +245,8 @@ class CheckoutView extends GetView<CartController> {
   }
 
   Widget _summary(BuildContext context) {
+    final bulkCheckoutUnavailable =
+        !DemoMode.enabled && controller.itemCount > 1;
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
@@ -295,33 +298,27 @@ class CheckoutView extends GetView<CartController> {
           const SizedBox(height: 18),
           _summaryRow('Courses (${controller.itemCount})',
               '₹${controller.subtotal.toStringAsFixed(2)}'),
-          _summaryRow('Bundle / coupon discount',
-              '- ₹${controller.discount.toStringAsFixed(2)}'),
           _summaryRow('GST (5%)', '₹${controller.taxAmount.toStringAsFixed(2)}'),
-          const SizedBox(height: 10),
-          TextField(
-            onChanged: controller.setCouponCode,
-            decoration: InputDecoration(
-              hintText: 'Coupon code',
-              prefixIcon: const Icon(Icons.local_offer_outlined, color: blue),
-              filled: true,
-              fillColor: const Color(0xfff4f9ff),
-              contentPadding: const EdgeInsets.symmetric(vertical: 13),
-              border: OutlineInputBorder(
+          if (bulkCheckoutUnavailable) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xfffff7df),
                 borderRadius: BorderRadius.circular(13),
-                borderSide: const BorderSide(color: border),
+                border: Border.all(color: const Color(0xffffdf8a)),
               ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(13),
-                borderSide: const BorderSide(color: border),
+              child: const Text(
+                'Bulk checkout is not available yet. Remove courses and checkout one at a time.',
+                style: TextStyle(
+                  color: Color(0xff805900),
+                  fontSize: 11,
+                  height: 1.4,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Coupon discounts are applied only when validated by the payment server.',
-            style: TextStyle(color: slate, fontSize: 10, height: 1.35),
-          ),
+          ],
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 14),
             child: Divider(color: border),
@@ -358,9 +355,10 @@ class CheckoutView extends GetView<CartController> {
             width: double.infinity,
             height: 50,
             child: ElevatedButton.icon(
-              onPressed: controller.isCheckingOut.value
+              onPressed: controller.isCheckingOut.value ||
+                      bulkCheckoutUnavailable
                   ? null
-                  : controller.startBulkCheckout,
+                  : controller.startCheckout,
               icon: controller.isCheckingOut.value
                   ? const SizedBox(
                       width: 17,
@@ -374,7 +372,11 @@ class CheckoutView extends GetView<CartController> {
               label: Text(
                 controller.isCheckingOut.value
                     ? 'Preparing secure checkout...'
-                    : 'Proceed to Pay (${controller.itemCount} Courses)',
+                    : DemoMode.enabled
+                        ? 'Complete demo enrollment (${controller.itemCount})'
+                        : controller.itemCount == 1
+                            ? 'Proceed to Pay'
+                            : 'Bulk checkout unavailable',
                 maxLines: 1,
               ),
               style: ElevatedButton.styleFrom(

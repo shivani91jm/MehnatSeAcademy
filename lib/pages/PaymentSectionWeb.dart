@@ -29,13 +29,18 @@ class _PaymentSectionState extends State<PaymentSection> {
   bool acceptedTerms = false;
   bool loading = false;
   String? orderId;
+  PaymentOrder? _pendingOrder;
+  double? _serverPrice;
+  double? _serverGst;
+  double? _serverTotal;
 
   late final JSFunction _successListener;
   late final JSFunction _failedListener;
   late final JSFunction _cancelListener;
 
-  double get _gst => widget.product.price * .05;
-  double get _total => widget.product.price + _gst;
+  double get _price => _serverPrice ?? widget.product.price;
+  double get _gst => _serverGst ?? _price * .05;
+  double get _total => _serverTotal ?? _price + _gst;
   bool get _demoCheckout => DemoMode.enabled || !PaymentConfig.enabled;
 
   @override
@@ -89,9 +94,13 @@ class _PaymentSectionState extends State<PaymentSection> {
       try {
         final auth = AuthRepository();
         if (!await auth.isLoggedIn()) {
-          await Get.toNamed(AppRoutes.login, arguments: const {'returnToPrevious': true});
+          await Get.toNamed(
+            AppRoutes.login,
+            arguments: const {'returnToPrevious': true},
+          );
         }
-        if (!await auth.isLoggedIn()) throw const PaymentAuthenticationException();
+        if (!await auth.isLoggedIn())
+          throw const PaymentAuthenticationException();
         await DemoSessionStore.enroll([widget.product.id]);
         if (Get.isRegistered<MyCoursesController>()) {
           await Get.find<MyCoursesController>().refreshCourses();
@@ -99,28 +108,52 @@ class _PaymentSectionState extends State<PaymentSection> {
         if (!mounted) return;
         _showMessage('Demo enrollment complete. No money was charged.');
         Get.offAllNamed(AppRoutes.myCourses);
-      } catch (error) { _showMessage(error.toString()); }
-      finally { if (mounted) setState(() => loading = false); }
+      } catch (error) {
+        _showMessage(error.toString());
+      } finally {
+        if (mounted) setState(() => loading = false);
+      }
       return;
     }
     try {
       final user = await _requireUser();
       final expectedAmount = (_total * 100).round();
-      final order = await _payments.createOrder(
-        courseId: widget.product.id,
-        userId: user['userId']!,
-        token: user['token']!,
-        amountPaise: expectedAmount,
-      );
+      final pendingOrder = _pendingOrder;
+      final order =
+          pendingOrder ??
+          await _payments.createOrder(
+            courseId: widget.product.id,
+            userId: user['userId']!,
+            token: user['token']!,
+          );
 
       if (order.amount != expectedAmount) {
-        throw PaymentException(
-          'The server amount does not match the checkout total. '
-          'Expected ₹${_total.toStringAsFixed(2)}; received '
-          '₹${(order.amount / 100).toStringAsFixed(2)}. Please contact support.',
+        if (pendingOrder != null) {
+          throw const PaymentException(
+            'The server order amount changed. Please try checkout again.',
+          );
+        }
+
+        setState(() {
+          _serverPrice = order.pricePaise! / 100;
+          _serverGst = order.gstPaise! / 100;
+          _serverTotal = order.amount / 100;
+          _pendingOrder = order;
+          acceptedTerms = false;
+        });
+        _showMessage(
+          'Price updated from the server. Review the new total, agree to the '
+          'terms again, then tap Pay to continue.',
         );
+        return;
       }
 
+      setState(() {
+        _serverPrice = order.pricePaise! / 100;
+        _serverGst = order.gstPaise! / 100;
+        _serverTotal = order.amount / 100;
+        _pendingOrder = null;
+      });
       orderId = order.orderId;
       RazorpayWebService.openCheckout(
         key: order.keyId,
@@ -140,10 +173,7 @@ class _PaymentSectionState extends State<PaymentSection> {
   String _value(JSAny? detail, String key) {
     if (detail == null) return '';
     try {
-      return (detail as JSObject)
-              .getProperty(key.toJS)
-              .dartify()
-              ?.toString() ??
+      return (detail as JSObject).getProperty(key.toJS).dartify()?.toString() ??
           '';
     } catch (_) {
       return '';
@@ -195,9 +225,11 @@ class _PaymentSectionState extends State<PaymentSection> {
 
   void _handlePaymentFailed(JSAny? detail) {
     final description = _value(detail, 'description');
-    _showMessage(description.isEmpty
-        ? 'Payment failed or was not completed. Please try again.'
-        : 'Payment failed: $description');
+    _showMessage(
+      description.isEmpty
+          ? 'Payment failed or was not completed. Please try again.'
+          : 'Payment failed: $description',
+    );
   }
 
   void _handlePaymentCancelled() {
@@ -206,15 +238,15 @@ class _PaymentSectionState extends State<PaymentSection> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final price = widget.product.price;
+    final price = _price;
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -236,29 +268,46 @@ class _PaymentSectionState extends State<PaymentSection> {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                (dark ? const Color(0xff173454) : Colors.white).withOpacity(.94),
-                (dark ? const Color(0xff102b4b) : const Color(0xffe7f2ff)).withOpacity(.88),
+                (dark ? const Color(0xff173454) : Colors.white).withOpacity(
+                  .94,
+                ),
+                (dark ? const Color(0xff102b4b) : const Color(0xffe7f2ff))
+                    .withOpacity(.88),
               ],
             ),
-            border: Border.all(color: dark ? const Color(0x665e91c8) : const Color(0xffc5e3ff), width: 1.4),
+            border: Border.all(
+              color: dark ? const Color(0x665e91c8) : const Color(0xffc5e3ff),
+              width: 1.4,
+            ),
             borderRadius: BorderRadius.circular(26),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
-                  color: dark ? const Color(0xff29496c) : const Color(0xffe0efff),
+                  color: dark
+                      ? const Color(0xff29496c)
+                      : const Color(0xffe0efff),
                   borderRadius: BorderRadius.circular(99),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.lock_rounded, color: Color(0xff086fe8), size: 14),
+                    Icon(
+                      Icons.lock_rounded,
+                      color: Color(0xff086fe8),
+                      size: 14,
+                    ),
                     SizedBox(width: 6),
                     Text(
-                      'LOCAL DEMO CHECKOUT',
+                      _demoCheckout
+                          ? 'LOCAL DEMO CHECKOUT'
+                          : PaymentConfig.razorpayKeyId,
                       style: TextStyle(
                         color: Color(0xff086fe8),
                         fontSize: 10,
@@ -281,7 +330,10 @@ class _PaymentSectionState extends State<PaymentSection> {
               const SizedBox(height: 5),
               Text(
                 'Review your order before continuing.',
-                style: TextStyle(color: dark ? Color(0xffa8bcd8) : Color(0xff496481), fontSize: 12),
+                style: TextStyle(
+                  color: dark ? Color(0xffa8bcd8) : Color(0xff496481),
+                  fontSize: 12,
+                ),
               ),
               const SizedBox(height: 20),
               _summaryRow('Course price', '₹${price.toStringAsFixed(2)}'),
@@ -299,9 +351,14 @@ class _PaymentSectionState extends State<PaymentSection> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: (dark ? const Color(0xff102b4b) : Colors.white).withOpacity(.82),
+                  color: (dark ? const Color(0xff102b4b) : Colors.white)
+                      .withOpacity(.82),
                   borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: dark ? const Color(0x665e91c8) : const Color(0xffd5e8fb)),
+                  border: Border.all(
+                    color: dark
+                        ? const Color(0x665e91c8)
+                        : const Color(0xffd5e8fb),
+                  ),
                 ),
                 child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -364,8 +421,8 @@ class _PaymentSectionState extends State<PaymentSection> {
                     _demoCheckout
                         ? 'Complete demo enrollment'
                         : loading
-                            ? 'Preparing secure payment...'
-                            : 'Pay ₹${_total.toStringAsFixed(2)}',
+                        ? 'Preparing secure payment...'
+                        : 'Pay ₹${_total.toStringAsFixed(2)}',
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xff086fe8),
@@ -420,7 +477,9 @@ class _PaymentSectionState extends State<PaymentSection> {
           Text(
             value,
             style: TextStyle(
-              color: Theme.of(context).brightness == Brightness.dark ? const Color(0xfff4f7ff) : const Color(0xff092b70),
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xfff4f7ff)
+                  : const Color(0xff092b70),
               fontSize: strong ? 19 : 13,
               fontWeight: strong ? FontWeight.w900 : FontWeight.w700,
             ),

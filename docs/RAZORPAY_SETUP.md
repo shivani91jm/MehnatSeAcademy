@@ -18,6 +18,7 @@ The Flutter app uses the existing PHP API. Course discovery is available at `GET
 
 The PHP backend must independently:
 - Load the course price from the database and calculate the payable amount in paise, including the checkout's 5% GST where applicable.
+- Return the database price, GST, and total with the created order so checkout can display the server-authoritative amounts.
 - Create Razorpay orders using its server-side Key Secret.
 - Verify the HMAC-SHA256 signature over `order_id|payment_id` using the server-side Key Secret.
 - Confirm the order/payment amount and currency and ensure the payment belongs to the requested course and user.

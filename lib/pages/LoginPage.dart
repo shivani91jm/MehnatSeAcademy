@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mehnatse_product/controller/auth/register_controller.dart';
@@ -15,8 +14,6 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage>
     with SingleTickerProviderStateMixin {
-
-  final _formKey = GlobalKey<FormState>();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
@@ -50,15 +47,13 @@ class _LoginPageState extends State<LoginPage>
       curve: Curves.easeIn,
     );
 
-    slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.10),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: animationController,
-        curve: Curves.easeOutCubic,
-      ),
-    );
+    slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.10), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: animationController,
+            curve: Curves.easeOutCubic,
+          ),
+        );
 
     animationController.forward();
   }
@@ -72,8 +67,6 @@ class _LoginPageState extends State<LoginPage>
   }
 
   void loginUser() {
-    if (!_formKey.currentState!.validate()) return;
-
     FocusScope.of(context).unfocus();
 
     // Existing RegisterController API login
@@ -94,10 +87,7 @@ class _LoginPageState extends State<LoginPage>
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(50),
-            border: Border.all(
-              color: yellow,
-              width: 1.5,
-            ),
+            border: Border.all(color: yellow, width: 1.5),
             boxShadow: [
               BoxShadow(
                 color: yellow.withOpacity(0.20),
@@ -113,11 +103,7 @@ class _LoginPageState extends State<LoginPage>
               fit: BoxFit.contain,
               errorBuilder: (context, error, stackTrace) {
                 return const Center(
-                  child: Icon(
-                    Icons.school,
-                    size: 55,
-                    color: navy,
-                  ),
+                  child: Icon(Icons.school, size: 55, color: navy),
                 );
               },
             ),
@@ -155,54 +141,33 @@ class _LoginPageState extends State<LoginPage>
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(
-        color: Colors.white54,
-        fontSize: 13,
-      ),
-      prefixIcon: Icon(
-        icon,
-        color: const Color(0xFF64B5F6),
-        size: 20,
-      ),
+      hintStyle: const TextStyle(color: Colors.white54, fontSize: 13),
+      prefixIcon: Icon(icon, color: const Color(0xFF64B5F6), size: 20),
       suffixIcon: suffix,
       filled: true,
       fillColor: Colors.white.withOpacity(0.09),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 16,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(
-          color: Colors.white.withOpacity(0.22),
-        ),
+        borderSide: BorderSide(color: Colors.white.withOpacity(0.22)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: Color(0xFF00B4F0),
-          width: 1.6,
-        ),
+        borderSide: const BorderSide(color: Color(0xFF00B4F0), width: 1.6),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: Colors.redAccent,
-        ),
+        borderSide: const BorderSide(color: Colors.redAccent),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: Colors.redAccent,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
       ),
     );
   }
 
   Widget _loginForm() {
     return Form(
-      key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -220,10 +185,7 @@ class _LoginPageState extends State<LoginPage>
 
           const Text(
             'Sign in to continue your learning journey.',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 12,
-            ),
+            style: TextStyle(color: Colors.white70, fontSize: 12),
           ),
 
           const SizedBox(height: 17),
@@ -242,27 +204,11 @@ class _LoginPageState extends State<LoginPage>
           TextFormField(
             controller: emailController,
             keyboardType: TextInputType.emailAddress,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 14,
-            ),
+            style: const TextStyle(color: Colors.white, fontSize: 14),
             decoration: _inputDecoration(
               hint: 'Enter your email',
               icon: Icons.email_outlined,
             ),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Please enter email';
-              }
-
-              if (!RegExp(
-                r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-              ).hasMatch(value.trim())) {
-                return 'Enter a valid email';
-              }
-
-              return null;
-            },
           ),
 
           const SizedBox(height: 17),
@@ -281,10 +227,7 @@ class _LoginPageState extends State<LoginPage>
           TextFormField(
             controller: passwordController,
             obscureText: obscurePassword,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 14,
-            ),
+            style: const TextStyle(color: Colors.white, fontSize: 14),
             decoration: _inputDecoration(
               hint: 'Enter your password',
               icon: Icons.lock_outline,
@@ -295,24 +238,11 @@ class _LoginPageState extends State<LoginPage>
                   });
                 },
                 icon: Icon(
-                  obscurePassword
-                      ? Icons.visibility_off
-                      : Icons.visibility,
+                  obscurePassword ? Icons.visibility_off : Icons.visibility,
                   color: Colors.white70,
                 ),
               ),
             ),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Please enter password';
-              }
-
-              if (value.length < 6) {
-                return 'Minimum 6 characters required';
-              }
-
-              return null;
-            },
             onFieldSubmitted: (_) => loginUser(),
           ),
 
@@ -337,10 +267,7 @@ class _LoginPageState extends State<LoginPage>
 
               const Text(
                 'Remember me',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 11,
-                ),
+                style: TextStyle(color: Colors.white70, fontSize: 11),
               ),
 
               const Spacer(),
@@ -355,10 +282,7 @@ class _LoginPageState extends State<LoginPage>
                 },
                 child: const Text(
                   'Forgot Password?',
-                  style: TextStyle(
-                    color: Color(0xFF75D6FF),
-                    fontSize: 11,
-                  ),
+                  style: TextStyle(color: Color(0xFF75D6FF), fontSize: 11),
                 ),
               ),
             ],
@@ -367,14 +291,11 @@ class _LoginPageState extends State<LoginPage>
           const SizedBox(height: 15),
 
           Obx(
-                () => Container(
+            () => Container(
               height: 49,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFF00B4F0),
-                    Color(0xFF087BEA),
-                  ],
+                  colors: [Color(0xFF00B4F0), Color(0xFF087BEA)],
                 ),
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
@@ -386,9 +307,7 @@ class _LoginPageState extends State<LoginPage>
                 ],
               ),
               child: ElevatedButton(
-                onPressed: controller.islogin.value
-                    ? null
-                    : loginUser,
+                onPressed: controller.islogin.value ? null : loginUser,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.transparent,
                   disabledBackgroundColor: Colors.transparent,
@@ -399,21 +318,21 @@ class _LoginPageState extends State<LoginPage>
                 ),
                 child: controller.islogin.value
                     ? const SizedBox(
-                  height: 22,
-                  width: 22,
-                  child: CircularProgressIndicator(
-                    color: Colors.white,
-                    strokeWidth: 2,
-                  ),
-                )
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
                     : const Text(
-                  'Login to Your Account',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                        'Login to Your Account',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
               ),
             ),
           ),
@@ -426,10 +345,7 @@ class _LoginPageState extends State<LoginPage>
               const Flexible(
                 child: Text(
                   "Don't have an account?",
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: Colors.white70, fontSize: 12),
                 ),
               ),
               TextButton(
@@ -466,11 +382,10 @@ class _LoginPageState extends State<LoginPage>
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final mobile = constraints.maxWidth < 650;
-                final tablet = constraints.maxWidth >= 650 && constraints.maxWidth < 1050;
+                final tablet =
+                    constraints.maxWidth >= 650 && constraints.maxWidth < 1050;
 
-                final cardWidth = mobile
-                    ? constraints.maxWidth - 32
-                    : 440.0;
+                final cardWidth = mobile ? constraints.maxWidth - 32 : 440.0;
 
                 return Center(
                   child: FadeTransition(
@@ -479,7 +394,11 @@ class _LoginPageState extends State<LoginPage>
                       position: slideAnimation,
                       child: SingleChildScrollView(
                         padding: EdgeInsets.symmetric(
-                          horizontal: mobile ? 16 : tablet ? 24 : 48,
+                          horizontal: mobile
+                              ? 16
+                              : tablet
+                              ? 24
+                              : 48,
                           vertical: 18,
                         ),
                         child: ConstrainedBox(
@@ -498,9 +417,7 @@ class _LoginPageState extends State<LoginPage>
                                 width: cardWidth,
                                 child: AnimatedGlassCard(
                                   child: Padding(
-                                    padding: EdgeInsets.all(
-                                      mobile ? 21 : 30,
-                                    ),
+                                    padding: EdgeInsets.all(mobile ? 21 : 30),
                                     child: _loginForm(),
                                   ),
                                 ),

@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:flutter/material.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
 import 'package:mehnatse_product/controller/my_courses_controller.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
@@ -33,7 +34,16 @@ class RegisterController extends GetxController {
       Get.offAllNamed(AppRoutes.main);
     } else {
       errorMessage.value = response.message;
-      Get.snackbar('Error', response.message);
+      Get.snackbar(
+        'Error',
+        response.message,
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFFB00020),
+        colorText: Colors.white,
+        margin: const EdgeInsets.all(16),
+        borderRadius: 12,
+        duration: const Duration(seconds: 4),
+      );
     }
   }
 
@@ -47,8 +57,8 @@ class RegisterController extends GetxController {
         await Get.find<MyCoursesController>().refreshCourses();
       }
       final arguments = Get.arguments;
-      final returnToPrevious = arguments is Map &&
-          arguments['returnToPrevious'] == true;
+      final returnToPrevious =
+          arguments is Map && arguments['returnToPrevious'] == true;
       if (returnToPrevious && Get.key.currentState?.canPop() == true) {
         Get.back(result: true);
       } else {
@@ -56,7 +66,16 @@ class RegisterController extends GetxController {
       }
     } else {
       errorMessage.value = response.message;
-      Get.snackbar('Error', response.message);
+      Get.snackbar(
+        'Sign in failed',
+        response.message,
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFFB00020),
+        colorText: Colors.white,
+        margin: const EdgeInsets.all(16),
+        borderRadius: 12,
+        duration: const Duration(seconds: 4),
+      );
     }
   }
 }

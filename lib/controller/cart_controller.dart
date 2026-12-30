@@ -9,16 +9,12 @@ import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
 import 'package:mehnatse_product/repositories/payment/payment_repository.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
-import 'package:mehnatse_product/services/bulk_payment_gateway.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class CartController extends GetxController {
-  CartController({
-    AuthRepository? authRepository,
-    PaymentRepository? paymentRepository,
-  })  : _auth = authRepository ?? AuthRepository(),
-        _payments = paymentRepository ?? PaymentRepository();
+  CartController({AuthRepository? authRepository})
+      : _auth = authRepository ?? AuthRepository();
 
   static const _legacyStorageKey = 'mehnatse_cart_v1';
   static const _cartKeyPrefix = 'mehnatse_cart_v1_user_';
@@ -28,23 +24,17 @@ class CartController extends GetxController {
   static const double taxRate = .05;
 
   final AuthRepository _auth;
-  final PaymentRepository _payments;
   final RxList<Course> items = <Course>[].obs;
   final RxBool isReady = false.obs;
   final RxBool isCheckingOut = false.obs;
-  final RxString couponCode = ''.obs;
-  final RxInt serverDiscountPaise = 0.obs;
   final RxString checkoutMessage = ''.obs;
 
-  BulkPaymentGateway? _gateway;
-  bool _verificationInProgress = false;
   Future<void>? _restoreFuture;
 
   int get itemCount => items.length;
   double get subtotal =>
       items.fold<double>(0, (sum, course) => sum + course.price);
-  double get discount => serverDiscountPaise.value / 100;
-  double get taxableAmount => (subtotal - discount).clamp(0, double.infinity).toDouble();
+  double get taxableAmount => subtotal;
   double get taxAmount => taxableAmount * taxRate;
   double get total => taxableAmount + taxAmount;
   int get totalPaise => (total * 100).round();
@@ -102,7 +92,6 @@ class CartController extends GetxController {
     }
     if (!containsCourse(course.id)) {
       items.add(course);
-      serverDiscountPaise.value = 0;
       await _persist();
     }
   }
@@ -132,7 +121,6 @@ class CartController extends GetxController {
     final previousLength = items.length;
     items.removeWhere((course) => purchasedIds.contains(course.id));
     if (items.length != previousLength) {
-      serverDiscountPaise.value = 0;
       await _persist();
     }
   }
@@ -140,37 +128,25 @@ class CartController extends GetxController {
   Future<void> removeCourse(int courseId) async {
     await _ready();
     items.removeWhere((course) => course.id == courseId);
-    serverDiscountPaise.value = 0;
     await _persist();
   }
 
   Future<void> clearCart() async {
     items.clear();
-    couponCode.value = '';
-    serverDiscountPaise.value = 0;
     await _persist();
   }
 
   Future<void> _removePurchased(Iterable<int> courseIds) async {
     final purchased = courseIds.toSet();
     items.removeWhere((course) => purchased.contains(course.id));
-    if (items.isEmpty) {
-      couponCode.value = '';
-      serverDiscountPaise.value = 0;
-    }
     await _persist();
-  }
-
-  void setCouponCode(String value) {
-    couponCode.value = value.trim();
-    serverDiscountPaise.value = 0;
   }
 
   Future<void> browseCourses() async {
     await Get.toNamed(AppRoutes.courses);
   }
 
-  Future<void> startBulkCheckout() async {
+  Future<void> startCheckout() async {
     await _ready();
     if (items.isEmpty || isCheckingOut.value) return;
 
@@ -203,98 +179,19 @@ class CartController extends GetxController {
       return;
     }
 
-    isCheckingOut.value = true;
-    checkoutMessage.value = '';
-    serverDiscountPaise.value = 0;
-    try {
-      if (!await _auth.isLoggedIn()) {
-        await Get.toNamed(AppRoutes.login, arguments: const {'returnToPrevious': true});
-        if (!await _auth.isLoggedIn()) throw const PaymentAuthenticationException();
-        await restoreCart();
-      }
-
-      final user = await _payments.loadSignedInUser();
-      final courseIds = items.map((course) => course.id).toList(growable: false);
-      final expectedAmount = totalPaise;
-      final order = await _payments.createBulkOrder(
-        courseIds: courseIds,
-        userId: user['userId']!,
-        token: user['token']!,
-        amountPaise: expectedAmount,
-        couponCode: couponCode.value,
-      );
-      serverDiscountPaise.value = order.discountAmount;
-      final validatedAmount = totalPaise;
-
-      if (order.amount != validatedAmount) {
-        throw PaymentException(
-          'The server total does not match this cart. Expected ₹${(validatedAmount / 100).toStringAsFixed(2)} after the validated discount, received ₹${(order.amount / 100).toStringAsFixed(2)}. Please refresh the cart or contact support.',
-        );
-      }
-
-      _gateway?.dispose();
-      _gateway = BulkPaymentGateway();
-      _gateway!.open(
-        order: order,
-        name: user['name']!.isEmpty ? 'Mehnat Se Student' : user['name']!,
-        email: user['email']!,
-        mobile: user['mobile']!,
-        onSuccess: (paymentId, orderId, signature) {
-          _verifyBulkPayment(
-            courseIds: courseIds,
-            user: user,
-            paymentId: paymentId,
-            orderId: orderId,
-            signature: signature,
-          );
-        },
-        onFailure: (message) {
-          isCheckingOut.value = false;
-          _showMessage(message);
-        },
-      );
-    } catch (error) {
-      isCheckingOut.value = false;
-      _showMessage(error.toString());
-    }
-  }
-
-  Future<void> _verifyBulkPayment({
-    required List<int> courseIds,
-    required Map<String, String> user,
-    required String paymentId,
-    required String orderId,
-    required String signature,
-  }) async {
-    if (_verificationInProgress) return;
-    _verificationInProgress = true;
-    try {
-      await _payments.verifyBulkPayment(
-        courseIds: courseIds,
-        userId: user['userId']!,
-        token: user['token']!,
-        orderId: orderId,
-        paymentId: paymentId,
-        signature: signature,
-      );
-      await _removePurchased(courseIds);
-      isCheckingOut.value = false;
-      _showMessage('Payment verified. Your courses are now available in My Courses.');
-      Get.offAllNamed(AppRoutes.myCourses);
-    } catch (error) {
-      isCheckingOut.value = false;
+    if (items.length != 1) {
       _showMessage(
-        'Payment was received, but verification is not complete. Course access remains locked and your cart is saved. ${error.toString()}',
+        'Bulk checkout is not available yet. Please checkout one course at a time.',
       );
-    } finally {
-      _verificationInProgress = false;
+      return;
     }
+
+    // The bulk-order endpoint is not deployed; use the existing single-order checkout.
+    await Get.toNamed(AppRoutes.payment, arguments: items.single);
   }
 
   Future<void> clearForLogout() async {
     items.clear();
-    couponCode.value = '';
-    serverDiscountPaise.value = 0;
     final prefs = await SharedPreferences.getInstance();
     for (final key in prefs.getKeys()) {
       if (key == _legacyStorageKey || key.startsWith(_cartKeyPrefix)) {
@@ -370,10 +267,4 @@ class CartController extends GetxController {
     );
   }
 
-  @override
-  void onClose() {
-    _gateway?.dispose();
-    _payments.close();
-    super.onClose();
-  }
 }

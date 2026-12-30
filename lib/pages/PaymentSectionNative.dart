@@ -27,9 +27,14 @@ class _PaymentSectionState extends State<PaymentSection> {
   bool acceptedTerms = false;
   bool loading = false;
   String? orderId;
+  PaymentOrder? _pendingOrder;
+  double? _serverPrice;
+  double? _serverGst;
+  double? _serverTotal;
 
-  double get _gst => widget.product.price * .05;
-  double get _total => widget.product.price + _gst;
+  double get _price => _serverPrice ?? widget.product.price;
+  double get _gst => _serverGst ?? _price * .05;
+  double get _total => _serverTotal ?? _price + _gst;
   bool get _demoCheckout => DemoMode.enabled || !PaymentConfig.enabled;
 
   @override
@@ -90,21 +95,42 @@ class _PaymentSectionState extends State<PaymentSection> {
     try {
       final user = await _requireUser();
       final expectedAmount = (_total * 100).round();
-      final order = await _payments.createOrder(
-        courseId: widget.product.id,
-        userId: user['userId']!,
-        token: user['token']!,
-        amountPaise: expectedAmount,
-      );
+      final pendingOrder = _pendingOrder;
+      final order =
+          pendingOrder ??
+          await _payments.createOrder(
+            courseId: widget.product.id,
+            userId: user['userId']!,
+            token: user['token']!,
+          );
 
       if (order.amount != expectedAmount) {
-        throw PaymentException(
-          'The server amount does not match the checkout total. '
-          'Expected ₹${_total.toStringAsFixed(2)}; received '
-          '₹${(order.amount / 100).toStringAsFixed(2)}. Please contact support.',
+        if (pendingOrder != null) {
+          throw const PaymentException(
+            'The server order amount changed. Please try checkout again.',
+          );
+        }
+
+        setState(() {
+          _serverPrice = order.pricePaise! / 100;
+          _serverGst = order.gstPaise! / 100;
+          _serverTotal = order.amount / 100;
+          _pendingOrder = order;
+          acceptedTerms = false;
+        });
+        _showMessage(
+          'Price updated from the server. Review the new total, agree to the '
+          'terms again, then tap Pay to continue.',
         );
+        return;
       }
 
+      setState(() {
+        _serverPrice = order.pricePaise! / 100;
+        _serverGst = order.gstPaise! / 100;
+        _serverTotal = order.amount / 100;
+        _pendingOrder = null;
+      });
       orderId = order.orderId;
       _razorpay.open({
         'key': order.keyId,
@@ -188,7 +214,7 @@ class _PaymentSectionState extends State<PaymentSection> {
 
   @override
   Widget build(BuildContext context) {
-    final price = widget.product.price;
+    final price = _price;
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(

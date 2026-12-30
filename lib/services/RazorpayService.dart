@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
@@ -13,19 +12,30 @@ class RazorpayWebService {
     required String email,
     required String mobile,
   }) {
-    final jsFunction = web.window.getProperty('openRazorpayCheckout'.toJS);
+    final jsFunction =
+    web.window.getProperty(
+      'openRazorpayCheckout'.toJS,
+    );
+
     if (jsFunction == null) {
-      throw StateError('Razorpay Checkout JavaScript function was not loaded.');
+      throw Exception(
+        'Razorpay Checkout JavaScript function not found.',
+      );
     }
 
-    final payload = jsonEncode({
-      'key': key,
-      'orderId': orderId,
-      'amount': amount,
-      'name': name,
-      'email': email,
-      'mobile': mobile,
-    });
-    (jsFunction as JSFunction).callAsFunction(null, payload.toJS);
+    (jsFunction as JSFunction).callAsFunction(
+      null,
+
+      key.toJS,
+
+      orderId.toJS,
+
+      amount.toJS,
+
+      name.toJS,
+
+
+    );
+
   }
 }
