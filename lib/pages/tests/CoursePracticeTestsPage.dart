@@ -22,6 +22,7 @@ class _CoursePracticeTestsPageState extends State<CoursePracticeTestsPage> {
   List<Map<String, dynamic>> _history = [];
   bool _loadingHistory = true;
   bool _submitted = false;
+  bool _isSubmitting = false;
   int _current = 0;
 
   @override
@@ -70,12 +71,16 @@ class _CoursePracticeTestsPageState extends State<CoursePracticeTestsPage> {
   }
 
   Future<void> _loadHistory() async {
-    final attempts = await DemoSessionStore.testAttempts(courseId: widget.courseId);
-    if (!mounted) return;
-    setState(() {
-      _history = attempts;
-      _loadingHistory = false;
-    });
+    try {
+      final attempts = await DemoSessionStore.testAttempts(courseId: widget.courseId);
+      if (!mounted) return;
+      setState(() => _history = attempts);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _history = []);
+    } finally {
+      if (mounted) setState(() => _loadingHistory = false);
+    }
   }
 
   int get _score => _questions.asMap().entries
@@ -97,7 +102,8 @@ class _CoursePracticeTestsPageState extends State<CoursePracticeTestsPage> {
   }
 
   Future<void> _submit() async {
-    if (_submitted) return;
+    if (_submitted || _isSubmitting) return;
+    setState(() => _isSubmitting = true);
     final percentage = (_score * 100 / _questions.length).round();
     final review = _questions.asMap().entries.map((entry) {
       final selected = _answers[entry.key];
@@ -110,7 +116,8 @@ class _CoursePracticeTestsPageState extends State<CoursePracticeTestsPage> {
       };
     }).toList();
 
-    await DemoSessionStore.saveTestAttempt({
+    try {
+      await DemoSessionStore.saveTestAttempt({
       'courseId': widget.courseId,
       'courseTitle': widget.courseTitle,
       'testTitle': '${widget.courseTitle} Practice Test',
@@ -121,11 +128,20 @@ class _CoursePracticeTestsPageState extends State<CoursePracticeTestsPage> {
       'date': DateTime.now().toIso8601String(),
       'badgeName': _badgeFor(percentage),
       'review': review,
-    });
-
-    if (!mounted) return;
-    setState(() => _submitted = true);
-    await _loadHistory();
+      });
+      if (!mounted) return;
+      setState(() {
+        _submitted = true;
+        _isSubmitting = false;
+      });
+      await _loadHistory();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save this attempt. Please try again.')),
+      );
+    }
   }
 
   void _restart() {
@@ -229,7 +245,13 @@ class _CoursePracticeTestsPageState extends State<CoursePracticeTestsPage> {
           if (_current < _questions.length - 1)
             ElevatedButton(onPressed: () => setState(() => _current++), style: _buttonStyle, child: const Text('Next'))
           else
-            ElevatedButton(onPressed: _submit, style: _buttonStyle, child: const Text('Submit test')),
+            ElevatedButton(
+              onPressed: _isSubmitting ? null : _submit,
+              style: _buttonStyle,
+              child: _isSubmitting
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Text('Submit test'),
+            ),
         ]),
       ],
     ));
