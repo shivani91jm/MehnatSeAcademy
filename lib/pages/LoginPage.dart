@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:mehnatse_product/services/demo_session_store.dart';
 import 'package:mehnatse_product/controller/auth/register_controller.dart';
 import 'package:mehnatse_product/pages/RgisterPage.dart';
 import 'package:mehnatse_product/pages/widget/AnimatedBlueBackground.dart';
@@ -16,6 +17,7 @@ class _LoginPageState extends State<LoginPage>
     with SingleTickerProviderStateMixin {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
 
   late RegisterController controller;
 
@@ -55,6 +57,7 @@ class _LoginPageState extends State<LoginPage>
           ),
         );
 
+    _loadRememberedLogin();
     animationController.forward();
   }
 
@@ -66,14 +69,114 @@ class _LoginPageState extends State<LoginPage>
     super.dispose();
   }
 
-  void loginUser() {
-    FocusScope.of(context).unfocus();
+  Future<void> _loadRememberedLogin() async {
+    try {
+      final enabled = await DemoSessionStore.rememberMeEnabled();
+      final identifier = await DemoSessionStore.rememberedIdentifier();
+      if (!mounted) return;
+      setState(() {
+        rememberMe = enabled;
+        if (enabled && identifier != null) emailController.text = identifier;
+      });
+    } catch (_) {}
+  }
 
-    // Existing RegisterController API login
-    controller.login(
+  Future<void> loginUser() async {
+    if (controller.islogin.value) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
+    try {
+      await DemoSessionStore.saveRememberMe(
+        enabled: rememberMe,
+        identifier: emailController.text.trim(),
+      );
+    } catch (_) {}
+    await controller.login(
       email: emailController.text.trim(),
       password: passwordController.text,
     );
+  }
+
+  Future<void> _showForgotPasswordDialog() async {
+    final identifier = TextEditingController(text: emailController.text.trim());
+    final mobile = TextEditingController();
+    final newPassword = TextEditingController();
+    final confirmPassword = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    var busy = false;
+
+    await Get.dialog(
+      StatefulBuilder(builder: (dialogContext, setDialogState) {
+        return AlertDialog(
+          title: const Text('Reset demo password'),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Text('Verify your registered email and mobile number, then set a new local demo password. No email or API request is sent.'),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: identifier,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(labelText: 'Registered email'),
+                  validator: (v) => v == null || !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v.trim()) ? 'Enter a valid email' : null,
+                ),
+                TextFormField(
+                  controller: mobile,
+                  keyboardType: TextInputType.phone,
+                  maxLength: 10,
+                  decoration: const InputDecoration(labelText: 'Registered 10-digit mobile'),
+                  validator: (v) => v == null || !RegExp(r'^[0-9]{10}$').hasMatch(v.trim()) ? 'Enter a valid 10-digit mobile' : null,
+                ),
+                TextFormField(
+                  controller: newPassword,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'New password'),
+                  validator: (v) => v == null || v.length < 6 ? 'Use at least 6 characters' : null,
+                ),
+                TextFormField(
+                  controller: confirmPassword,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'Confirm new password'),
+                  validator: (v) => v != newPassword.text ? 'Passwords do not match' : null,
+                ),
+              ]),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: busy ? null : () => Get.back(), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: busy ? null : () async {
+                if (!(formKey.currentState?.validate() ?? false)) return;
+                setDialogState(() => busy = true);
+                try {
+                  final success = await controller.resetDemoPassword(
+                    identifier: identifier.text.trim(),
+                    mobile: mobile.text.trim(),
+                    newPassword: newPassword.text,
+                  );
+                  if (Get.isDialogOpen ?? false) Get.back();
+                  Get.snackbar(
+                    success ? 'Password updated' : 'Verification failed',
+                    success ? 'Your local demo password has been reset. You can now sign in.' : 'Email and mobile number did not match a local demo account.',
+                    snackPosition: SnackPosition.BOTTOM,
+                  );
+                } catch (_) {
+                  setDialogState(() => busy = false);
+                  Get.snackbar('Reset failed', 'Please try again.');
+                }
+              },
+              child: busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Reset password'),
+            ),
+          ],
+        );
+      }),
+      barrierDismissible: false,
+    );
+    identifier.dispose();
+    mobile.dispose();
+    newPassword.dispose();
+    confirmPassword.dispose();
   }
 
   Widget _logo() {
@@ -168,6 +271,7 @@ class _LoginPageState extends State<LoginPage>
 
   Widget _loginForm() {
     return Form(
+      key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -206,9 +310,17 @@ class _LoginPageState extends State<LoginPage>
             keyboardType: TextInputType.emailAddress,
             style: const TextStyle(color: Colors.white, fontSize: 14),
             decoration: _inputDecoration(
-              hint: 'Enter your email',
+              hint: 'Enter email or 10-digit mobile',
               icon: Icons.email_outlined,
             ),
+            validator: (value) {
+              final input = value?.trim() ?? '';
+              if (input.isEmpty) return 'Please enter your email or mobile number';
+              final isEmail = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(input);
+              final isMobile = RegExp(r'^[0-9]{10}$').hasMatch(input);
+              if (!isEmail && !isMobile) return 'Enter a valid email or 10-digit mobile';
+              return null;
+            },
           ),
 
           const SizedBox(height: 17),
@@ -243,6 +355,7 @@ class _LoginPageState extends State<LoginPage>
                 ),
               ),
             ),
+            validator: (value) => value == null || value.isEmpty ? 'Please enter your password' : null,
             onFieldSubmitted: (_) => loginUser(),
           ),
 
@@ -258,9 +371,12 @@ class _LoginPageState extends State<LoginPage>
                   checkColor: Colors.white,
                   side: const BorderSide(color: Colors.white70),
                   onChanged: (value) {
-                    setState(() {
-                      rememberMe = value ?? false;
-                    });
+                    final enabled = value ?? false;
+                    setState(() => rememberMe = enabled);
+                    DemoSessionStore.saveRememberMe(
+                      enabled: enabled,
+                      identifier: emailController.text.trim(),
+                    ).catchError((_) {});
                   },
                 ),
               ),
@@ -273,13 +389,7 @@ class _LoginPageState extends State<LoginPage>
               const Spacer(),
 
               TextButton(
-                onPressed: () {
-                  Get.snackbar(
-                    'Forgot Password',
-                    'Please contact the academy for password recovery.',
-                    snackPosition: SnackPosition.BOTTOM,
-                  );
-                },
+                onPressed: _showForgotPasswordDialog,
                 child: const Text(
                   'Forgot Password?',
                   style: TextStyle(color: Color(0xFF75D6FF), fontSize: 11),
@@ -307,7 +417,7 @@ class _LoginPageState extends State<LoginPage>
                 ],
               ),
               child: ElevatedButton(
-                onPressed: controller.islogin.value ? null : loginUser,
+                onPressed: controller.islogin.value ? null : () => loginUser(),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.transparent,
                   disabledBackgroundColor: Colors.transparent,

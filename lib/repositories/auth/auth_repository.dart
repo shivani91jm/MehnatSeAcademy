@@ -63,6 +63,19 @@ class AuthRepository {
     return response;
   }
 
+  Future<bool> resetDemoPassword({
+    required String identifier,
+    required String mobile,
+    required String newPassword,
+  }) async {
+    if (!DemoMode.enabled) return false;
+    return DemoSessionStore.resetPassword(
+      identifier: identifier,
+      mobile: mobile,
+      newPassword: newPassword,
+    );
+  }
+
   Future<void> _persist(ApiResponse<LoginResponse> response) async {
     final data = response.data;
     if (!response.isSuccess || data == null) return;
