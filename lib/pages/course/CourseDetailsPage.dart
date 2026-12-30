@@ -648,6 +648,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
         videoUrl: _lectureUrl(lecture),
         liveUrl: liveUrl,
         archiveUrl: archiveUrl,
+        roomName: lecture.roomName?.trim() ?? '',
         isLive: isRecording,
         hasNextVideo: next != null,
         onNextVideo: next == null
