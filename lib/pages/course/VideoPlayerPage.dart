@@ -1,10 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:livekit_client/livekit_client.dart' show Room, RoomOptions;
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/services/demo_session_store.dart';
+import 'package:mehnatse_product/controller/CourseControllerl.dart';
+import 'package:mehnatse_product/repositories/CourseRepository.dart';
+import 'package:mehnatse_product/pages/course/LiveChat.dart';
 class StudentCourseVideoPage extends StatefulWidget {
   final int lectureId;
   final String title;
@@ -12,6 +17,7 @@ class StudentCourseVideoPage extends StatefulWidget {
 
   final String liveUrl;
   final String archiveUrl;
+  final String roomName;
   final bool isLive;
   final bool hasNextVideo;
   final VoidCallback? onNextVideo;
@@ -23,6 +29,7 @@ class StudentCourseVideoPage extends StatefulWidget {
     required this.videoUrl,
     required this.liveUrl,
     required this.archiveUrl,
+    this.roomName = '',
     required this.isLive,
     this.hasNextVideo = false,
     this.onNextVideo,
@@ -35,6 +42,9 @@ class StudentCourseVideoPage extends StatefulWidget {
 class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
   bool isLiveMode = true;
   bool isSwitchingStream = false;
+  Room? chatRoom;
+  bool isConnectingChat = false;
+  String chatError = '';
   late final Player player;
   late final VideoController videoController;
 
@@ -104,7 +114,59 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
     _listenPlayer();
     _openVideo();
-    _addDemoMessages();
+    _connectLiveChat();
+  }
+
+  Future<void> _connectLiveChat() async {
+    if (widget.roomName.trim().isEmpty) {
+      if (mounted) setState(() => chatError = 'Live chat is not linked to this lecture yet.');
+      return;
+    }
+    if (mounted) setState(() {
+      isConnectingChat = true;
+      chatError = '';
+    });
+    try {
+      final controller = Get.isRegistered<CourseController>()
+          ? Get.find<CourseController>()
+          : Get.put(CourseController(repository: CourseRepository()));
+      await controller.generateLiveKitToken(roomName: widget.roomName.trim());
+      final tokenData = controller.liveKitToken.value;
+      if (tokenData == null || tokenData.token.isEmpty || tokenData.livekitUrl.isEmpty) {
+        throw StateError(controller.liveKitError.value.isNotEmpty
+            ? controller.liveKitError.value
+            : 'Unable to connect to live chat.');
+      }
+      final connectedRoom = Room(
+        roomOptions: const RoomOptions(adaptiveStream: true, dynacast: true),
+      );
+      await connectedRoom.connect(tokenData.livekitUrl, tokenData.token);
+      await connectedRoom.localParticipant?.setMicrophoneEnabled(false);
+      await connectedRoom.localParticipant?.setCameraEnabled(false);
+      if (!mounted) {
+        await connectedRoom.disconnect();
+        await connectedRoom.dispose();
+        return;
+      }
+      setState(() {
+        chatRoom = connectedRoom;
+        isConnectingChat = false;
+      });
+    } catch (error) {
+      if (mounted) setState(() {
+        isConnectingChat = false;
+        chatError = error.toString().replaceFirst('Bad state: ', '');
+      });
+    }
+  }
+
+  Future<void> _disconnectLiveChat() async {
+    final current = chatRoom;
+    chatRoom = null;
+    if (current != null) {
+      await current.disconnect();
+      await current.dispose();
+    }
   }
 
   // Future<void> _openVideo() async {
@@ -216,6 +278,31 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
       }
     }
   }
+  Future<void> _goLive() async {
+    if (!widget.isLive || isSwitchingStream) return;
+    if (!isLiveMode) {
+      await _switchStream(live: true);
+      return;
+    }
+    try {
+      final latest = duration > const Duration(seconds: 2)
+          ? duration - const Duration(seconds: 2)
+          : duration;
+      if (latest > Duration.zero) {
+        await player.seek(latest);
+      } else {
+        await player.stop();
+        await _openVideo();
+      }
+      if (mounted) {
+        setState(() => isLiveMode = true);
+        _showControlsTemporarily();
+      }
+    } catch (error) {
+      debugPrint('GO LIVE SEEK ERROR: $error');
+    }
+  }
+
   void _listenPlayer() {
     _positionSubscription =
         player.stream.position.listen((value) {
@@ -512,6 +599,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
   @override
   void dispose() {
     controlsTimer?.cancel();
+    _disconnectLiveChat();
     if (DemoMode.enabled && position.inSeconds > 0) {
       DemoSessionStore.saveLectureProgress(widget.lectureId, position.inSeconds);
     }
@@ -745,13 +833,27 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
                   ),
                   child: Text(
                     isLiveMode ? "LIVE" : "RECORDED",
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
+                if (widget.isLive) ...[
+                  const SizedBox(width: 8),
+                  TextButton.icon(
+                    onPressed: isSwitchingStream ? null : _goLive,
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: const Color(0xffd92d3a),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    icon: const Icon(Icons.sensors_rounded, size: 14),
+                    label: const Text('GO LIVE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+                  ),
+                ],
               ],
             ),
           ),
@@ -1295,157 +1397,41 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
   Widget _buildChat() {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final panel = dark ? const Color(0xff102b4b) : Colors.white;
-    final border = dark ? const Color(0xff42658b) : const Color(0xffe2e8f0);
-    final primaryText = dark ? const Color(0xfff4f7ff) : const Color(0xff172554);
-    final secondaryText = dark ? const Color(0xffcad8ee) : const Color(0xff64748b);
+    final currentRoom = chatRoom;
+    if (currentRoom != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: LiveChat(room: currentRoom, role: 'student'),
+      );
+    }
     return Container(
       decoration: BoxDecoration(
-        color: panel,
+        color: dark ? const Color(0xff102b4b) : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: border),
+        border: Border.all(color: dark ? const Color(0xff42658b) : const Color(0xffe2e8f0)),
       ),
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(20),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-// HEADER
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 15,
-              vertical: 13,
-            ),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: border,
-                ),
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: dark ? const Color(0xff29496c) : const Color(0xffeef2ff),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    Icons.chat_bubble_outline,
-                    size: 20,
-                    color: dark ? const Color(0xffdce8ff) : const Color(0xff3155d9),
-                  ),
-                ),
-
-                const SizedBox(width: 10),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "Discussion",
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                          color: primaryText,
-                        ),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        "Ask your doubt",
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: secondaryText,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                Text(
-                  "${messages.length}",
-                  style: TextStyle(color: secondaryText),
-                ),
-              ],
-            ),
+          Icon(isConnectingChat ? Icons.sync_rounded : Icons.chat_bubble_outline,
+              size: 30, color: dark ? const Color(0xffcad8ee) : const Color(0xff3155d9)),
+          const SizedBox(height: 10),
+          Text(
+            isConnectingChat ? 'Connecting to live chat…' :
+                (chatError.isEmpty ? 'Live chat is not available for this lecture.' : chatError),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: dark ? const Color(0xfff4f7ff) : const Color(0xff172554)),
           ),
-
-// MESSAGES
-          Expanded(
-            child: messages.isEmpty
-                ? Center(
-              child: Text("No messages yet", style: TextStyle(color: secondaryText)),
-            )
-                : ListView.builder(
-              controller: chatScrollController,
-              padding: const EdgeInsets.all(12),
-              itemCount: messages.length,
-              itemBuilder: (context, index) {
-                return _buildChatMessage(
-                  messages[index],
-                );
-              },
+          if (!isConnectingChat && widget.roomName.trim().isNotEmpty) ...[
+            const SizedBox(height: 10),
+            TextButton.icon(
+              onPressed: _connectLiveChat,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Reconnect chat'),
             ),
-          ),
-
-// INPUT
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(color: border),
-              ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: chatController,
-                    textInputAction:
-                    TextInputAction.send,
-                    onSubmitted: (_) {
-                      _sendMessage();
-                    },
-                    style: TextStyle(color: primaryText),
-                    decoration: InputDecoration(
-                      hintText: "Type message...",
-                      filled: true,
-                      fillColor: dark ? const Color(0xff1a3556) : const Color(0xfff5f6f8),
-                      hintStyle: TextStyle(color: secondaryText),
-                      prefixIconColor: secondaryText,
-                      border: OutlineInputBorder(
-                        borderRadius:
-                        BorderRadius.circular(22),
-                        borderSide: BorderSide.none,
-                      ),
-                      contentPadding:
-                      const EdgeInsets.symmetric(
-                        horizontal: 15,
-                        vertical: 11,
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(width: 6),
-
-                Material(
-                  color:
-                  Theme.of(context).primaryColor,
-                  shape: const CircleBorder(),
-                  child: IconButton(
-                    onPressed: _sendMessage,
-                    icon: const Icon(
-                      Icons.send,
-                      color: Colors.white,
-                      size: 19,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          ],
         ],
       ),
     );
