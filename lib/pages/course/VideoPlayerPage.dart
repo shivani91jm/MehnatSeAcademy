@@ -5,6 +5,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/services/demo_session_store.dart';
+import 'package:url_launcher/url_launcher.dart';
 class StudentCourseVideoPage extends StatefulWidget {
   final int lectureId;
   final String title;
@@ -13,6 +14,7 @@ class StudentCourseVideoPage extends StatefulWidget {
   final String liveUrl;
   final String archiveUrl;
   final bool isLive;
+  final String pdfUrl;
   final bool hasNextVideo;
   final VoidCallback? onNextVideo;
 
@@ -24,6 +26,7 @@ class StudentCourseVideoPage extends StatefulWidget {
     required this.liveUrl,
     required this.archiveUrl,
     required this.isLive,
+    this.pdfUrl = '',
     this.hasNextVideo = false,
     this.onNextVideo,
   });
@@ -104,7 +107,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
     _listenPlayer();
     _openVideo();
-    _addDemoMessages();
+    if (isLiveMode) _addDemoMessages();
   }
 
   // Future<void> _openVideo() async {
@@ -450,6 +453,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
 
   void _sendMessage() {
+    if (!isLiveMode) return;
     final text = chatController.text.trim();
 
     if (text.isEmpty) return;
@@ -588,11 +592,13 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
                     const SizedBox(width: 18),
 
-                    SizedBox(
-                      width: width < 1000 ? 320 : 370,
-                      height: availableHeight - 40,
-                      child: _buildChat(),
-                    ),
+                    if (isLiveMode) ...[
+                      SizedBox(
+                        width: width < 1000 ? 320 : 370,
+                        height: availableHeight - 40,
+                        child: _buildChat(),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -615,12 +621,13 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
         children: [
           _buildVideoContent(),
 
-          const SizedBox(height: 14),
-
-          SizedBox(
-            height: 480,
-            child: _buildChat(),
-          ),
+          if (isLiveMode) ...[
+            const SizedBox(height: 14),
+            SizedBox(
+              height: 480,
+              child: _buildChat(),
+            ),
+          ],
         ],
       ),
     );
@@ -638,6 +645,11 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
         const SizedBox(height: 14),
 
         _buildLectureInfo(),
+
+        if (!isLiveMode && widget.pdfUrl.trim().isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _buildPdfDownloadCard(),
+        ],
 
         if (widget.hasNextVideo && widget.onNextVideo != null) ...[
           const SizedBox(height: 12),
@@ -1175,6 +1187,102 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
             ),
           ),
 
+        ],
+      ),
+    );
+  }
+
+
+  Future<void> _downloadLecturePdf() async {
+    final value = widget.pdfUrl.trim();
+    if (isLiveMode || value.isEmpty) return;
+
+    final uri = Uri.tryParse(value);
+    if (uri == null ||
+        (uri.scheme != 'https' && uri.scheme != 'http')) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Lecture PDF URL is invalid.')),
+      );
+      return;
+    }
+
+    try {
+      final opened = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to open lecture PDF.')),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('PDF open failed: $e')),
+      );
+    }
+  }
+
+  Widget _buildPdfDownloadCard() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xff102b4b) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: dark ? const Color(0xff42658b) : const Color(0xffdbe7f5),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: const Color(0xffdc2626).withOpacity(.10),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.picture_as_pdf_rounded,
+              color: Color(0xffdc2626),
+              size: 27,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Lecture Notes PDF',
+                  style: TextStyle(
+                    color: dark ? Colors.white : const Color(0xff172554),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Open or download study material',
+                  style: TextStyle(
+                    color: dark
+                        ? const Color(0xffcad8ee)
+                        : const Color(0xff64748b),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.icon(
+            onPressed: _downloadLecturePdf,
+            icon: const Icon(Icons.download_rounded, size: 18),
+            label: const Text('Download'),
+          ),
         ],
       ),
     );
