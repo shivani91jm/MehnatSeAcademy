@@ -75,6 +75,17 @@ void main() {
         '<p>Full formatted course description.</p>',
       );
     });
+
+    test('does not reuse the full description as a missing short description', () {
+      final course = Course.fromJson({
+        'id': 44,
+        'title': 'Biology',
+        'description': '<p><strong>Full Admin description</strong></p>',
+      });
+
+      expect(course.shortDescription, isEmpty);
+      expect(course.fullDescription, '<p><strong>Full Admin description</strong></p>');
+    });
   });
 
   group('Unified course master model', () {
