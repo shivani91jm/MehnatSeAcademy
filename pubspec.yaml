@@ -30,6 +30,11 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_html: ^3.0.0
 
+# flutter_html 3.0.0 calls a private html-package API removed in html 0.15.7.
+# Keep the last compatible html release until flutter_html publishes its fix.
+dependency_overrides:
+  html: 0.15.6
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
