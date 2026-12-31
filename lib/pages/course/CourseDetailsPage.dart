@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
+
 import 'package:mehnatse_product/models/course/CourseDetails.dart';
 import 'package:mehnatse_product/models/course/Course.dart';
+
 import 'package:mehnatse_product/checkoutpage.dart';
+import 'package:mehnatse_product/network/ApiConfig.dart';
+
 import 'package:mehnatse_product/pages/course/CoursePageShell.dart';
 import 'package:mehnatse_product/pages/course/VideoPlayerPage.dart';
+
 import 'package:mehnatse_product/pages/tests/CoursePracticeTestsPage.dart';
+
 import 'package:mehnatse_product/repositories/CourseRepository.dart';
 
 class CourseDetailsPage extends StatefulWidget {
@@ -20,25 +27,36 @@ class CourseDetailsPage extends StatefulWidget {
   });
 
   @override
-  State<CourseDetailsPage> createState() => _CourseDetailsPageState();
+  State<CourseDetailsPage> createState() =>
+      _CourseDetailsPageState();
 }
 
 class _CourseDetailsPageState extends State<CourseDetailsPage> {
   late CourseController viewModel;
-  int _selectedTab = 0;
+
   late final String _controllerTag;
+
+  int _selectedTab = 0;
 
   @override
   void initState() {
     super.initState();
 
-    _controllerTag = 'course-details-${widget.courseId}-${widget.userId}-${identityHashCode(this)}';
+    _controllerTag =
+    'course-details-${widget.courseId}-${widget.userId}-${identityHashCode(this)}';
+
     viewModel = Get.put(
-      CourseController(repository: CourseRepository()),
+      CourseController(
+        repository: CourseRepository(),
+      ),
       tag: _controllerTag,
     );
 
-    viewModel.getCourseDetails(
+    _loadCourseDetails();
+  }
+
+  Future<void> _loadCourseDetails() async {
+    await viewModel.getCourseDetails(
       courseId: widget.courseId,
       userId: widget.userId,
     );
@@ -46,9 +64,15 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
   @override
   void dispose() {
-    if (Get.isRegistered<CourseController>(tag: _controllerTag)) {
-      Get.delete<CourseController>(tag: _controllerTag, force: true);
+    if (Get.isRegistered<CourseController>(
+      tag: _controllerTag,
+    )) {
+      Get.delete<CourseController>(
+        tag: _controllerTag,
+        force: true,
+      );
     }
+
     super.dispose();
   }
 
@@ -59,44 +83,76 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
       content: Obx(() {
         if (viewModel.isLoadingDetials.value) {
           return const Padding(
-            padding: EdgeInsets.all(32),
-            child: Center(child: CircularProgressIndicator()),
-          );
-        }
-        final course = viewModel.courseDetails.value;
-        if (course == null) {
-          final message = viewModel.errordetailMessage.value;
-          return Padding(
-            padding: const EdgeInsets.all(32),
+            padding: EdgeInsets.all(40),
             child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.menu_book_outlined, size: 42, color: Color(0xff64748b)),
-                  const SizedBox(height: 12),
-                  Text(
-                    message.isEmpty ? 'Course details are not available.' : message,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-                  ),
-                  const SizedBox(height: 14),
-                  OutlinedButton.icon(
-                    onPressed: () => viewModel.getCourseDetails(
-                      courseId: widget.courseId,
-                      userId: widget.userId,
-                    ),
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('Try again'),
-                  ),
-                ],
-              ),
+              child: CircularProgressIndicator(),
             ),
           );
         }
-        return _buildCourse(course);
+
+        final data = viewModel.courseDetails.value;
+
+        if (data == null) {
+          return _errorView(
+            viewModel.errordetailMessage.value,
+          );
+        }
+
+        return _buildCourse(data);
       }),
     );
   }
+
+  // ============================================================
+  // ERROR VIEW
+  // ============================================================
+
+  Widget _errorView(String message) {
+    final dark =
+        Theme.of(context).brightness == Brightness.dark;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.menu_book_outlined,
+              size: 55,
+              color: dark
+                  ? const Color(0xffcad8ee)
+                  : const Color(0xff64748b),
+            ),
+
+            const SizedBox(height: 15),
+
+            Text(
+              message.isEmpty
+                  ? 'Course details are not available.'
+                  : message,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: dark ? Colors.white : const Color(0xff172554),
+              ),
+            ),
+
+            const SizedBox(height: 18),
+
+            ElevatedButton.icon(
+              onPressed: _loadCourseDetails,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Try again'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // MAIN COURSE
+  // ============================================================
 
   Widget _buildCourse(CourseDetailsResponse data) {
     final course = data.course;
@@ -107,29 +163,35 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
         return Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: isMobile ? 16 : 60,
-            vertical: 20,
+            horizontal: isMobile ? 16 : 45,
+            vertical: 22,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Breadcrumb
               const Text(
                 'My Courses  >  Details',
-                style: TextStyle(color: Colors.blueGrey, fontSize: 13),
+                style: TextStyle(
+                  color: Color(0xff64748b),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
 
-              // HEADER
               if (isMobile)
-                _mobileHeader(course)
+                _courseInfo(course)
               else
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: _courseInfo(course)),
+                    Expanded(
+                      child: _courseInfo(course),
+                    ),
+
                     const SizedBox(width: 30),
+
                     _courseCard(course),
                   ],
                 ),
@@ -139,7 +201,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                 _courseCard(course),
               ],
 
-              const SizedBox(height: 25),
+              const SizedBox(height: 28),
 
               _buildTabs(),
 
@@ -150,8 +212,8 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                 child: _selectedTab == 0
                     ? _buildDescriptionTab(course)
                     : _selectedTab == 1
-                        ? _buildVideoTab(data)
-                        : _buildTestTab(course),
+                    ? _buildVideoTab(data)
+                    : _buildTestTab(course),
               ),
             ],
           ),
@@ -160,209 +222,164 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
     );
   }
 
-  Widget _buildTabs() {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    const labels = ['Description', 'Video', 'Test'];
-    const icons = [Icons.info_outline_rounded, Icons.play_circle_outline_rounded, Icons.quiz_outlined];
-    return Container(
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: dark ? const Color(0xff0b203a) : const Color(0xffedf4fc),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: dark ? const Color(0xff365779) : const Color(0xffd9e7f6)),
-      ),
-      child: Row(
-        children: List.generate(labels.length, (index) {
-          final selected = _selectedTab == index;
-          return Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () => setState(() => _selectedTab = index),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 5),
-                decoration: BoxDecoration(
-                  color: selected ? (dark ? const Color(0xff315b88) : Colors.white) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
-                  boxShadow: selected && !dark
-                      ? [BoxShadow(color: Colors.black.withOpacity(.07), blurRadius: 8, offset: const Offset(0, 2))]
-                      : null,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icons[index], size: 17, color: selected
-                        ? (dark ? const Color(0xffffd76a) : const Color(0xff3155d9))
-                        : (dark ? const Color(0xffcad8ee) : const Color(0xff64748b))),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(labels[index], maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: selected
-                              ? (dark ? Colors.white : const Color(0xff172554))
-                              : (dark ? const Color(0xffcad8ee) : const Color(0xff64748b)),
-                          fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                          fontSize: 13,
-                        )),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }),
-      ),
-    );
-  }
-
-  Widget _buildDescriptionTab(CourseDetails course) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return _contentPanel(
-      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('About this course', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900,
-          color: dark ? Colors.white : const Color(0xff172554))),
-        const SizedBox(height: 10),
-        Text(
-          (course.description ?? '').trim().isEmpty ? 'Course description will be available soon.' : course.description!,
-          style: TextStyle(height: 1.65, fontSize: 14,
-            color: dark ? const Color(0xffd2def0) : const Color(0xff475569)),
-        ),
-        const SizedBox(height: 18),
-        _infoLine(Icons.menu_book_rounded, 'Structured lessons', dark),
-        const SizedBox(height: 10),
-        _infoLine(Icons.ondemand_video_rounded, 'On-demand video lectures', dark),
-        const SizedBox(height: 10),
-        _infoLine(Icons.quiz_outlined, 'Practice tests and progress review', dark),
-      ]),
-    );
-  }
-
-  Widget _buildVideoTab(CourseDetailsResponse data) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    if (!data.course.enrolled || data.course.expired) {
-      return _contentPanel(Row(
-        children: [
-          Icon(Icons.lock_outline_rounded,
-              color: dark ? const Color(0xffffd76a) : const Color(0xff3155d9), size: 28),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              data.course.expired
-                  ? 'Your course access has expired. Renew access to watch the lectures.'
-                  : 'Purchase this course to unlock its video lectures.',
-              style: TextStyle(
-                color: dark ? const Color(0xffd2def0) : const Color(0xff475569),
-                height: 1.5,
-              ),
-            ),
-          ),
-        ],
-      ));
-    }
-    final total = data.course.sections.fold<int>(0, (sum, section) => sum + section.lectures.length);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Course videos', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900,
-        color: dark ? Colors.white : const Color(0xff172554))),
-      const SizedBox(height: 5),
-      Text('$total lectures • Select a lesson to start watching',
-        style: TextStyle(fontSize: 13, color: dark ? const Color(0xffcad8ee) : const Color(0xff64748b))),
-      const SizedBox(height: 14),
-      _buildSections(data),
-    ]);
-  }
-
-  Widget _buildTestTab(CourseDetails course) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    if (!course.enrolled || course.expired) {
-      return _contentPanel(Row(children: [
-        Icon(Icons.lock_outline_rounded, color: dark ? const Color(0xffffd76a) : const Color(0xff3155d9), size: 28),
-        const SizedBox(width: 12),
-        Expanded(child: Text(
-          course.expired ? 'Your course access has expired. Renew access to attempt tests.' : 'Purchase this course to unlock its practice tests.',
-          style: TextStyle(color: dark ? const Color(0xffd2def0) : const Color(0xff475569), height: 1.5),
-        )),
-      ]));
-    }
-    return _courseTestsCard(course);
-  }
-
-  Widget _contentPanel(Widget child) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: dark ? const Color(0xff102b4b) : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: dark ? const Color(0xff42658b) : const Color(0xffdbe7f5)),
-      ),
-      child: child,
-    );
-  }
-
-  Widget _infoLine(IconData icon, String label, bool dark) => Row(children: [
-    Icon(icon, size: 19, color: dark ? const Color(0xff9fb8ff) : const Color(0xff3155d9)),
-    const SizedBox(width: 10),
-    Expanded(child: Text(label, style: TextStyle(color: dark ? const Color(0xffd2def0) : const Color(0xff475569), fontWeight: FontWeight.w600))),
-  ]);
+  // ============================================================
+  // COURSE INFORMATION
+  // ============================================================
 
   Widget _courseInfo(CourseDetails course) {
+    final dark =
+        Theme.of(context).brightness == Brightness.dark;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           course.title,
-          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w900,
+            color: dark
+                ? Colors.white
+                : const Color(0xff172554),
+          ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
 
         Row(
           children: [
-             Icon(
+            Icon(
               Icons.calendar_today_outlined,
               size: 17,
-              color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffcad8ee) : Colors.grey,
+              color: dark
+                  ? const Color(0xffcad8ee)
+                  : const Color(0xff64748b),
             ),
-            const SizedBox(width: 7),
+
+            const SizedBox(width: 8),
+
             Text(
-              'Validity: ${course.expired ? 'Expired' : '365 Days'}',
-              style: TextStyle(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffcad8ee) : Colors.grey),
+              _validityText(course),
+              style: TextStyle(
+                color: dark
+                    ? const Color(0xffcad8ee)
+                    : const Color(0xff64748b),
+              ),
             ),
           ],
         ),
 
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
 
-        if (course.description != null)
+        if ((course.description ?? '').trim().isNotEmpty)
           Text(
-            course.description.toString(),
-            maxLines: 3,
+            course.description!,
+            maxLines: 4,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffd2def0) : const Color(0xff334155), height: 1.5),
+            style: TextStyle(
+              height: 1.6,
+              fontSize: 14,
+              color: dark
+                  ? const Color(0xffd2def0)
+                  : const Color(0xff334155),
+            ),
           ),
+
+        const SizedBox(height: 15),
+
+        _accessBadge(course),
       ],
     );
   }
 
-  Widget _mobileHeader(CourseDetails course) {
-    return _courseInfo(course);
+  String _validityText(CourseDetails course) {
+    if (!course.enrolled) {
+      return 'Course validity: 365 Days';
+    }
+
+    if (course.expired) {
+      return 'Course access expired';
+    }
+
+    if (course.remainingDays > 0) {
+      return '${course.remainingDays} days remaining';
+    }
+
+    if (course.expiresAt != null &&
+        course.expiresAt!.isNotEmpty) {
+      return 'Expires: ${course.expiresAt}';
+    }
+
+    return 'Course access active';
   }
 
-  Widget _courseCard(CourseDetails course) {
+  Widget _accessBadge(CourseDetails course) {
+    final active = course.enrolled && !course.expired;
+
+    final color = active
+        ? const Color(0xff16a36a)
+        : const Color(0xffd97706);
+
+    final label = active
+        ? 'Course Purchased'
+        : course.expired
+        ? 'Access Expired'
+        : 'Not Purchased';
+
     return Container(
-      width: MediaQuery.sizeOf(context).width < 700
-          ? (MediaQuery.sizeOf(context).width - 32)
-                .clamp(240.0, 420.0)
-                .toDouble()
-          : 315.0,
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 13,
+        vertical: 8,
+      ),
       decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff173454) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: color.withOpacity(.10),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: color.withOpacity(.35),
+        ),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w800,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // COURSE CARD
+  // ============================================================
+
+  Widget _courseCard(CourseDetails course) {
+    final dark =
+        Theme.of(context).brightness == Brightness.dark;
+
+    final mobile =
+        MediaQuery.sizeOf(context).width < 700;
+
+    return Container(
+      width: mobile
+          ? (MediaQuery.sizeOf(context).width - 32)
+          .clamp(240.0, 420.0)
+          .toDouble()
+          : 315,
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: dark
+            ? const Color(0xff173454)
+            : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: dark
+              ? const Color(0xff42658b)
+              : const Color(0xffdbe7f5),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(.12),
+            color: Colors.black.withOpacity(.10),
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),
@@ -371,48 +388,37 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Course Image
           ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child:
-                course.thumbnail != null &&
-                    course.thumbnail.toString().isNotEmpty
-                ? Image.network(
-                    course.thumbnail!,
-                    width: double.infinity,
-                    height: 165,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) {
-                      return _imagePlaceholder();
-                    },
-                  )
-                : _imagePlaceholder(),
+            borderRadius: BorderRadius.circular(11),
+            child: _courseImage(course),
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 13),
 
           Text(
             course.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 17,
+              color: dark
+                  ? Colors.white
+                  : const Color(0xff172554),
+            ),
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 9),
 
-          Row(
-            children: [
-              Icon(
-                Icons.calendar_today_outlined,
-                size: 14,
-                color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffcad8ee) : Colors.grey,
-              ),
-              const SizedBox(width: 5),
-              Text(
-                'Validity: ${course.expired ? 'Expired' : '365 Days'}',
-                style: TextStyle(fontSize: 13, color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffcad8ee) : Colors.grey),
-              ),
-            ],
+          Text(
+            '₹${course.price.toStringAsFixed(0)}',
+            style: TextStyle(
+              fontSize: 23,
+              fontWeight: FontWeight.w900,
+              color: dark
+                  ? const Color(0xffffd76a)
+                  : const Color(0xff3155d9),
+            ),
           ),
 
           const SizedBox(height: 12),
@@ -420,36 +426,26 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: course.enrolled
+              onPressed: course.enrolled && !course.expired
                   ? null
-                  : () {
-                      final product = Course(
-                        id: course.id,
-                        category: 'Course',
-                        title: course.title,
-                        shortDescription: course.description ?? '',
-                        fullDescription: course.description ?? '',
-                        teacherName: 'Mehnat Se Academy',
-                        price: course.price,
-                        durationDays: 365,
-                        image: course.thumbnail ?? '',
-                        status: 'active',
-                      );
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => CheckoutPage(product: product),
-                        ),
-                      );
-                    },
+                  : () => _openCheckout(course),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blue[800],
+                backgroundColor: const Color(0xff3155d9),
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 13),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 14,
+                ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(7),
+                  borderRadius: BorderRadius.circular(9),
                 ),
               ),
-              child: Text(course.enrolled ? 'Purchased' : 'Buy Course'),
+              child: Text(
+                course.enrolled && !course.expired
+                    ? 'Purchased'
+                    : course.expired
+                    ? 'Renew Course'
+                    : 'Buy Course',
+              ),
             ),
           ),
         ],
@@ -457,27 +453,311 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
     );
   }
 
-  Widget _imagePlaceholder() {
-    return Container(
-      height: 165,
+  Widget _courseImage(CourseDetails course) {
+    final image = course.thumbnail?.trim() ?? '';
+
+    if (image.isEmpty) {
+      return _imagePlaceholder();
+    }
+
+    return Image.network(
+      image,
+      height: 175,
       width: double.infinity,
-      color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff29496c) : Colors.grey.shade200,
-      child: Icon(Icons.school, size: 55, color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffcad8ee) : Colors.grey),
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) {
+        return _imagePlaceholder();
+      },
     );
   }
 
-  Widget _buildSections(CourseDetailsResponse data) {
-    final sections = data.course.sections;
-    final allLectures = sections.expand((section) => section.lectures).toList(growable: false);
+  Widget _imagePlaceholder() {
+    final dark =
+        Theme.of(context).brightness == Brightness.dark;
 
+    return Container(
+      height: 175,
+      width: double.infinity,
+      color: dark
+          ? const Color(0xff29496c)
+          : const Color(0xffe8eef7),
+      child: Icon(
+        Icons.school_rounded,
+        size: 60,
+        color: dark
+            ? const Color(0xffcad8ee)
+            : const Color(0xff64748b),
+      ),
+    );
+  }
+
+  void _openCheckout(CourseDetails course) {
+    final product = Course(
+      id: course.id,
+      category: 'Course',
+      title: course.title,
+      shortDescription: course.description ?? '',
+      fullDescription: course.description ?? '',
+      teacherName: 'Mehnat Se Academy',
+      price: course.price,
+      durationDays: 365,
+      image: course.thumbnail ?? '',
+      status: 'active',
+    );
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CheckoutPage(
+          product: product,
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // TABS
+  // ============================================================
+
+  Widget _buildTabs() {
+    final dark =
+        Theme.of(context).brightness == Brightness.dark;
+
+    const labels = [
+      'Description',
+      'Videos & Live',
+      'Tests',
+    ];
+
+    const icons = [
+      Icons.info_outline_rounded,
+      Icons.play_circle_outline_rounded,
+      Icons.quiz_outlined,
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: dark
+            ? const Color(0xff0b203a)
+            : const Color(0xffedf4fc),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: dark
+              ? const Color(0xff365779)
+              : const Color(0xffd9e7f6),
+        ),
+      ),
+      child: Row(
+        children: List.generate(
+          labels.length,
+              (index) {
+            final selected = _selectedTab == index;
+
+            return Expanded(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () {
+                  setState(() {
+                    _selectedTab = index;
+                  });
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 13,
+                    horizontal: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? dark
+                        ? const Color(0xff315b88)
+                        : Colors.white
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        icons[index],
+                        size: 17,
+                        color: selected
+                            ? dark
+                            ? const Color(0xffffd76a)
+                            : const Color(0xff3155d9)
+                            : dark
+                            ? const Color(0xffcad8ee)
+                            : const Color(0xff64748b),
+                      ),
+
+                      const SizedBox(width: 6),
+
+                      Flexible(
+                        child: Text(
+                          labels[index],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: selected
+                                ? FontWeight.w900
+                                : FontWeight.w600,
+                            color: selected
+                                ? dark
+                                ? Colors.white
+                                : const Color(0xff172554)
+                                : dark
+                                ? const Color(0xffcad8ee)
+                                : const Color(0xff64748b),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // DESCRIPTION TAB
+  // ============================================================
+
+  Widget _buildDescriptionTab(CourseDetails course) {
+    final dark =
+        Theme.of(context).brightness == Brightness.dark;
+
+    return _contentPanel(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'About this course',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              color: dark
+                  ? Colors.white
+                  : const Color(0xff172554),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          Text(
+            (course.description ?? '').trim().isEmpty
+                ? 'Course description will be available soon.'
+                : course.description!,
+            style: TextStyle(
+              height: 1.7,
+              fontSize: 14,
+              color: dark
+                  ? const Color(0xffd2def0)
+                  : const Color(0xff475569),
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          _infoLine(
+            Icons.menu_book_rounded,
+            'Structured lessons',
+          ),
+
+          const SizedBox(height: 12),
+
+          _infoLine(
+            Icons.ondemand_video_rounded,
+            'Video lectures and live classes',
+          ),
+
+          const SizedBox(height: 12),
+
+          _infoLine(
+            Icons.quiz_outlined,
+            'Practice tests and progress review',
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================
+  // VIDEO TAB
+  // ============================================================
+
+  Widget _buildVideoTab(CourseDetailsResponse data) {
+    final course = data.course;
+
+    if (!course.enrolled || course.expired) {
+      return _lockedPanel(
+        course.expired
+            ? 'Your course access has expired. Renew your course to watch lectures.'
+            : 'Purchase this course to unlock its video lectures.',
+      );
+    }
+
+    final total = course.sections.fold<int>(
+      0,
+          (sum, section) => sum + section.lectures.length,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Course videos',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w900,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white
+                : const Color(0xff172554),
+          ),
+        ),
+
+        const SizedBox(height: 5),
+
+        Text(
+          '$total lectures • Select a lesson to start watching',
+          style: const TextStyle(
+            fontSize: 13,
+            color: Color(0xff64748b),
+          ),
+        ),
+
+        const SizedBox(height: 15),
+
+        _buildSections(course.sections),
+      ],
+    );
+  }
+
+  // ============================================================
+  // SECTIONS
+  // ============================================================
+
+  Widget _buildSections(List<CourseSection> sections) {
     if (sections.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(30),
-          child: Text('No course content available'),
+      return _contentPanel(
+        const Center(
+          child: Padding(
+            padding: EdgeInsets.all(20),
+            child: Text(
+              'No course content available.',
+            ),
+          ),
         ),
       );
     }
+
+    final allLectures = sections
+        .expand((section) => section.lectures)
+        .toList(growable: false);
 
     return ListView.builder(
       shrinkWrap: true,
@@ -489,158 +769,299 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff102b4b) : Colors.white,
-            border: Border.all(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xff42658b) : const Color(0xffdbe7f5)),
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(color: Colors.black.withOpacity(.07), blurRadius: 8),
-            ],
+            color: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xff102b4b)
+                : Colors.white,
+            border: Border.all(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xff42658b)
+                  : const Color(0xffdbe7f5),
+            ),
+            borderRadius: BorderRadius.circular(13),
           ),
           child: ExpansionTile(
-            leading: CircleAvatar(
-              backgroundColor: (Theme.of(context).brightness == Brightness.dark ? const Color(0xff29496c) : Colors.blue.shade50),
-              child: Icon(Icons.folder_outlined, color: Theme.of(context).brightness == Brightness.dark ? const Color(0xffa9c5ff) : Colors.blue),
+            leading: const CircleAvatar(
+              child: Icon(Icons.folder_outlined),
             ),
-
             title: Text(
               section.title,
-              style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).brightness == Brightness.dark ? Colors.white : const Color(0xff172554)),
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : const Color(0xff172554),
+              ),
             ),
-
             subtitle: Text(
               '${section.lectures.length} Lectures',
-              style: TextStyle(color:  Theme.of(context).brightness == Brightness.dark ? const Color(0xffcad8ee) : const Color(0xff64748b)),
             ),
-
-            children: section.lectures
-                .map((lecture) => _lectureTile(lecture, allLectures))
-                .toList(),
+            children: section.lectures.map((lecture) {
+              return _lectureTile(
+                lecture,
+                allLectures,
+              );
+            }).toList(),
           ),
         );
       },
     );
   }
 
-  // Widget _lectureTile(Lecture lecture) {
-  //   final bool hasVideo =
-  //       lecture.videoUrl != null &&
-  //           lecture.videoUrl.toString().isNotEmpty;
-  //
-  //   return ListTile(
-  //     leading: CircleAvatar(
-  //       child: Icon(
-  //         lecture.completed!
-  //             ? Icons.check
-  //             : hasVideo
-  //             ? Icons.play_arrow
-  //             : Icons.lock,
-  //       ),
-  //     ),
-  //
-  //     title: Text(
-  //       lecture.title!,
-  //     ),
-  //
-  //     subtitle: Text(
-  //       _formatDuration(lecture.duration!),
-  //     ),
-  //
-  //     trailing: lecture.completed!
-  //         ? const Icon(
-  //       Icons.check_circle,
-  //       color: Colors.green,
-  //     )
-  //         : hasVideo
-  //         ? const Icon(
-  //       Icons.play_circle_outline,
-  //     )
-  //         : const Icon(
-  //       Icons.lock_outline,
-  //       color: Colors.grey,
-  //     ),
-  //
-  //     onTap: !hasVideo
-  //         ? null
-  //         : () {
-  //
-  //       Navigator.push(
-  //         context,
-  //         MaterialPageRoute(
-  //           builder: (_) => StudentCourseVideoPage(
-  //             title: lecture.title!,
-  //             videoUrl: lecture.hlsLiveUrl.toString(),
-  //             lectureId: 1,
-  //           )
-  //         ),
-  //       );
-  //
-  //     },
-  //   );
-  // }
+  // ============================================================
+  // LECTURE TILE
+  // ============================================================
 
-  Widget _lectureTile(Lecture lecture, List<Lecture> playlist) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final videoUrl = _lectureUrl(lecture);
-    final hasVideo = videoUrl.isNotEmpty;
-    final isRecording = (lecture.recordingStatus ?? '').toLowerCase() == 'recording';
 
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: dark ? const Color(0xff29496c) : const Color(0xffe8f1ff),
-        child: Icon(
-          lecture.completed == true
-              ? Icons.check
-              : hasVideo
-                  ? Icons.play_arrow
-                  : Icons.lock,
-        ),
-      ),
-      title: Text(lecture.title ?? '', style: TextStyle(color: dark ? Colors.white : const Color(0xff172554), fontWeight: FontWeight.w700)),
-      subtitle: Text(
-        isRecording
-            ? 'LIVE CLASS • ${_formatDuration(lecture.duration ?? 0)}'
-            : _formatDuration(lecture.duration ?? 0),
-        style: TextStyle(color: dark ? const Color(0xffcad8ee) : const Color(0xff64748b)),
-      ),
-      trailing: isRecording
-          ? const Icon(Icons.circle, color: Colors.red, size: 13)
-          : hasVideo
-              ? const Icon(Icons.play_circle_outline)
-              : const Icon(Icons.lock_outline),
-      onTap: !hasVideo ? null : () => _openLecture(lecture, playlist),
-    );
-  }
+
+  // ============================================================
+  // LECTURE URL SELECTION
+  // ============================================================
 
   String _lectureUrl(Lecture lecture) {
-    final liveUrl = lecture.hlsLiveUrl?.trim() ?? '';
-    final archiveUrl = lecture.hlsArchiveUrl?.trim() ?? '';
-    final videoUrl = lecture.videoUrl?.trim() ?? '';
-    final isRecording = (lecture.recordingStatus ?? '').toLowerCase() == 'recording';
-    if (isRecording && liveUrl.startsWith('http')) return liveUrl;
-    if (archiveUrl.startsWith('http')) return archiveUrl;
-    if (videoUrl.startsWith('http')) return videoUrl;
-    if (liveUrl.startsWith('http')) return liveUrl;
+    final status =
+    (lecture.recordingStatus ?? '').toLowerCase();
+
+    final liveUrl =
+        lecture.hlsLiveUrl?.trim() ?? '';
+
+    final archiveUrl =
+        lecture.hlsArchiveUrl?.trim() ?? '';
+
+    final recordingUrl =
+        lecture.recordingUrl?.trim() ?? '';
+
+    final videoUrl =
+        lecture.videoUrl?.trim() ?? '';
+
+    // Currently live: prefer live HLS.
+    if (status == 'recording') {
+      if (_isHttpUrl(liveUrl)) return liveUrl;
+
+      if (_isHttpUrl(videoUrl)) return videoUrl;
+
+      return '';
+    }
+
+    // Recording still processing: do not show an
+    // unfinished archive as a completed recording.
+    if (status == 'processing') {
+      return '';
+    }
+
+    // Recording ready: prefer final recording URL.
+    if (status == 'ready') {
+      if (_isHttpUrl(recordingUrl)) return recordingUrl;
+
+      if (_isHttpUrl(archiveUrl)) return archiveUrl;
+
+      if (_isHttpUrl(videoUrl)) return videoUrl;
+
+      return '';
+    }
+
+    // Normal video lecture.
+    if (_isHttpUrl(videoUrl)) return videoUrl;
+
+    if (_isHttpUrl(recordingUrl)) return recordingUrl;
+
+    if (_isHttpUrl(archiveUrl)) return archiveUrl;
+
+    if (_isHttpUrl(liveUrl)) return liveUrl;
+
     return '';
   }
 
+  Widget _lectureTile(Lecture lecture, List<Lecture> playlist) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+
+    final videoUrl = _lectureUrl(lecture);
+    final hasVideo = videoUrl.isNotEmpty;
+
+    final thumbnail = ApiConfig.resolveResourceUrl(
+      lecture.thumbnailUrl ?? '',
+    );
+
+    final isRecording =
+        (lecture.recordingStatus ?? '').toLowerCase() == 'recording';
+
+    return InkWell(
+      onTap: !hasVideo
+          ? null
+          : () => _openLecture(lecture, playlist),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 10,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // VIDEO THUMBNAIL
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                width: 140,
+                height: 120,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (thumbnail.isNotEmpty)
+                      Image.network(
+                        thumbnail,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) {
+                          return _lecturePlaceholder();
+                        },
+                      )
+                    else
+                      _lecturePlaceholder(),
+
+                    Container(
+                      color: Colors.black.withOpacity(.20),
+                      child: Icon(
+                        isRecording
+                            ? Icons.sensors
+                            : Icons.play_circle_fill_rounded,
+                        color: Colors.white,
+                        size: 42,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(width: 16),
+
+            // LECTURE INFORMATION
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    lecture.title ?? 'Lecture',
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: dark
+                          ? Colors.white
+                          : const Color(0xff172554),
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  Text(
+                    isRecording
+                        ? 'LIVE CLASS'
+                        : _formatDuration(lecture.duration ?? 0),
+                    style: TextStyle(
+                      color: isRecording
+                          ? Colors.red
+                          : dark
+                          ? const Color(0xffcad8ee)
+                          : const Color(0xff64748b),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  if (lecture.completed == true)
+                    const Row(
+                      children: [
+                        Icon(
+                          Icons.check_circle,
+                          color: Colors.green,
+                          size: 18,
+                        ),
+                        SizedBox(width: 5),
+                        Text(
+                          'Completed',
+                          style: TextStyle(
+                            color: Colors.green,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    Icon(
+                      hasVideo
+                          ? Icons.play_circle_outline
+                          : Icons.lock_outline,
+                      color: dark ? Colors.white70 : Colors.blueGrey,
+                      size: 24,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _lecturePlaceholder() {
+    return Container(
+      color: Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xff29496c)
+          : const Color(0xffe8eef7),
+      child: const Icon(
+        Icons.video_library_outlined,
+        size: 30,
+        color: Colors.blueGrey,
+      ),
+    );
+  }
+
+  bool _isHttpUrl(String value) {
+    return value.startsWith('https://') ||
+        value.startsWith('http://');
+  }
+
+  // ============================================================
+  // OPEN LECTURE
+  // ============================================================
+
   void _openLecture(
-    Lecture lecture,
-    List<Lecture> playlist, {
-    bool replaceCurrent = false,
-  }) {
-    final currentIndex = playlist.indexWhere((item) => item.id == lecture.id);
+      Lecture lecture,
+      List<Lecture> playlist, {
+        bool replaceCurrent = false,
+      }) {
+    final currentIndex = playlist.indexWhere(
+          (item) => item.id == lecture.id,
+    );
+
     Lecture? nextLecture;
-    for (var index = currentIndex + 1; index < playlist.length; index++) {
+
+    for (
+    var index = currentIndex + 1;
+    index < playlist.length;
+    index++
+    ) {
       if (_lectureUrl(playlist[index]).isNotEmpty) {
         nextLecture = playlist[index];
         break;
       }
     }
 
+    final liveUrl =
+        lecture.hlsLiveUrl?.trim() ?? '';
+
+    final archiveUrl =
+        lecture.hlsArchiveUrl?.trim() ?? '';
+
+    final isLive =
+        (lecture.recordingStatus ?? '').toLowerCase() ==
+            'recording';
+
     final next = nextLecture;
-    final liveUrl = lecture.hlsLiveUrl?.trim() ?? '';
-    final archiveUrl = lecture.hlsArchiveUrl?.trim() ?? '';
-    final isRecording = (lecture.recordingStatus ?? '').toLowerCase() == 'recording';
+
     final route = MaterialPageRoute<void>(
       builder: (_) => StudentCourseVideoPage(
         lectureId: lecture.id ?? 0,
@@ -648,11 +1069,17 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
         videoUrl: _lectureUrl(lecture),
         liveUrl: liveUrl,
         archiveUrl: archiveUrl,
-        isLive: isRecording,
+        isLive: isLive,
         hasNextVideo: next != null,
         onNextVideo: next == null
             ? null
-            : () => _openLecture(next, playlist, replaceCurrent: true),
+            : () {
+          _openLecture(
+            next,
+            playlist,
+            replaceCurrent: true,
+          );
+        },
       ),
     );
 
@@ -663,59 +1090,233 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
     }
   }
 
+  // ============================================================
+  // TEST TAB
+  // ============================================================
+
+  Widget _buildTestTab(CourseDetails course) {
+    if (!course.enrolled || course.expired) {
+      return _lockedPanel(
+        course.expired
+            ? 'Renew your course access to attempt tests.'
+            : 'Purchase this course to unlock practice tests.',
+      );
+    }
+
+    return _courseTestsCard(course);
+  }
+
   Widget _courseTestsCard(CourseDetails course) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final title = Text(
-      'Course practice tests',
-      style: TextStyle(color: dark ? Colors.white : const Color(0xff092b70), fontSize: 16, fontWeight: FontWeight.w900),
-    );
-    final description = Text(
-      'Attempt topic questions, review your answers and earn achievement badges.',
-      style: TextStyle(color: dark ? const Color(0xffcad8ee) : const Color(0xff496481), fontSize: 12, height: 1.4),
-    );
-    final button = ElevatedButton.icon(
-      onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => CoursePracticeTestsPage(courseId: course.id, courseTitle: course.title),
-      )),
-      icon: const Icon(Icons.play_arrow_rounded),
-      label: const Text('Start test'),
-      style: ElevatedButton.styleFrom(backgroundColor: const Color(0xff3155d9), foregroundColor: Colors.white),
-    );
+    final dark =
+        Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xff102b4b) : const Color(0xfff0f6ff),
+        color: dark
+            ? const Color(0xff102b4b)
+            : const Color(0xfff0f6ff),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: dark ? const Color(0xff42658b) : const Color(0xffc5e3ff)),
+        border: Border.all(
+          color: dark
+              ? const Color(0xff42658b)
+              : const Color(0xffc5e3ff),
+        ),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxWidth < 520;
+
           final information = Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.fact_check_rounded, color: Color(0xff4f63d8), size: 30),
+              const Icon(
+                Icons.fact_check_rounded,
+                color: Color(0xff4f63d8),
+                size: 30,
+              ),
+
               const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [title, const SizedBox(height: 4), description])),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Course practice tests',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        color: dark
+                            ? Colors.white
+                            : const Color(0xff092b70),
+                      ),
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    Text(
+                      'Attempt topic questions, review answers and track your preparation.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.5,
+                        color: dark
+                            ? const Color(0xffcad8ee)
+                            : const Color(0xff496481),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           );
+
+          final button = ElevatedButton.icon(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => CoursePracticeTestsPage(
+                    courseId: course.id,
+                    courseTitle: course.title,
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: const Text('Start test'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xff3155d9),
+              foregroundColor: Colors.white,
+            ),
+          );
+
           if (compact) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [information, const SizedBox(height: 14), Align(alignment: Alignment.centerLeft, child: button)],
+              children: [
+                information,
+                const SizedBox(height: 15),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: button,
+                ),
+              ],
             );
           }
+
           return Row(
-            children: [Expanded(child: information), const SizedBox(width: 14), button],
+            children: [
+              Expanded(child: information),
+              const SizedBox(width: 15),
+              button,
+            ],
           );
         },
       ),
     );
   }
 
+  // ============================================================
+  // COMMON PANELS
+  // ============================================================
+
+  Widget _contentPanel(Widget child) {
+    final dark =
+        Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: dark
+            ? const Color(0xff102b4b)
+            : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: dark
+              ? const Color(0xff42658b)
+              : const Color(0xffdbe7f5),
+        ),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _lockedPanel(String message) {
+    final dark =
+        Theme.of(context).brightness == Brightness.dark;
+
+    return _contentPanel(
+      Row(
+        children: [
+          Icon(
+            Icons.lock_outline_rounded,
+            color: dark
+                ? const Color(0xffffd76a)
+                : const Color(0xff3155d9),
+            size: 28,
+          ),
+
+          const SizedBox(width: 12),
+
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                height: 1.5,
+                color: dark
+                    ? const Color(0xffd2def0)
+                    : const Color(0xff475569),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _infoLine(
+      IconData icon,
+      String label,
+      ) {
+    final dark =
+        Theme.of(context).brightness == Brightness.dark;
+
+    return Row(
+      children: [
+        Icon(
+          icon,
+          size: 19,
+          color: dark
+              ? const Color(0xff9fb8ff)
+              : const Color(0xff3155d9),
+        ),
+
+        const SizedBox(width: 10),
+
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: dark
+                  ? const Color(0xffd2def0)
+                  : const Color(0xff475569),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ============================================================
+  // DURATION
+  // ============================================================
+
   String _formatDuration(int seconds) {
+    if (seconds <= 0) return '0:00';
+
     final duration = Duration(seconds: seconds);
 
     final hours = duration.inHours;
@@ -730,4 +1331,3 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
     return '$minutes:${secs.toString().padLeft(2, '0')}';
   }
 }
-
