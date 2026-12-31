@@ -1009,6 +1009,22 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                     ),
                   ),
 
+                  if ((lecture.description ?? '').trim().isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      lecture.description!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.35,
+                        color: dark
+                            ? const Color(0xffcad8ee)
+                            : const Color(0xff64748b),
+                      ),
+                    ),
+                  ],
+
                   const SizedBox(height: 10),
 
                   Text(
