@@ -207,10 +207,10 @@ class HomeView extends GetView<HomeController> {
         ? 2
         : 4;
     final extent = mobile
-        ? 356.0
+        ? 396.0
         : tablet
-        ? 368.0
-        : 374.0;
+        ? 404.0
+        : 410.0;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(28),
@@ -674,6 +674,7 @@ class _DynamicCourseCardState extends State<_DynamicCourseCard> {
   Widget build(BuildContext context) {
     final c = widget.course;
     final title = (c.title ?? c.name ?? 'Course').toString();
+    final shortDescription = (c.shortDescription ?? '').toString().trim();
     final category = (c.category ?? 'General').toString();
     final instructor = (c.teacherName ?? 'Instructor').toString();
     final priceNum = double.tryParse('${c.price ?? 0}') ?? 0;
@@ -816,7 +817,21 @@ class _DynamicCourseCardState extends State<_DynamicCourseCard> {
                           height: 1.2,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      if (shortDescription.isNotEmpty) ...[
+                        const SizedBox(height: 7),
+                        Text(
+                          shortDescription,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            height: 1.35,
+                            color: HomeView.slate,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
                       Row(
                         children: [
                           const Icon(

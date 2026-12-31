@@ -133,12 +133,12 @@ class _CoursePageState extends State<CoursePage> {
                   crossAxisSpacing: gap,
                   mainAxisSpacing: gap,
                   childAspectRatio: width < 620
-                      ? 0.88
+                      ? 0.80
                       : width < 980
-                          ? 0.76
+                          ? 0.70
                           : width < 1320
-                              ? 0.75
-                              : 0.72,
+                              ? 0.69
+                              : 0.68,
                 ),
                 itemBuilder: (context, index) {
                   return CourseCard(
@@ -483,12 +483,12 @@ class _CourseCardState extends State<CourseCard>
                             const SizedBox(height: 6),
                             Text(
                               course.shortDescription,
-                              maxLines: 2,
+                              maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: dark ? const Color(0xffcad8ee) : AppColors.muted,
                                 height: 1.35,
-                                fontSize: 11,
+                                fontSize: 12,
                               ),
                             ),
                           ],

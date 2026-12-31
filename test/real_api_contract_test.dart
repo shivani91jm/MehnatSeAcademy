@@ -56,6 +56,24 @@ void main() {
       expect(course.image, 'https://cdn.example.test/physics.jpg');
       expect(course.isLive, isFalse);
     });
+
+    test('reads the Admin short description for catalogue cards', () {
+      final course = Course.fromJson({
+        'id': 43,
+        'title': 'Chemistry',
+        'short_description': 'Clear lessons, examples and exam practice.',
+        'full_description': '<p>Full formatted course description.</p>',
+      });
+
+      expect(
+        course.shortDescription,
+        'Clear lessons, examples and exam practice.',
+      );
+      expect(
+        course.fullDescription,
+        '<p>Full formatted course description.</p>',
+      );
+    });
   });
 
   group('Verified purchased course filtering', () {
