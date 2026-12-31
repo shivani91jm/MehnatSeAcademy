@@ -458,7 +458,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
             width: double.infinity,
             child: ElevatedButton(
               onPressed: purchased && !expired
-                  ? null
+                  ? () => setState(() => _selectedTab = 1)
                   : () => _openCheckout(course),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xff3155d9),
@@ -472,7 +472,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
               ),
               child: Text(
                 purchased && !expired
-                    ? 'Already Purchased'
+                    ? 'Continue Learning'
                     : expired
                     ? 'Renew Course'
                     : 'Buy Course',
@@ -726,7 +726,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
     if (!_isCoursePurchased(course) || _isCourseExpired(course)) {
       return _lockedPanel(
-        course.expired
+        _isCourseExpired(course)
             ? 'Your course access has expired. Renew your course to watch lectures.'
             : 'Purchase this course to unlock its video lectures.',
       );
@@ -1128,7 +1128,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   Widget _buildTestTab(CourseDetails course) {
     if (!_isCoursePurchased(course) || _isCourseExpired(course)) {
       return _lockedPanel(
-        course.expired
+        _isCourseExpired(course)
             ? 'Renew your course access to attempt tests.'
             : 'Purchase this course to unlock practice tests.',
       );
