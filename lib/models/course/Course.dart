@@ -49,7 +49,7 @@ class Course {
           .toString(),
 
       shortDescription:
-          (json['short_description'] ?? json['shortDescription'] ?? json['description'] ?? '')
+          (json['short_description'] ?? json['shortDescription'] ?? '')
               .toString(),
 
       fullDescription:
