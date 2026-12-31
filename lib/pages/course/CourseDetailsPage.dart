@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_html/flutter_html.dart';
 import 'package:get/get.dart';
 
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
@@ -12,6 +11,7 @@ import 'package:mehnatse_product/checkoutpage.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
 
 import 'package:mehnatse_product/pages/course/CoursePageShell.dart';
+import 'package:mehnatse_product/pages/widget/CourseHtmlDescription.dart';
 import 'package:mehnatse_product/pages/course/VideoPlayerPage.dart';
 
 import 'package:mehnatse_product/pages/tests/CoursePracticeTestsPage.dart';
@@ -282,17 +282,14 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
         const SizedBox(height: 16),
 
         if ((course.shortDescription ?? '').trim().isNotEmpty)
-          Text(
-            course.shortDescription!,
-            maxLines: 4,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              height: 1.6,
-              fontSize: 14,
-              color: dark
-                  ? const Color(0xffd2def0)
-                  : const Color(0xff334155),
-            ),
+          CourseHtmlDescription(
+            html: course.shortDescription!,
+            maxHeight: 92,
+            fontSize: 14,
+            lineHeight: 1.6,
+            textColor: dark
+                ? const Color(0xffd2def0)
+                : const Color(0xff334155),
           ),
 
         const SizedBox(height: 15),
@@ -694,27 +691,13 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
               ),
             )
           else
-            SizedBox(
-              width: double.infinity,
-              child: Html(
-                data: course.description!,
-                style: {
-                  'body': Style(
-                    margin: Margins.zero,
-                    padding: HtmlPaddings.zero,
-                    color: dark
-                        ? const Color(0xffd2def0)
-                        : const Color(0xff475569),
-                    fontSize: FontSize(14),
-                    lineHeight: const LineHeight(1.7),
-                  ),
-                  'p': Style(margin: Margins.only(bottom: 10)),
-                  'img': Style(
-                    width: Width(100, Unit.percent),
-                    height: Height.auto(),
-                  ),
-                },
-              ),
+            CourseHtmlDescription(
+              html: course.description!,
+              fontSize: 14,
+              lineHeight: 1.7,
+              textColor: dark
+                  ? const Color(0xffd2def0)
+                  : const Color(0xff475569),
             ),
 
           const SizedBox(height: 20),
@@ -1011,17 +994,14 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
                   if ((lecture.description ?? '').trim().isNotEmpty) ...[
                     const SizedBox(height: 6),
-                    Text(
-                      lecture.description!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.35,
-                        color: dark
-                            ? const Color(0xffcad8ee)
-                            : const Color(0xff64748b),
-                      ),
+                    CourseHtmlDescription(
+                      html: lecture.description!,
+                      maxHeight: 42,
+                      fontSize: 12,
+                      lineHeight: 1.35,
+                      textColor: dark
+                          ? const Color(0xffcad8ee)
+                          : const Color(0xff64748b),
                     ),
                   ],
 

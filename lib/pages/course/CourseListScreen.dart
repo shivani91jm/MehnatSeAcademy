@@ -9,6 +9,7 @@ import 'package:mehnatse_product/core/AppColors.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
 import 'package:mehnatse_product/repositories/CourseRepository.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
+import 'package:mehnatse_product/pages/widget/CourseHtmlDescription.dart';
 
 import '../../models/course/Course.dart';
 
@@ -481,15 +482,14 @@ class _CourseCardState extends State<CourseCard>
                           ),
                           if (course.shortDescription.trim().isNotEmpty) ...[
                             const SizedBox(height: 6),
-                            Text(
-                              course.shortDescription,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: dark ? const Color(0xffcad8ee) : AppColors.muted,
-                                height: 1.35,
-                                fontSize: 12,
-                              ),
+                            CourseHtmlDescription(
+                              html: course.shortDescription,
+                              maxHeight: 49,
+                              fontSize: 12,
+                              lineHeight: 1.35,
+                              textColor: dark
+                                  ? const Color(0xffcad8ee)
+                                  : AppColors.muted,
                             ),
                           ],
                           const Spacer(),

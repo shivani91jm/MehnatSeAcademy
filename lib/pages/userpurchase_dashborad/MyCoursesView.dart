@@ -4,6 +4,7 @@ import 'package:mehnatse_product/controller/my_courses_controller.dart';
 import 'package:mehnatse_product/models/course/MyCourse.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
 import 'package:mehnatse_product/pages/course/CoursePageShell.dart';
+import 'package:mehnatse_product/pages/widget/CourseHtmlDescription.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
 
 class MyCoursesView extends GetView<MyCoursesController> {
@@ -234,15 +235,12 @@ class MyCoursesView extends GetView<MyCoursesController> {
                     ),
                     if ((course.description ?? '').trim().isNotEmpty) ...[
                       const SizedBox(height: 7),
-                      Text(
-                        _plainDescription(course.description!),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: _bodyColor(context),
-                          fontSize: 11,
-                          height: 1.35,
-                        ),
+                      CourseHtmlDescription(
+                        html: course.description!,
+                        maxHeight: 40,
+                        fontSize: 11,
+                        lineHeight: 1.35,
+                        textColor: _bodyColor(context),
                       ),
                     ],
                     if (purchasedAt.isNotEmpty || validity.isNotEmpty) ...[
@@ -364,21 +362,6 @@ class MyCoursesView extends GetView<MyCoursesController> {
         ),
       ),
     );
-  }
-
-  String _plainDescription(String value) {
-    return value
-        .replaceAll(RegExp(r'<br\\s*/?>', caseSensitive: false), ' ')
-        .replaceAll(RegExp(r'</p\\s*>', caseSensitive: false), ' ')
-        .replaceAll(RegExp(r'<[^>]*>'), ' ')
-        .replaceAll('&nbsp;', ' ')
-        .replaceAll('&amp;', '&')
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&#39;', "'")
-        .replaceAll(RegExp(r'\\s+'), ' ')
-        .trim();
   }
 
   Widget _courseMeta(BuildContext context, IconData icon, String value) => Row(
