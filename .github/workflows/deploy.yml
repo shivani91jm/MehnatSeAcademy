@@ -1,4 +1,4 @@
-name: Deploy Mehnat Se Academy demo to GitHub Pages
+name: Deploy Mehnat Se Academy
 
 on:
   pull_request:
@@ -41,13 +41,14 @@ jobs:
       - name: Run Flutter tests
         run: flutter test --no-pub
 
-      # This public Pages deployment is the local-data demo environment.
-      # No API or Razorpay payment is required to test the main student journey.
-      - name: Build Flutter web app (local demo mode)
+      # Build with the configured PHP API. APP_ENV=dev permits the current
+      # local HTTP API URL; use a publicly reachable HTTPS API for Pages users.
+      - name: Build Flutter web app (API mode)
         run: |
           flutter build web --release --base-href "/" \
-            --dart-define=DEMO_MODE=true \
-            --dart-define=APP_ENV=demo \
+            --dart-define=DEMO_MODE=false \
+            --dart-define=APP_ENV=dev \
+            --dart-define=API_BASE_URL=http://192.168.1.11/mhnatse/api \
             --dart-define=ENABLE_RAZORPAY=false
 
       - name: Preserve custom domain and SPA fallback
