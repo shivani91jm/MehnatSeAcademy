@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
+import 'package:mehnatse_product/controller/my_courses_controller.dart';
 
 import 'package:mehnatse_product/models/course/CourseDetails.dart';
 import 'package:mehnatse_product/models/course/Course.dart';
@@ -56,6 +57,10 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   }
 
   Future<void> _loadCourseDetails() async {
+    // Load verified enrollments before deciding whether this course can be bought.
+    if (Get.isRegistered<MyCoursesController>()) {
+      await Get.find<MyCoursesController>().refreshCourses();
+    }
     await viewModel.getCourseDetails(
       courseId: widget.courseId,
       userId: widget.userId,
@@ -292,12 +297,26 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
     );
   }
 
+  bool _isCoursePurchased(CourseDetails course) {
+    final enrolledFromAccount = Get.isRegistered<MyCoursesController>() &&
+        Get.find<MyCoursesController>().purchasedCourseIds.contains(course.id);
+    return course.enrolled || enrolledFromAccount;
+  }
+
+  bool _isCourseExpired(CourseDetails course) {
+    if (course.expired) return true;
+    if (!Get.isRegistered<MyCoursesController>()) return false;
+    final matches = Get.find<MyCoursesController>().enrolledCourses
+        .where((item) => item.id == course.id);
+    return matches.isNotEmpty && matches.first.expired == true;
+  }
+
   String _validityText(CourseDetails course) {
-    if (!course.enrolled) {
+    if (!_isCoursePurchased(course)) {
       return 'Course validity: 365 Days';
     }
 
-    if (course.expired) {
+    if (_isCourseExpired(course)) {
       return 'Course access expired';
     }
 
@@ -314,7 +333,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   }
 
   Widget _accessBadge(CourseDetails course) {
-    final active = course.enrolled && !course.expired;
+    final active = _isCoursePurchased(course) && !_isCourseExpired(course);
 
     final color = active
         ? const Color(0xff16a36a)
@@ -322,7 +341,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
     final label = active
         ? 'Course Purchased'
-        : course.expired
+        : _isCourseExpired(course)
         ? 'Access Expired'
         : 'Not Purchased';
 
@@ -354,6 +373,8 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   // ============================================================
 
   Widget _courseCard(CourseDetails course) {
+    final purchased = _isCoursePurchased(course);
+    final expired = _isCourseExpired(course);
     final dark =
         Theme.of(context).brightness == Brightness.dark;
 
@@ -410,23 +431,33 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
           const SizedBox(height: 9),
 
-          Text(
-            '₹${course.price.toStringAsFixed(0)}',
-            style: TextStyle(
-              fontSize: 23,
-              fontWeight: FontWeight.w900,
-              color: dark
-                  ? const Color(0xffffd76a)
-                  : const Color(0xff3155d9),
+          if (!purchased || expired)
+            Text(
+              '₹${course.price.toStringAsFixed(0)}',
+              style: TextStyle(
+                fontSize: 23,
+                fontWeight: FontWeight.w900,
+                color: dark
+                    ? const Color(0xffffd76a)
+                    : const Color(0xff3155d9),
+              ),
+            )
+          else
+            const Text(
+              'Already Purchased',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                color: Color(0xff16a36a),
+              ),
             ),
-          ),
 
           const SizedBox(height: 12),
 
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: course.enrolled && !course.expired
+              onPressed: purchased && !expired
                   ? null
                   : () => _openCheckout(course),
               style: ElevatedButton.styleFrom(
@@ -440,9 +471,9 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                 ),
               ),
               child: Text(
-                course.enrolled && !course.expired
-                    ? 'Purchased'
-                    : course.expired
+                purchased && !expired
+                    ? 'Already Purchased'
+                    : expired
                     ? 'Renew Course'
                     : 'Buy Course',
               ),
@@ -693,7 +724,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   Widget _buildVideoTab(CourseDetailsResponse data) {
     final course = data.course;
 
-    if (!course.enrolled || course.expired) {
+    if (!_isCoursePurchased(course) || _isCourseExpired(course)) {
       return _lockedPanel(
         course.expired
             ? 'Your course access has expired. Renew your course to watch lectures.'
@@ -1095,7 +1126,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   // ============================================================
 
   Widget _buildTestTab(CourseDetails course) {
-    if (!course.enrolled || course.expired) {
+    if (!_isCoursePurchased(course) || _isCourseExpired(course)) {
       return _lockedPanel(
         course.expired
             ? 'Renew your course access to attempt tests.'
