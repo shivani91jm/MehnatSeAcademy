@@ -6,6 +6,7 @@ import 'package:mehnatse_product/config/payment_config.dart';
 import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/services/demo_session_store.dart';
 import 'package:mehnatse_product/models/course/Course.dart';
+import 'package:mehnatse_product/controller/my_courses_controller.dart';
 import 'package:mehnatse_product/repositories/auth/auth_repository.dart';
 import 'package:mehnatse_product/repositories/payment/payment_repository.dart';
 import 'package:mehnatse_product/routes/app_routes.dart';
@@ -98,11 +99,41 @@ class CartController extends GetxController {
 
   Future<void> addCourseAndCheckout(Course course) async {
     try {
+      if (course.id <= 0) {
+        throw ArgumentError.value(course.id, 'course.id', 'Invalid course ID');
+      }
+
       if (!await _auth.isLoggedIn()) {
-        await Get.toNamed(AppRoutes.login, arguments: const {'returnToPrevious': true});
+        await Get.toNamed(
+          AppRoutes.login,
+          arguments: const {'returnToPrevious': true},
+        );
         if (!await _auth.isLoggedIn()) return;
         await restoreCart();
       }
+
+      // A visitor can arrive here from the public catalogue. After login,
+      // refresh the signed-in account's verified enrollments before adding
+      // anything to the cart or opening checkout.
+      if (Get.isRegistered<MyCoursesController>()) {
+        final purchases = Get.find<MyCoursesController>();
+        await purchases.refreshCourses();
+
+        if (purchases.purchasedCourseIds.contains(course.id)) {
+          await removePurchasedCourses({course.id});
+          final userId = purchases.userId.value;
+          if (userId > 0) {
+            await Get.toNamed(
+              AppRoutes.courseDetails,
+              arguments: {'courseId': course.id, 'userId': userId},
+            );
+          } else {
+            await Get.toNamed(AppRoutes.myCourses);
+          }
+          return;
+        }
+      }
+
       await addCourse(course);
       Get.toNamed(AppRoutes.checkout);
     } catch (error) {
