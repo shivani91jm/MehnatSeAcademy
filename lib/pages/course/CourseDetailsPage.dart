@@ -509,7 +509,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
             subtitle: Text(
               '${section.lectures.length} Lectures',
-              style: TextStyle(color: dark ? const Color(0xffcad8ee) : const Color(0xff64748b)),
+              style: TextStyle(color:  Theme.of(context).brightness == Brightness.dark ? const Color(0xffcad8ee) : const Color(0xff64748b)),
             ),
 
             children: section.lectures
