@@ -123,6 +123,7 @@ class CourseSection {
 class Lecture {
   final int? id;
   final String? title;
+  final String? description;
 
   final String? videoUrl;
   final String? thumbnailUrl;
@@ -146,6 +147,7 @@ class Lecture {
   Lecture({
     this.id,
     this.title,
+    this.description,
     this.videoUrl,
     this.thumbnailUrl,
     this.lectureType,
@@ -166,6 +168,7 @@ class Lecture {
     return Lecture(
       id: _asInt(json['id']),
       title: _asNullableString(json['title']),
+      description: _asNullableString(json['description']),
 
       videoUrl: _asNullableString(json['video_url']),
       thumbnailUrl: _asNullableString(json['thumbnail_url']),
@@ -195,6 +198,7 @@ class Lecture {
     return {
       'id': id,
       'title': title,
+      'description': description,
       'video_url': videoUrl,
       'thumbnail_url': thumbnailUrl,
       'lecture_type': lectureType,
