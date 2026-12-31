@@ -209,6 +209,12 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
               const SizedBox(height: 28),
 
+              // Always show the complete Admin-provided course description
+              // on the details page, without requiring the user to open a tab.
+              _buildDescriptionTab(course),
+
+              const SizedBox(height: 28),
+
               _buildTabs(),
 
               const SizedBox(height: 20),
@@ -216,8 +222,6 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 220),
                 child: _selectedTab == 0
-                    ? _buildDescriptionTab(course)
-                    : _selectedTab == 1
                     ? _buildVideoTab(data)
                     : _buildTestTab(course),
               ),
@@ -555,13 +559,11 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
         Theme.of(context).brightness == Brightness.dark;
 
     const labels = [
-      'Description',
       'Videos & Live',
       'Tests',
     ];
 
     const icons = [
-      Icons.info_outline_rounded,
       Icons.play_circle_outline_rounded,
       Icons.quiz_outlined,
     ];
