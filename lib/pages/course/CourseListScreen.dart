@@ -561,7 +561,18 @@ class _CourseCardState extends State<CourseCard>
                               return ElevatedButton(
                                 onPressed: checkingPurchase ? null : () {
                                   if (purchased) {
-                                    Get.toNamed(AppRoutes.myCourses);
+                                    final userId = purchases.userId.value;
+                                    if (userId > 0) {
+                                      Get.toNamed(
+                                        AppRoutes.courseDetails,
+                                        arguments: {
+                                          'courseId': course.id,
+                                          'userId': userId,
+                                        },
+                                      );
+                                    } else {
+                                      Get.toNamed(AppRoutes.myCourses);
+                                    }
                                   } else if (added) {
                                     Get.toNamed(AppRoutes.checkout);
                                   } else {
@@ -585,7 +596,7 @@ class _CourseCardState extends State<CourseCard>
                                         checkingPurchase
                                             ? 'Checking purchase...'
                                             : purchased
-                                            ? 'Already Purchased • Open Course'
+                                            ? 'Continue Learning'
                                             : added
                                                 ? 'Added to Cart • Go to Checkout'
                                                 : 'Enroll Now',
