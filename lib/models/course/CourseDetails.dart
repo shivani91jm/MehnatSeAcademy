@@ -132,6 +132,7 @@ class Lecture {
   final String? recordingUrl;
   final String? hlsLiveUrl;
   final String? hlsArchiveUrl;
+  final String? pdfUrl;
 
   final String? recordingStatus;
 
@@ -151,6 +152,7 @@ class Lecture {
     this.recordingUrl,
     this.hlsLiveUrl,
     this.hlsArchiveUrl,
+    this.pdfUrl,
     this.recordingStatus,
     this.duration,
     this.completed,
@@ -176,6 +178,7 @@ class Lecture {
       recordingUrl: _asNullableString(json['recording_url']),
       hlsLiveUrl: _asNullableString(json['hls_live_url']),
       hlsArchiveUrl: _asNullableString(json['hls_archive_url']),
+      pdfUrl: _asNullableString(json['pdf_url']),
 
       recordingStatus: _asNullableString(json['recording_status']),
 
@@ -198,6 +201,7 @@ class Lecture {
       'recording_url': recordingUrl,
       'hls_live_url': hlsLiveUrl,
       'hls_archive_url': hlsArchiveUrl,
+      'pdf_url': pdfUrl,
       'recording_status': recordingStatus,
       'duration': duration,
       'completed': completed,
