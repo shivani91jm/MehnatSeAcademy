@@ -62,6 +62,11 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
     if (Get.isRegistered<MyCoursesController>()) {
       await Get.find<MyCoursesController>().refreshCourses();
     }
+    // course_details.php does not return catalogue-only fields such as
+    // short_description, category, teacher_name or duration_days.
+    // Load the catalogue too so the details screen can show the real values
+    // instead of silently displaying empty fields or invented defaults.
+    await viewModel.getCourses();
     await viewModel.getCourseDetails(
       courseId: widget.courseId,
       userId: widget.userId,
@@ -104,7 +109,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
           );
         }
 
-        return _buildCourse(data);
+        return _buildCourse(data, _catalogCourse(data.course.id));
       }),
     );
   }
@@ -160,8 +165,31 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   // MAIN COURSE
   // ============================================================
 
-  Widget _buildCourse(CourseDetailsResponse data) {
+  Course? _catalogCourse(int courseId) {
+    for (final item in viewModel.courses) {
+      if (item.id == courseId) return item;
+    }
+    return null;
+  }
+
+  String? _firstNonEmpty(Iterable<String?> values) {
+    for (final value in values) {
+      final normalized = value?.trim();
+      if (normalized != null && normalized.isNotEmpty) return normalized;
+    }
+    return null;
+  }
+
+  Widget _buildCourse(CourseDetailsResponse data, Course? catalog) {
     final course = data.course;
+    final fullDescription = _firstNonEmpty([
+      course.description,
+      catalog?.fullDescription,
+    ]);
+    final shortDescription = _firstNonEmpty([
+      course.shortDescription,
+      catalog?.shortDescription,
+    ]);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -183,42 +211,29 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-
               const SizedBox(height: 22),
-
               if (isMobile)
-                _courseInfo(course)
+                _courseInfo(course, catalog, shortDescription)
               else
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: _courseInfo(course),
+                      child: _courseInfo(course, catalog, shortDescription),
                     ),
-
                     const SizedBox(width: 30),
-
-                    _courseCard(course),
+                    _courseCard(course, catalog),
                   ],
                 ),
-
               if (isMobile) ...[
                 const SizedBox(height: 20),
-                _courseCard(course),
+                _courseCard(course, catalog),
               ],
-
               const SizedBox(height: 28),
-
-              // Always show the complete Admin-provided course description
-              // on the details page, without requiring the user to open a tab.
-              _buildDescriptionTab(course),
-
+              _buildDescriptionTab(course, catalog, fullDescription),
               const SizedBox(height: 28),
-
               _buildTabs(),
-
               const SizedBox(height: 20),
-
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 220),
                 child: _selectedTab == 0
@@ -236,9 +251,14 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   // COURSE INFORMATION
   // ============================================================
 
-  Widget _courseInfo(CourseDetails course) {
-    final dark =
-        Theme.of(context).brightness == Brightness.dark;
+  Widget _courseInfo(
+    CourseDetails course,
+    Course? catalog,
+    String? shortDescription,
+  ) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final metadataColor =
+        dark ? const Color(0xffcad8ee) : const Color(0xff475569);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -248,54 +268,82 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
           style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.w900,
-            color: dark
-                ? Colors.white
-                : const Color(0xff172554),
+            color: dark ? Colors.white : const Color(0xff172554),
           ),
         ),
-
-        const SizedBox(height: 14),
-
-        Row(
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 9,
+          runSpacing: 8,
           children: [
-            Icon(
+            if ((catalog?.category ?? '').trim().isNotEmpty)
+              _detailChip(Icons.category_outlined, catalog!.category, dark),
+            if ((catalog?.teacherName ?? '').trim().isNotEmpty)
+              _detailChip(Icons.person_outline_rounded, catalog!.teacherName, dark),
+            _detailChip(
               Icons.calendar_today_outlined,
-              size: 17,
-              color: dark
-                  ? const Color(0xffcad8ee)
-                  : const Color(0xff64748b),
+              'Validity: ${catalog?.durationDays ?? course.durationDays} days',
+              dark,
             ),
-
-            const SizedBox(width: 8),
-
-            Text(
-              _validityText(course),
-              style: TextStyle(
-                color: dark
-                    ? const Color(0xffcad8ee)
-                    : const Color(0xff64748b),
-              ),
-            ),
+            if ((catalog?.lastUpdated ?? '').trim().isNotEmpty)
+              _detailChip(Icons.update_rounded, 'Updated: ${catalog!.lastUpdated}', dark),
           ],
         ),
-
-        const SizedBox(height: 16),
-
-        if ((course.shortDescription ?? '').trim().isNotEmpty)
+        const SizedBox(height: 14),
+        Text(
+          _validityText(course),
+          style: TextStyle(
+            color: metadataColor,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (shortDescription != null) ...[
+          const SizedBox(height: 14),
           CourseHtmlDescription(
-            html: course.shortDescription!,
-            maxHeight: 92,
+            html: shortDescription,
             fontSize: 14,
             lineHeight: 1.6,
             textColor: dark
                 ? const Color(0xffd2def0)
                 : const Color(0xff334155),
           ),
-
+        ],
         const SizedBox(height: 15),
-
         _accessBadge(course),
       ],
+    );
+  }
+
+  Widget _detailChip(IconData icon, String label, bool dark) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xff173454) : const Color(0xffeef3ff),
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(
+          color: dark ? const Color(0xff42658b) : const Color(0xffdbe4ff),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 14,
+            color: dark ? const Color(0xffffd76a) : const Color(0xff3155d9),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: dark ? const Color(0xffe2eaf7) : const Color(0xff334155),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -374,7 +422,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   // COURSE CARD
   // ============================================================
 
-  Widget _courseCard(CourseDetails course) {
+  Widget _courseCard(CourseDetails course, Course? catalog) {
     final purchased = _isCoursePurchased(course);
     final expired = _isCourseExpired(course);
     final dark =
@@ -658,7 +706,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   // DESCRIPTION TAB
   // ============================================================
 
-  Widget _buildDescriptionTab(CourseDetails course) {
+  Widget _buildDescriptionTab(\n    CourseDetails course,\n    Course? catalog,\n    String? fullDescription,\n  ) {
     final dark =
         Theme.of(context).brightness == Brightness.dark;
 
@@ -679,9 +727,18 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
           const SizedBox(height: 12),
 
-          if ((course.description ?? '').trim().isEmpty)
+          if ((catalog?.category ?? '').trim().isNotEmpty)
             Text(
-              'Course description will be available soon.',
+              catalog!.category,
+              style: TextStyle(
+                color: dark ? const Color(0xffffd76a) : const Color(0xff3155d9),
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          if (fullDescription == null)
+            Text(
+              'The course description has not been added by the administrator yet.',
               style: TextStyle(
                 height: 1.7,
                 fontSize: 14,
@@ -692,12 +749,12 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
             )
           else
             CourseHtmlDescription(
-              html: course.description!,
-              fontSize: 14,
-              lineHeight: 1.7,
+              html: fullDescription,
+              fontSize: 15,
+              lineHeight: 1.8,
               textColor: dark
-                  ? const Color(0xffd2def0)
-                  : const Color(0xff475569),
+                  ? const Color(0xffe2eaf7)
+                  : const Color(0xff334155),
             ),
 
           const SizedBox(height: 20),
