@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_html/flutter_html.dart';
 import 'package:get/get.dart';
 
 import 'package:mehnatse_product/controller/CourseControllerl.dart';
@@ -276,9 +277,9 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
         const SizedBox(height: 16),
 
-        if ((course.description ?? '').trim().isNotEmpty)
+        if ((course.shortDescription ?? '').trim().isNotEmpty)
           Text(
-            course.description!,
+            course.shortDescription!,
             maxLines: 4,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -679,18 +680,40 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
           const SizedBox(height: 12),
 
-          Text(
-            (course.description ?? '').trim().isEmpty
-                ? 'Course description will be available soon.'
-                : course.description!,
-            style: TextStyle(
-              height: 1.7,
-              fontSize: 14,
-              color: dark
-                  ? const Color(0xffd2def0)
-                  : const Color(0xff475569),
+          if ((course.description ?? '').trim().isEmpty)
+            Text(
+              'Course description will be available soon.',
+              style: TextStyle(
+                height: 1.7,
+                fontSize: 14,
+                color: dark
+                    ? const Color(0xffd2def0)
+                    : const Color(0xff475569),
+              ),
+            )
+          else
+            SizedBox(
+              width: double.infinity,
+              child: Html(
+                data: course.description!,
+                style: {
+                  'body': Style(
+                    margin: Margins.zero,
+                    padding: HtmlPaddings.zero,
+                    color: dark
+                        ? const Color(0xffd2def0)
+                        : const Color(0xff475569),
+                    fontSize: FontSize(14),
+                    lineHeight: const LineHeight(1.7),
+                  ),
+                  'p': Style(margin: Margins.only(bottom: 10)),
+                  'img': Style(
+                    width: Width(100, Unit.percent),
+                    height: Height.auto(),
+                  ),
+                },
+              ),
             ),
-          ),
 
           const SizedBox(height: 20),
 

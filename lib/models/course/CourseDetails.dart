@@ -20,6 +20,7 @@ class CourseDetailsResponse {
 class CourseDetails {
   final int id;
   final String title;
+  final String? shortDescription;
   final String? description;
   final String? thumbnail;
   final double price;
@@ -39,6 +40,7 @@ class CourseDetails {
   CourseDetails({
     required this.id,
     required this.title,
+    this.shortDescription,
     this.description,
     this.thumbnail,
     required this.price,
@@ -58,7 +60,8 @@ class CourseDetails {
     return CourseDetails(
       id: _asInt(json['id']),
       title: _asString(json['title']),
-      description: _asNullableString(json['description']),
+      shortDescription: _asNullableString(json['short_description'] ?? json['shortDescription']),
+      description: _asNullableString(json['full_description'] ?? json['fullDescription'] ?? json['description']),
       thumbnail: _asNullableString(json['thumbnail']),
       price: _asDouble(json['price']),
       durationDays: _asInt(json['duration_days'], fallback: 365),
