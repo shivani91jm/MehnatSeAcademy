@@ -18,6 +18,7 @@ class MyCoursesController extends GetxController {
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
 
   final isLoading = false.obs;
+  final hasLoaded = false.obs;
   final isAuthenticated = false.obs;
   final userId = 0.obs;
   final enrolledCourses = <PurchaseCourses>[].obs;
@@ -135,9 +136,11 @@ class MyCoursesController extends GetxController {
       errorMessage.value = 'Unable to load courses. Please try again.';
     } finally {
       isLoading.value = false;
+      hasLoaded.value = true;
     }
   }
 
+  /// Refresh purchase state before displaying course purchase actions.
   Future<void> refreshCourses() => loadCourses();
 
   void clearPurchasedState() {
@@ -145,6 +148,7 @@ class MyCoursesController extends GetxController {
     purchasedCourseIds.clear();
     userId.value = 0;
     isAuthenticated.value = false;
+    hasLoaded.value = false;
   }
 
   Future<void> _removePurchasedFromCart() async {
