@@ -479,6 +479,18 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
             ),
           ),
 
+          if ((catalog?.teacherName ?? '').trim().isNotEmpty) ...[
+            const SizedBox(height: 5),
+            Text(
+              'By ${catalog!.teacherName}',
+              style: TextStyle(
+                color: dark ? const Color(0xffcad8ee) : const Color(0xff64748b),
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+
           const SizedBox(height: 9),
 
           if (!purchased || expired)
@@ -509,7 +521,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
             child: ElevatedButton(
               onPressed: purchased && !expired
                   ? () => setState(() => _selectedTab = 1)
-                  : () => _openCheckout(course),
+                  : () => _openCheckout(course, catalog),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xff3155d9),
                 foregroundColor: Colors.white,
@@ -572,18 +584,20 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
     );
   }
 
-  void _openCheckout(CourseDetails course) {
+  void _openCheckout(CourseDetails course, Course? catalog) {
     final product = Course(
       id: course.id,
-      category: 'Course',
+      category: catalog?.category ?? 'Course',
       title: course.title,
-      shortDescription: course.description ?? '',
-      fullDescription: course.description ?? '',
-      teacherName: 'Mehnat Se Academy',
+      shortDescription: catalog?.shortDescription ?? '',
+      fullDescription: course.description?.trim().isNotEmpty == true
+          ? course.description!
+          : catalog?.fullDescription ?? '',
+      teacherName: catalog?.teacherName ?? 'Mehnat Se Academy',
       price: course.price,
-      durationDays: 365,
-      image: course.thumbnail ?? '',
-      status: 'active',
+      durationDays: catalog?.durationDays ?? course.durationDays,
+      image: course.thumbnail ?? catalog?.image ?? '',
+      status: catalog?.status ?? 'active',
     );
 
     Navigator.of(context).push(
