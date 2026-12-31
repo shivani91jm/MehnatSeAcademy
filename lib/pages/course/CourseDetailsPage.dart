@@ -720,7 +720,11 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   // DESCRIPTION TAB
   // ============================================================
 
-  Widget _buildDescriptionTab(\n    CourseDetails course,\n    Course? catalog,\n    String? fullDescription,\n  ) {
+  Widget _buildDescriptionTab(
+    CourseDetails course,
+    Course? catalog,
+    String? fullDescription,
+  ) {
     final dark =
         Theme.of(context).brightness == Brightness.dark;
 
