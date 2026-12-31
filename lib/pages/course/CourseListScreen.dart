@@ -28,6 +28,8 @@ class _CoursePageState extends State<CoursePage> {
   void initState() {
     super.initState();
     controller.getCourses();
+    // Re-check this account's enrollments whenever the catalogue opens.
+    Get.find<MyCoursesController>().refreshCourses();
   }
 
   @override
@@ -513,14 +515,38 @@ class _CourseCardState extends State<CourseCard>
                                   ),
                                 ),
                               ),
-                              Text(
-                                '₹${course.price.toStringAsFixed(0)}',
-                                style: TextStyle(
-                                  color: dark ? const Color(0xffffd76a) : AppColors.navy,
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
+                              Obx(() {
+                                final purchases = Get.find<MyCoursesController>();
+                                final purchased = purchases.purchasedCourseIds.contains(course.id);
+                                if (purchases.isLoading.value) {
+                                  return Text(
+                                    'Checking...',
+                                    style: TextStyle(
+                                      color: dark ? const Color(0xffcad8ee) : AppColors.muted,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  );
+                                }
+                                if (purchased) {
+                                  return const Text(
+                                    'Purchased',
+                                    style: TextStyle(
+                                      color: Color(0xff16a36a),
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  );
+                                }
+                                return Text(
+                                  '₹${course.price.toStringAsFixed(0)}',
+                                  style: TextStyle(
+                                    color: dark ? const Color(0xffffd76a) : AppColors.navy,
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                );
+                              }),
                             ],
                           ),
                           const SizedBox(height: 11),
@@ -530,11 +556,23 @@ class _CourseCardState extends State<CourseCard>
                             child: Obx(() {
                               final purchases = Get.find<MyCoursesController>();
                               final purchased = purchases.purchasedCourseIds.contains(course.id);
+                              final checkingPurchase = purchases.isLoading.value;
                               final added = cart.containsCourse(course.id);
                               return ElevatedButton(
-                                onPressed: () {
+                                onPressed: checkingPurchase ? null : () {
                                   if (purchased) {
-                                    Get.toNamed(AppRoutes.myCourses);
+                                    final userId = purchases.userId.value;
+                                    if (userId > 0) {
+                                      Get.toNamed(
+                                        AppRoutes.courseDetails,
+                                        arguments: {
+                                          'courseId': course.id,
+                                          'userId': userId,
+                                        },
+                                      );
+                                    } else {
+                                      Get.toNamed(AppRoutes.myCourses);
+                                    }
                                   } else if (added) {
                                     Get.toNamed(AppRoutes.checkout);
                                   } else {
@@ -555,8 +593,10 @@ class _CourseCardState extends State<CourseCard>
                                   children: [
                                     Flexible(
                                       child: Text(
-                                        purchased
-                                            ? 'Go to Course'
+                                        checkingPurchase
+                                            ? 'Checking purchase...'
+                                            : purchased
+                                            ? 'Continue Learning'
                                             : added
                                                 ? 'Added to Cart • Go to Checkout'
                                                 : 'Enroll Now',
@@ -570,7 +610,9 @@ class _CourseCardState extends State<CourseCard>
                                     ),
                                     const SizedBox(width: 7),
                                     Icon(
-                                      purchased
+                                      checkingPurchase
+                                          ? Icons.sync_rounded
+                                          : purchased
                                           ? Icons.verified_rounded
                                           : added
                                               ? Icons.shopping_cart_checkout_rounded

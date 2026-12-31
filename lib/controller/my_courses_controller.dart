@@ -18,6 +18,7 @@ class MyCoursesController extends GetxController {
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
 
   final isLoading = false.obs;
+  final hasLoaded = false.obs;
   final isAuthenticated = false.obs;
   final userId = 0.obs;
   final enrolledCourses = <PurchaseCourses>[].obs;
@@ -25,6 +26,7 @@ class MyCoursesController extends GetxController {
   final errorMessage = ''.obs;
   final searchQuery = ''.obs;
   final selectedFilter = 'All'.obs;
+  Future<void>? _loadFuture;
 
   static const filters = ['All', 'In Progress', 'Completed'];
 
@@ -61,7 +63,17 @@ class MyCoursesController extends GetxController {
     loadCourses();
   }
 
-  Future<void> loadCourses() async {
+  Future<void> loadCourses() {
+    final pending = _loadFuture;
+    if (pending != null) return pending;
+    final request = _loadCourses();
+    _loadFuture = request;
+    return request.whenComplete(() {
+      if (identical(_loadFuture, request)) _loadFuture = null;
+    });
+  }
+
+  Future<void> _loadCourses() async {
     isLoading.value = true;
     errorMessage.value = '';
     try {
@@ -135,16 +147,23 @@ class MyCoursesController extends GetxController {
       errorMessage.value = 'Unable to load courses. Please try again.';
     } finally {
       isLoading.value = false;
+      hasLoaded.value = true;
     }
   }
 
-  Future<void> refreshCourses() => loadCourses();
+  /// Wait for any startup load, then refresh the current account's purchases.
+  Future<void> refreshCourses() async {
+    final pending = _loadFuture;
+    if (pending != null) await pending;
+    await loadCourses();
+  }
 
   void clearPurchasedState() {
     enrolledCourses.clear();
     purchasedCourseIds.clear();
     userId.value = 0;
     isAuthenticated.value = false;
+    hasLoaded.value = false;
   }
 
   Future<void> _removePurchasedFromCart() async {
