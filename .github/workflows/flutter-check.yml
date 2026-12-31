@@ -28,5 +28,8 @@ jobs:
       - name: Analyze Flutter project
         run: flutter analyze --no-fatal-infos
 
+      - name: Run Flutter tests
+        run: flutter test --reporter expanded
+
       - name: Build Flutter web
         run: flutter build web --release --base-href "/"
