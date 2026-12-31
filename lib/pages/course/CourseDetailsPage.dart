@@ -1101,6 +1101,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
         liveUrl: liveUrl,
         archiveUrl: archiveUrl,
         isLive: isLive,
+        pdfUrl: lecture.pdfUrl ?? '',
         hasNextVideo: next != null,
         onNextVideo: next == null
             ? null
