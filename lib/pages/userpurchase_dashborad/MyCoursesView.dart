@@ -232,7 +232,19 @@ class MyCoursesView extends GetView<MyCoursesController> {
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    const SizedBox(height: 7),
+                    if ((course.description ?? '').trim().isNotEmpty) ...[
+                      const SizedBox(height: 7),
+                      Text(
+                        _plainDescription(course.description!),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: _bodyColor(context),
+                          fontSize: 11,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
                     if (purchasedAt.isNotEmpty || validity.isNotEmpty) ...[
                       const SizedBox(height: 7),
                       Wrap(
@@ -352,6 +364,21 @@ class MyCoursesView extends GetView<MyCoursesController> {
         ),
       ),
     );
+  }
+
+  String _plainDescription(String value) {
+    return value
+        .replaceAll(RegExp(r'<br\\s*/?>', caseSensitive: false), ' ')
+        .replaceAll(RegExp(r'</p\\s*>', caseSensitive: false), ' ')
+        .replaceAll(RegExp(r'<[^>]*>'), ' ')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'")
+        .replaceAll(RegExp(r'\\s+'), ' ')
+        .trim();
   }
 
   Widget _courseMeta(BuildContext context, IconData icon, String value) => Row(
