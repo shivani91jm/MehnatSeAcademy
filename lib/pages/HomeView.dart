@@ -13,6 +13,7 @@ import 'package:mehnatse_product/models/course/Course.dart';
 import 'package:mehnatse_product/core/url_launcher_helper.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
 import 'package:mehnatse_product/pages/widget/AcademyHeader.dart';
+import 'package:mehnatse_product/pages/widget/CourseHtmlDescription.dart';
 import 'package:mehnatse_product/pages/widget/AnimatedBlueBackground.dart';
 import 'package:mehnatse_product/pages/WebsiteFooter.dart';
 import 'package:mehnatse_product/repositories/CourseRepository.dart';
@@ -819,16 +820,12 @@ class _DynamicCourseCardState extends State<_DynamicCourseCard> {
                       ),
                       if (shortDescription.isNotEmpty) ...[
                         const SizedBox(height: 7),
-                        Text(
-                          shortDescription,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            height: 1.35,
-                            color: HomeView.slate,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        CourseHtmlDescription(
+                          html: shortDescription,
+                          maxHeight: 49,
+                          fontSize: 12,
+                          lineHeight: 1.35,
+                          textColor: HomeView.slate,
                         ),
                       ],
                       const SizedBox(height: 8),
