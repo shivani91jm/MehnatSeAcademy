@@ -2,6 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mehnatse_product/pages/widget/CourseHtmlDescription.dart';
 
+Finder visibleText(String value) => find.byWidgetPredicate((widget) {
+      if (widget is Text) {
+        final content = widget.data ?? widget.textSpan?.toPlainText() ?? '';
+        return content.contains(value);
+      }
+      if (widget is RichText) {
+        return widget.text.toPlainText().contains(value);
+      }
+      return false;
+    });
+
 void main() {
   group('CourseHtmlDescription', () {
     testWidgets('renders formatted Admin HTML as visible text', (tester) async {
@@ -31,11 +42,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Android App Course'), findsOneWidget);
-      expect(find.textContaining('Android is open source.'), findsOneWidget);
-      expect(find.text('Layouts and widgets'), findsOneWidget);
-      expect(find.text('Navigation and state'), findsOneWidget);
-      expect(find.textContaining('<p>'), findsNothing);
+      expect(visibleText('Android App Course'), findsOneWidget);
+      expect(visibleText('Android is open source.'), findsOneWidget);
+      expect(visibleText('Layouts and widgets'), findsOneWidget);
+      expect(visibleText('Navigation and state'), findsOneWidget);
+      expect(visibleText('<p>'), findsNothing);
     });
 
     testWidgets('renders plain text descriptions without requiring HTML tags',
@@ -53,7 +64,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.textContaining('A complete course with lessons and practice.'),
+        visibleText('A complete course with lessons and practice.'),
         findsOneWidget,
       );
     });
@@ -77,9 +88,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('First paragraph.'), findsOneWidget);
-      expect(find.textContaining('Second paragraph.'), findsOneWidget);
-      expect(find.textContaining('Third paragraph at the end.'), findsOneWidget);
+      expect(visibleText('First paragraph.'), findsOneWidget);
+      expect(visibleText('Second paragraph.'), findsOneWidget);
+      expect(visibleText('Third paragraph at the end.'), findsOneWidget);
     });
   });
 }
