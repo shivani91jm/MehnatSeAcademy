@@ -8,7 +8,7 @@ class DemoMode {
 
   static const bool enabled = bool.fromEnvironment(
     'DEMO_MODE',
-    defaultValue: true,
+    defaultValue: false,
   );
 }
 
