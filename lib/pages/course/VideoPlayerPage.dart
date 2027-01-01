@@ -5,7 +5,8 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/services/demo_session_store.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:mehnatse_product/network/ApiConfig.dart';
+import 'package:mehnatse_product/pages/course/PdfDetailsPage.dart';
 class StudentCourseVideoPage extends StatefulWidget {
   final int lectureId;
   final String title;
@@ -646,7 +647,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
         _buildLectureInfo(),
 
-        if (!isLiveMode && widget.pdfUrl.trim().isNotEmpty) ...[
+        if (widget.pdfUrl.trim().isNotEmpty) ...[
           const SizedBox(height: 12),
           _buildPdfDownloadCard(),
         ],
@@ -1193,36 +1194,27 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
   }
 
 
-  Future<void> _downloadLecturePdf() async {
-    final value = widget.pdfUrl.trim();
-    if (isLiveMode || value.isEmpty) return;
+  void _openLecturePdf() {
+    final pdfUrl = ApiConfig.resolveResourceUrl(widget.pdfUrl);
+    final uri = Uri.tryParse(pdfUrl);
 
-    final uri = Uri.tryParse(value);
     if (uri == null ||
-        (uri.scheme != 'https' && uri.scheme != 'http')) {
-      if (!mounted) return;
+        (uri.scheme != 'https' && uri.scheme != 'http') ||
+        uri.host.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Lecture PDF URL is invalid.')),
       );
       return;
     }
 
-    try {
-      final opened = await launchUrl(
-        uri,
-        mode: LaunchMode.externalApplication,
-      );
-      if (!opened && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Unable to open lecture PDF.')),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('PDF open failed: $e')),
-      );
-    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PdfDetailsPage(
+          title: widget.title,
+          pdfUrl: uri.toString(),
+        ),
+      ),
+    );
   }
 
   Widget _buildPdfDownloadCard() {
@@ -1266,7 +1258,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'Open or download study material',
+                  'Read or download the lecture study material',
                   style: TextStyle(
                     color: dark
                         ? const Color(0xffcad8ee)
@@ -1279,9 +1271,9 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
           ),
           const SizedBox(width: 8),
           FilledButton.icon(
-            onPressed: _downloadLecturePdf,
-            icon: const Icon(Icons.download_rounded, size: 18),
-            label: const Text('Download'),
+            onPressed: _openLecturePdf,
+            icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
+            label: const Text('View PDF'),
           ),
         ],
       ),
