@@ -52,6 +52,15 @@
 
 
   <!-- =====================================================
+       PDF.JS - Required by the Flutter PDF viewer on Web
+       ===================================================== -->
+  <script type="module">
+    import * as pdfjsLib from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs";
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+  </script>
+
+  <!-- =====================================================
        RAZORPAY CHECKOUT
        ===================================================== -->
 
