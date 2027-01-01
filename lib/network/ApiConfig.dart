@@ -11,7 +11,8 @@ class ApiConfig {
 
   static const String _apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://192.168.1.11/mhnatse/api',
+    //defaultValue: 'http://192.168.1.11/mhnatse/api',
+    defaultValue: 'http://172.20.10.2/mhnatse/api',
   );
 
   static AppEnvironment get environment =>
