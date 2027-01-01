@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:public_file_saver/public_file_saver.dart';
 
 /// In-app viewer for the PDF attached to a purchased course lecture.
 class PdfDetailsPage extends StatefulWidget {
@@ -36,22 +36,30 @@ class _PdfDetailsPageState extends State<PdfDetailsPage> {
 
     setState(() => _isOpeningDownload = true);
     try {
-      // Opens the original URL in the browser/system PDF handler.
-      // The browser's PDF viewer exposes its native Save/Download action.
-      final opened = await launchUrl(
-        uri,
-        mode: LaunchMode.externalApplication,
+      final fileName = PublicFileSaver.sanitizeFileName(
+        '${widget.title.isEmpty ? 'lecture_notes' : widget.title}.pdf',
+      );
+      final savedFile = await PublicFileSaver().save(
+        url: uri.toString(),
+        fileName: fileName,
+        useDialog: true,
+        timeout: const Duration(minutes: 2),
       );
 
-      if (!opened && mounted) {
+      if (!mounted) return;
+      if (savedFile != null && savedFile.isSuccess) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Unable to open the PDF download.')),
+          SnackBar(content: Text('PDF saved: ${savedFile.fileName}')),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('PDF download was cancelled or could not be saved.')),
         );
       }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('PDF download could not be opened: $error')),
+          SnackBar(content: Text('PDF download failed: $error')),
         );
       }
     } finally {
@@ -135,7 +143,7 @@ class _PdfDetailsPageState extends State<PdfDetailsPage> {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              'Read the PDF here or use Download to open the browser/system save option.',
+                              'Read the PDF here or use Download to save it to your device.',
                               style: TextStyle(
                                 color: dark
                                     ? const Color(0xffcad8ee)
