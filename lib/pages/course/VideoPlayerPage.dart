@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
@@ -565,105 +566,59 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          if (constraints.maxWidth < 750) {
-            return _buildMobile();
-          }
-
-          return _buildDesktop(constraints.maxWidth);
+          return _buildResponsivePage(constraints);
         },
       ),
     );
   }
 
-// ============================================================
-// DESKTOP
-// ============================================================
-
-  Widget _buildDesktop(double width) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final availableHeight = constraints.maxHeight;
-        final leftWidth = width < 1050 ? 285.0 : 340.0;
-
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1600),
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: SizedBox(
-                height: availableHeight - 36,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: leftWidth,
-                      height: availableHeight - 36,
-                      child: _buildPlaylistPanel(showChat: isLiveMode),
-                    ),
-                    const SizedBox(width: 18),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        child: _buildVideoContent(),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
+// RESPONSIVE VIDEO PAGE
+  // The lecture playlist panel is removed. The player and information
+  // panel share the available viewport without an outer scroll view.
+  Widget _buildResponsivePage(BoxConstraints constraints) {
+    final isCompact = constraints.maxWidth < 750;
+    final horizontalPadding = isCompact ? 10.0 : 22.0;
+    final verticalPadding = isCompact ? 8.0 : 16.0;
+    final availableWidth =
+        math.max(0.0, constraints.maxWidth - horizontalPadding * 2);
+    final availableHeight =
+        math.max(0.0, constraints.maxHeight - verticalPadding * 2);
+    final maxPlayerHeight =
+        availableHeight * (isCompact ? 0.36 : 0.55);
+    final playerHeight = math.min(
+      maxPlayerHeight,
+      availableWidth * 9 / 16,
     );
-  }
+    final playerWidth = playerHeight * 16 / 9;
 
-
-// ============================================================
-// MOBILE
-// ============================================================
-
-  Widget _buildMobile() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(12),
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: horizontalPadding,
+        vertical: verticalPadding,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildVideoContent(),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 430,
-            child: _buildPlaylistPanel(showChat: false),
+          Center(
+            child: SizedBox(
+              width: playerWidth,
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: _buildPlayer(),
+              ),
+            ),
           ),
-          if (isLiveMode) ...[
-            const SizedBox(height: 14),
-            SizedBox(height: 440, child: _buildChat()),
-          ],
+          SizedBox(height: isCompact ? 8 : 12),
+          if (widget.hasNextVideo && widget.onNextVideo != null)
+            _buildNextVideoBar(),
+          if (_videoCompleted) _buildCompletionAction(),
+          if (widget.hasNextVideo || _videoCompleted)
+            SizedBox(height: isCompact ? 6 : 10),
+          Expanded(
+            child: _buildDescriptionNotesTabs(),
+          ),
         ],
       ),
-    );
-  }
-
-
-// ============================================================
-// VIDEO CONTENT
-// ============================================================
-
-  Widget _buildVideoContent() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _buildPlayer(),
-        const SizedBox(height: 14),
-        _buildDescriptionNotesTabs(),
-        if (widget.hasNextVideo && widget.onNextVideo != null) ...[
-          const SizedBox(height: 12),
-          _buildNextVideoBar(),
-        ],
-        if (_videoCompleted) ...[
-          const SizedBox(height: 12),
-          _buildCompletionAction(),
-        ],
-        const SizedBox(height: 12),
-      ],
     );
   }
 
@@ -691,21 +646,44 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
             ],
           ),
           Divider(height: 1, color: border),
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: _selectedInfoTab == 0
-                ? (widget.description.trim().isEmpty
-                    ? Text(
-                        'Description is not available for this lecture.',
-                        style: TextStyle(color: secondary, height: 1.6),
-                      )
-                    : CourseHtmlDescription(
-                        html: widget.description,
-                        fontSize: 14,
-                        lineHeight: 1.7,
-                        textColor: primary,
-                      ))
-                : _buildNotesContent(primary, secondary),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, contentConstraints) {
+                return Padding(
+                  padding: EdgeInsets.all(
+                    contentConstraints.maxWidth < 500 ? 12 : 18,
+                  ),
+                  child: _selectedInfoTab == 0
+                      ? (widget.description.trim().isEmpty
+                          ? Align(
+                              alignment: Alignment.topLeft,
+                              child: Text(
+                                'Description is not available for this lecture.',
+                                style: TextStyle(
+                                  color: secondary,
+                                  height: 1.6,
+                                ),
+                              ),
+                            )
+                          : CourseHtmlDescription(
+                              html: widget.description,
+                              fontSize: contentConstraints.maxWidth < 500
+                                  ? 12
+                                  : 14,
+                              lineHeight: 1.55,
+                              textColor: primary,
+                              maxHeight: math.max(
+                                0.0,
+                                contentConstraints.maxHeight - 24,
+                              ),
+                            ))
+                      : Align(
+                          alignment: Alignment.topLeft,
+                          child: _buildNotesContent(primary, secondary),
+                        ),
+                );
+              },
+            ),
           ),
         ],
       ),
