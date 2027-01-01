@@ -9,7 +9,7 @@ import 'package:mehnatse_product/models/course/CourseDetails.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
 import 'package:mehnatse_product/pages/widget/CourseHtmlDescription.dart';
 import 'package:mehnatse_product/services/demo_session_store.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 class StudentCourseVideoPage extends StatefulWidget {
   final int lectureId;
   final String title;
@@ -677,10 +677,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
                                 contentConstraints.maxHeight - 24,
                               ),
                             ))
-                      : Align(
-                          alignment: Alignment.topLeft,
-                          child: _buildNotesContent(primary, secondary),
-                        ),
+                      : _buildNotesContent(primary, secondary),
                 );
               },
             ),
@@ -737,74 +734,88 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
 
   Widget _buildNotesContent(Color primary, Color secondary) {
     final raw = widget.pdfUrl.trim();
+
     if (raw.isEmpty) {
-      return Row(
-        children: [
-          Icon(Icons.info_outline, color: secondary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'PDF notes have not been uploaded for this lecture yet.',
-              style: TextStyle(color: secondary, height: 1.5),
+      return Align(
+        alignment: Alignment.topLeft,
+        child: Row(
+          children: [
+            Icon(Icons.info_outline, color: secondary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'PDF notes have not been uploaded for this lecture yet.',
+                style: TextStyle(color: secondary, height: 1.5),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
     }
 
+    // API may return either a complete URL or a relative upload path.
     final resolved = ApiConfig.resolveResourceUrl(raw);
     final uri = Uri.tryParse(resolved);
     final valid = uri != null &&
-        (uri.scheme == 'https' || uri.scheme == 'http');
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        uri.host.isNotEmpty;
+
+    if (!valid) {
+      return Align(
+        alignment: Alignment.topLeft,
+        child: Text(
+          'The PDF URL received from the server is not valid.',
+          style: TextStyle(color: secondary, height: 1.5),
+        ),
+      );
+    }
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
             const Icon(
               Icons.picture_as_pdf_rounded,
               color: Color(0xffe34b4b),
-              size: 30,
+              size: 25,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 'Lecture notes (PDF)',
                 style: TextStyle(
                   color: primary,
-                  fontSize: 15,
+                  fontSize: 14,
                   fontWeight: FontWeight.w800,
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            onPressed: !valid
-                ? null
-                : () async {
-                    final opened = await launchUrl(
-                      uri,
-                      mode: LaunchMode.externalApplication,
-                    );
-                    if (!opened && mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Unable to open this PDF.'),
-                        ),
-                      );
-                    }
-                  },
-            icon: const Icon(Icons.open_in_new_rounded),
-            label: const Text('Open PDF Notes'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xff4f46e5),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 14),
+        const SizedBox(height: 10),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              color: Colors.white,
+              child: SfPdfViewer.network(
+                resolved,
+                canShowScrollHead: true,
+                canShowScrollStatus: true,
+                enableDoubleTapZooming: true,
+                onDocumentLoadFailed: (details) {
+                  debugPrint('PDF LOAD ERROR: $details');
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Unable to load this PDF. Check the file URL and server CORS settings.',
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ),
