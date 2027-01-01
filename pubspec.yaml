@@ -29,6 +29,7 @@ dependencies:
   flutter_svg: any
   cupertino_icons: ^1.0.8
   flutter_html: ^3.0.0
+  pdfrx: ^2.13.1
 
 # flutter_html 3.0.0 calls a private html-package API removed in html 0.15.7.
 # Keep the last compatible html release until flutter_html publishes its fix.
