@@ -7,9 +7,6 @@ Finder visibleText(String value) => find.byWidgetPredicate((widget) {
         final content = widget.data ?? widget.textSpan?.toPlainText() ?? '';
         return content.contains(value);
       }
-      if (widget is RichText) {
-        return widget.text.toPlainText().contains(value);
-      }
       return false;
     });
 
