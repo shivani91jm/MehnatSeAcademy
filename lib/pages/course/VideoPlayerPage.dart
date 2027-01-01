@@ -890,6 +890,13 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
                       final title = (lecture.title ?? 'Lecture').trim();
                       final description = (lecture.description ?? '').trim();
                       final durationSeconds = lecture.duration ?? 0;
+                      final status = (lecture.recordingStatus ?? '').toLowerCase();
+                      final hasPlayableVideo = status == 'recording'
+                          ? ((lecture.hlsLiveUrl ?? '').trim().isNotEmpty ||
+                              (lecture.videoUrl ?? '').trim().isNotEmpty)
+                          : ((lecture.videoUrl ?? '').trim().isNotEmpty ||
+                              (lecture.recordingUrl ?? '').trim().isNotEmpty ||
+                              (lecture.hlsArchiveUrl ?? '').trim().isNotEmpty);
                       return Material(
                         color: selected
                             ? (dark
@@ -899,7 +906,9 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
                         borderRadius: BorderRadius.circular(10),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(10),
-                          onTap: selected || widget.onSelectLecture == null
+                          onTap: selected ||
+                                  !hasPlayableVideo ||
+                                  widget.onSelectLecture == null
                               ? null
                               : () => widget.onSelectLecture!(lecture),
                           child: Padding(
@@ -947,7 +956,7 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
                                       if (description.isNotEmpty) ...[
                                         const SizedBox(height: 4),
                                         Text(
-                                          description.replaceAll(RegExp(r'<[^>]*>'), ' ').replaceAll(RegExp(r'\\s+'), ' ').trim(),
+                                          description.replaceAll(RegExp(r'<[^>]*>'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim(),
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
