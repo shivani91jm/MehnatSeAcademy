@@ -1198,6 +1198,16 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
         archiveUrl: archiveUrl,
         isLive: isLive,
         pdfUrl: lecture.pdfUrl ?? '',
+        description: lecture.description ?? '',
+        playlist: playlist,
+        currentLectureId: lecture.id ?? 0,
+        onSelectLecture: (selectedLecture) {
+          _openLecture(
+            selectedLecture,
+            playlist,
+            replaceCurrent: true,
+          );
+        },
         hasNextVideo: next != null,
         onNextVideo: next == null
             ? null
