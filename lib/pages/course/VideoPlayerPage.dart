@@ -1,11 +1,15 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:mehnatse_product/config/demo_mode.dart';
+import 'package:mehnatse_product/models/course/CourseDetails.dart';
+import 'package:mehnatse_product/network/ApiConfig.dart';
+import 'package:mehnatse_product/pages/widget/CourseHtmlDescription.dart';
 import 'package:mehnatse_product/services/demo_session_store.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 class StudentCourseVideoPage extends StatefulWidget {
   final int lectureId;
   final String title;
@@ -15,6 +19,10 @@ class StudentCourseVideoPage extends StatefulWidget {
   final String archiveUrl;
   final bool isLive;
   final String pdfUrl;
+  final String description;
+  final List<Lecture> playlist;
+  final int currentLectureId;
+  final ValueChanged<Lecture>? onSelectLecture;
   final bool hasNextVideo;
   final VoidCallback? onNextVideo;
 
@@ -27,6 +35,10 @@ class StudentCourseVideoPage extends StatefulWidget {
     required this.archiveUrl,
     required this.isLive,
     this.pdfUrl = '',
+    this.description = '',
+    this.playlist = const [],
+    this.currentLectureId = 0,
+    this.onSelectLecture,
     this.hasNextVideo = false,
     this.onNextVideo,
   });
@@ -38,6 +50,7 @@ class StudentCourseVideoPage extends StatefulWidget {
 class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
   bool isLiveMode = true;
   bool isSwitchingStream = false;
+  int _selectedInfoTab = 0;
   late final Player player;
   late final VideoController videoController;
 
@@ -553,116 +566,422 @@ class _StudentCourseVideoPageState extends State<StudentCourseVideoPage> {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          if (constraints.maxWidth < 750) {
-            return _buildMobile();
-          }
-
-          return _buildDesktop(constraints.maxWidth);
+          return _buildResponsivePage(constraints);
         },
       ),
     );
   }
 
-// ============================================================
-// DESKTOP
-// ============================================================
+// RESPONSIVE VIDEO PAGE
+  // The lecture playlist panel is removed. The player and information
+  // panel share the available viewport without an outer scroll view.
+  Widget _buildResponsivePage(BoxConstraints constraints) {
+    final isCompact = constraints.maxWidth < 750;
+    final horizontalPadding = isCompact ? 10.0 : 22.0;
+    final verticalPadding = isCompact ? 8.0 : 16.0;
+    final availableWidth =
+        math.max(0.0, constraints.maxWidth - horizontalPadding * 2);
+    final availableHeight =
+        math.max(0.0, constraints.maxHeight - verticalPadding * 2);
+    final maxPlayerHeight =
+        availableHeight * (isCompact ? 0.36 : 0.55);
+    final playerHeight = math.min(
+      maxPlayerHeight,
+      availableWidth * 9 / 16,
+    );
+    final playerWidth = playerHeight * 16 / 9;
 
-  Widget _buildDesktop(double width) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final availableHeight = constraints.maxHeight;
-
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: 1450,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: SizedBox(
-                height: availableHeight - 40,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        child: _buildVideoContent(),
-                      ),
-                    ),
-
-                    const SizedBox(width: 18),
-
-                    if (isLiveMode) ...[
-                      SizedBox(
-                        width: width < 1000 ? 320 : 370,
-                        height: availableHeight - 40,
-                        child: _buildChat(),
-                      ),
-                    ],
-                  ],
-                ),
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: horizontalPadding,
+        vertical: verticalPadding,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: SizedBox(
+              width: playerWidth,
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: _buildPlayer(),
               ),
             ),
           ),
-        );
-      },
-    );
-  }
-
-
-// ============================================================
-// MOBILE
-// ============================================================
-
-  Widget _buildMobile() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        children: [
-          _buildVideoContent(),
-
-          if (isLiveMode) ...[
-            const SizedBox(height: 14),
-            SizedBox(
-              height: 480,
-              child: _buildChat(),
-            ),
-          ],
+          SizedBox(height: isCompact ? 8 : 12),
+          if (widget.hasNextVideo && widget.onNextVideo != null)
+            _buildNextVideoBar(),
+          if (_videoCompleted) _buildCompletionAction(),
+          if (widget.hasNextVideo || _videoCompleted)
+            SizedBox(height: isCompact ? 6 : 10),
+          Expanded(
+            child: _buildDescriptionNotesTabs(),
+          ),
         ],
       ),
     );
   }
 
-// ============================================================
-// VIDEO CONTENT
-// ============================================================
+  Widget _buildDescriptionNotesTabs() {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final panel = dark ? const Color(0xff102b4b) : Colors.white;
+    final border = dark ? const Color(0xff42658b) : const Color(0xffdbe7f5);
+    final primary = dark ? const Color(0xfff4f7ff) : const Color(0xff172554);
+    final secondary = dark ? const Color(0xffcad8ee) : const Color(0xff64748b);
 
-  Widget _buildVideoContent() {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: panel,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              _infoTabButton('Description', 0, Icons.description_outlined),
+              _infoTabButton('Notes', 1, Icons.picture_as_pdf_outlined),
+            ],
+          ),
+          Divider(height: 1, color: border),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, contentConstraints) {
+                return Padding(
+                  padding: EdgeInsets.all(
+                    contentConstraints.maxWidth < 500 ? 12 : 18,
+                  ),
+                  child: _selectedInfoTab == 0
+                      ? (widget.description.trim().isEmpty
+                          ? Align(
+                              alignment: Alignment.topLeft,
+                              child: Text(
+                                'Description is not available for this lecture.',
+                                style: TextStyle(
+                                  color: secondary,
+                                  height: 1.6,
+                                ),
+                              ),
+                            )
+                          : CourseHtmlDescription(
+                              html: widget.description,
+                              fontSize: contentConstraints.maxWidth < 500
+                                  ? 12
+                                  : 14,
+                              lineHeight: 1.55,
+                              textColor: primary,
+                              maxHeight: math.max(
+                                0.0,
+                                contentConstraints.maxHeight - 24,
+                              ),
+                            ))
+                      : _buildNotesContent(primary, secondary),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _infoTabButton(String label, int index, IconData icon) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final selected = _selectedInfoTab == index;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _selectedInfoTab = index),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 12),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: selected
+                    ? const Color(0xff5b65e8)
+                    : Colors.transparent,
+                width: 3,
+              ),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 18,
+                color: selected
+                    ? const Color(0xff5b65e8)
+                    : (dark ? Colors.white70 : Colors.blueGrey),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: selected
+                      ? const Color(0xff5b65e8)
+                      : (dark ? Colors.white70 : Colors.blueGrey),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNotesContent(Color primary, Color secondary) {
+    final raw = widget.pdfUrl.trim();
+
+    if (raw.isEmpty) {
+      return Align(
+        alignment: Alignment.topLeft,
+        child: Row(
+          children: [
+            Icon(Icons.info_outline, color: secondary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'PDF notes have not been uploaded for this lecture yet.',
+                style: TextStyle(color: secondary, height: 1.5),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // API may return either a complete URL or a relative upload path.
+    final resolved = ApiConfig.resolveResourceUrl(raw);
+    final uri = Uri.tryParse(resolved);
+    final valid = uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        uri.host.isNotEmpty;
+
+    if (!valid) {
+      return Align(
+        alignment: Alignment.topLeft,
+        child: Text(
+          'The PDF URL received from the server is not valid.',
+          style: TextStyle(color: secondary, height: 1.5),
+        ),
+      );
+    }
+
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildPlayer(),
-
-        const SizedBox(height: 14),
-
-        _buildLectureInfo(),
-
-        if (!isLiveMode && widget.pdfUrl.trim().isNotEmpty) ...[
-          const SizedBox(height: 12),
-          _buildPdfDownloadCard(),
-        ],
-
-        if (widget.hasNextVideo && widget.onNextVideo != null) ...[
-          const SizedBox(height: 12),
-          _buildNextVideoBar(),
-        ],
-
-        if (_videoCompleted) ...[
-          const SizedBox(height: 12),
-          _buildCompletionAction(),
-        ],
-
-        const SizedBox(height: 12),
+        Row(
+          children: [
+            const Icon(
+              Icons.picture_as_pdf_rounded,
+              color: Color(0xffe34b4b),
+              size: 25,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Lecture notes (PDF)',
+                style: TextStyle(
+                  color: primary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              color: Colors.white,
+              child: SfPdfViewer.network(
+                resolved,
+                canShowScrollHead: true,
+                canShowScrollStatus: true,
+                enableDoubleTapZooming: true,
+                onDocumentLoadFailed: (details) {
+                  debugPrint('PDF LOAD ERROR: $details');
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Unable to load this PDF. Check the file URL and server CORS settings.',
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
       ],
+    );
+  }
+
+  Widget _buildPlaylistPanel({required bool showChat}) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final panel = dark ? const Color(0xff102b4b) : Colors.white;
+    final border = dark ? const Color(0xff42658b) : const Color(0xffdbe7f5);
+    final primary = dark ? const Color(0xfff4f7ff) : const Color(0xff172554);
+    final secondary = dark ? const Color(0xffcad8ee) : const Color(0xff64748b);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: panel,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 15, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Course content',
+                  style: TextStyle(
+                    color: primary,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${widget.playlist.length} lectures',
+                  style: TextStyle(color: secondary, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: border),
+          Expanded(
+            child: widget.playlist.isEmpty
+                ? Center(
+                    child: Text(
+                      'No other lectures available.',
+                      style: TextStyle(color: secondary),
+                    ),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.all(10),
+                    itemCount: widget.playlist.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 7),
+                    itemBuilder: (context, index) {
+                      final lecture = widget.playlist[index];
+                      final selected = lecture.id == widget.currentLectureId;
+                      final title = (lecture.title ?? 'Lecture').trim();
+                      final description = (lecture.description ?? '').trim();
+                      final durationSeconds = lecture.duration ?? 0;
+                      final status = (lecture.recordingStatus ?? '').toLowerCase();
+                      final hasPlayableVideo = status == 'recording'
+                          ? ((lecture.hlsLiveUrl ?? '').trim().isNotEmpty ||
+                              (lecture.videoUrl ?? '').trim().isNotEmpty)
+                          : ((lecture.videoUrl ?? '').trim().isNotEmpty ||
+                              (lecture.recordingUrl ?? '').trim().isNotEmpty ||
+                              (lecture.hlsArchiveUrl ?? '').trim().isNotEmpty);
+                      return Material(
+                        color: selected
+                            ? (dark
+                                ? const Color(0xff263f73)
+                                : const Color(0xffeef2ff))
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: selected ||
+                                  !hasPlayableVideo ||
+                                  widget.onSelectLecture == null
+                              ? null
+                              : () => widget.onSelectLecture!(lecture),
+                          child: Padding(
+                            padding: const EdgeInsets.all(11),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 34,
+                                  height: 34,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: selected
+                                        ? const Color(0xff4f46e5)
+                                        : (dark
+                                            ? const Color(0xff29496c)
+                                            : const Color(0xffedf2ff)),
+                                    borderRadius: BorderRadius.circular(9),
+                                  ),
+                                  child: Icon(
+                                    selected
+                                        ? Icons.equalizer_rounded
+                                        : Icons.play_arrow_rounded,
+                                    color: selected
+                                        ? Colors.white
+                                        : const Color(0xff4f46e5),
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        title,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: primary,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      if (description.isNotEmpty) ...[
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          description.replaceAll(RegExp(r'<[^>]*>'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim(),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: secondary,
+                                            fontSize: 11,
+                                            height: 1.35,
+                                          ),
+                                        ),
+                                      ],
+                                      if (durationSeconds > 0) ...[
+                                        const SizedBox(height: 5),
+                                        Text(
+                                          '${Duration(seconds: durationSeconds).inMinutes} min',
+                                          style: TextStyle(
+                                            color: secondary,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          if (showChat) ...[
+            Divider(height: 1, color: border),
+            SizedBox(height: 270, child: _buildChat()),
+          ],
+        ],
+      ),
     );
   }
 
