@@ -5,7 +5,6 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:mehnatse_product/config/demo_mode.dart';
 import 'package:mehnatse_product/services/demo_session_store.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:mehnatse_product/network/ApiConfig.dart';
 import 'package:mehnatse_product/pages/course/PdfDetailsPage.dart';
 class StudentCourseVideoPage extends StatefulWidget {
